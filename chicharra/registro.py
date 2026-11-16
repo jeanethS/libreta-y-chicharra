@@ -48,7 +48,7 @@ def atendia_en(conn, date_paid) -> str | None:
     fila = conn.execute("select nombre from atenciones where desde<=? order by desde desc, rowid desc limit 1",
                         (t,)).fetchone()
     if fila is not None:
-        return fila["nombre"]
+        return fila["nombre"] or None  # '' es la persona dada de baja: sin asignar
     return None if conn.execute("select 1 from atenciones limit 1").fetchone() else atendiendo(conn)
 
 
@@ -125,9 +125,12 @@ def abrir(path: str) -> sqlite3.Connection:
         conn.execute("alter table pedidos add column faltan text")
     conn.execute("create table if not exists partes (pedido_id integer not null, vecino text not null,"
                  " cents integer not null, op_id text not null, entregado int default 0)")
+    conn.execute("create table if not exists etiquetas (clase text not null check (clase in ('persona','venta')),"
+                 " clave text not null, nombre text not null, created_at text not null, baja_at text,"
+                 " primary key (clase, clave))")
     _columnas_pagos(conn)
     cols = {f["name"] for f in conn.execute("pragma table_info(operaciones)")}
-    for col in ("origen", "payment_link_id"):
+    for col in ("origen", "payment_link_id", "etiqueta"):
         if col not in cols:
             conn.execute(f"alter table operaciones add column {col} text")
     conn.commit()
@@ -137,13 +140,13 @@ def abrir(path: str) -> sqlite3.Connection:
 def _columnas_pagos(conn) -> None:
     tiene = {f["name"] for f in conn.execute("pragma table_info(pagos)")}
     for col, tipo in (("origen", "text"), ("carton_op", "text"), ("atendio", "text"),
-                      ("retirado", "int default 0")):
+                      ("retirado", "int default 0"), ("etiqueta", "text")):
         if col not in tiene:
             conn.execute(f"alter table pagos add column {col} {tipo}")
 
 
 def crear_operacion(conn, dueno, chat, tipo, amount_cents, concept, bank_account_id=None,
-                    origen=None) -> dict:
+                    origen=None, etiqueta=None) -> dict:
     """Guarda la operación en estado 'creando' ANTES de llamar a pey.
 
     Devuelve None si el dueño ya tiene una operación creando o incierta: revisar y
@@ -162,9 +165,11 @@ def crear_operacion(conn, dueno, chat, tipo, amount_cents, concept, bank_account
             try:
                 conn.execute(
                     "insert into operaciones (op_id, dueno, chat, tipo, amount_cents, concept,"
-                    " num_ref, bank_account_id, estado, created_at, origen) values (?,?,?,?,?,?,?,?,?,?,?)",
+                    " num_ref, bank_account_id, estado, created_at, origen, etiqueta)"
+                    " values (?,?,?,?,?,?,?,?,?,?,?,?)",
                     (op_id, dueno, chat, tipo, amount_cents, concept, num_ref,
-                     bank_account_id or None, "creando", datetime.now(timezone.utc).isoformat(), origen),
+                     bank_account_id or None, "creando", datetime.now(timezone.utc).isoformat(), origen,
+                     etiqueta),
                 )
             except sqlite3.IntegrityError:
                 continue
@@ -328,7 +333,7 @@ def _insertar_pago(conn, transaction_id, tipo, amount, concept, num_ref, date_pa
 
 def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id, pregonar=True) -> bool:
     """Guarda el pago, quita el evento pendiente y marca la operación pagada."""
-    op = conn.execute("select tipo, origen, estado from operaciones where op_id=?", (op_id,)).fetchone()
+    op = conn.execute("select tipo, origen, estado, etiqueta from operaciones where op_id=?", (op_id,)).fetchone()
     if op is not None and op["tipo"] == "qr" and op["estado"] == "pagado":
         # la canasta y el qr suelto se pagan una vez: otro pago queda en eventos, visible pero sin contar
         _guardar_pendiente(conn, datos, webhook_id, transaction_id)
@@ -354,6 +359,8 @@ def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id, preg
         webhook_id=webhook_id,
         extra=extra,
     )
+    if nuevo and op is not None and op["etiqueta"] and not carton and op["origen"] != "pedido":
+        conn.execute("update pagos set etiqueta=? where transaction_id=?", (op["etiqueta"], transaction_id))
     if nuevo and pregonar:
         try:  # el pregón nunca tumba el registro del pago
             conn.execute("savepoint pregon")

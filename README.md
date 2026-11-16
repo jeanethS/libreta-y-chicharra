@@ -29,7 +29,11 @@ Por WhatsApp, desde el número del dueño (`OWNER_WHATSAPP`). Todo cobro pide `c
 - `link <monto>`: link de pago
 - `cartón <nombre> $<precio>`: QR fijo para imprimir y pegar
 - `mis cartones` y `baja cartón <nombre>`
-- `atiende <nombre>`: a nombre de quién se apuntan los pagos nuevos
+- `atiende <nombre>`: a nombre de quién se apuntan los pagos nuevos; la primera vez crea su etiqueta de persona
+- `etiquetas`: lista las etiquetas de persona y de venta
+- `etiqueta <nombre>` y `baja etiqueta <nombre>`: etiquetas de venta, como Playeras
+- `baja persona <nombre>`: si es quien atiende, ya nadie queda atendiendo
+- `cobra <monto> #Playeras`, `cobra <monto> al <número> #Playeras`, `link <monto> #Playeras`: el cobro sale con esa etiqueta de venta; si no existe se crea
 - `efectivo 50; 80`: apunta efectivo
 - `corte`: lo recibido hoy, por cartón y por persona
 - `cuadrar`: trae de pey los pagos de cartones que no llegaron por webhook

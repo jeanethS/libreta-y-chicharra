@@ -8,7 +8,7 @@ import time
 
 from chicharra.confirmacion import Confirmaciones
 from chicharra.png import a_rgb
-from chicharra import libreta, pedido
+from chicharra import etiquetas, libreta, pedido
 from chicharra.pey import PeyError, PeyIncierto, centavos, pesos, telefono_mx, tope_centavos
 from chicharra.registro import (aviso, cartones, crear_operacion, listar, marcar_operacion,
                                 carton_activo, retirar_carton, tiene_incierto)
@@ -24,6 +24,10 @@ AYUDA = "\n".join((
     "- cartón <nombre> $<precio>: QR fijo para pegar",
     "- mis cartones / baja cartón <nombre>",
     "- atiende <nombre>: quién está cobrando",
+    "- etiquetas: las de persona y las de venta",
+    "- etiqueta <nombre> / baja etiqueta <nombre>: etiquetas de venta",
+    "- baja persona <nombre>",
+    "- cobra 80 #Playeras o link 80 #Playeras: el cobro sale con esa etiqueta de venta",
     "- efectivo 50; 80: apunta efectivo",
     "- corte: lo de hoy",
     "- cuadrar: busca pagos que no avisaron",
@@ -75,6 +79,12 @@ _LINK = re.compile(r"link\s+\$?\s*(-?[\d.,]+)", re.IGNORECASE)
 _PEDIDO = re.compile(r"pedido(?:\s+(.+))?", re.IGNORECASE)
 _ENTREGADO = re.compile(r"entregado\s+(.+)", re.IGNORECASE)
 _GUIA = re.compile(r"gu[ií]a", re.IGNORECASE)
+_ETIQUETAS = re.compile(r"etiquetas", re.IGNORECASE)
+_ETIQUETA = re.compile(r"etiqueta\s+(.+)", re.IGNORECASE)
+_BAJA_ETIQUETA = re.compile(r"baja\s+etiqueta\s+(.+)", re.IGNORECASE)
+_BAJA_PERSONA = re.compile(r"baja\s+persona\s+(.+)", re.IGNORECASE)
+_GATO = re.compile(r"(.+?)\s+#\s*([^#]+)")  # cobra 80 #Playeras: la etiqueta va al final
+SOLO_COBRA_Y_LINK = "La etiqueta con # solo va en cobra y link, por ejemplo: cobra 80 #Playeras"
 NO_LINK = "El link de pago no está configurado (falta PUBLIC_URL en HTTPS)."
 NO_GUIA = "La guía no está publicada (falta PUBLIC_URL en HTTPS)."
 _QR = re.compile(r"\bqr\b", re.IGNORECASE)
@@ -113,7 +123,7 @@ class Agente:
         carton = self._comando_carton(limpio, dueno, chat)
         if carton:
             return carton
-        otro = self._comando_libreta(limpio, dueno, chat)
+        otro = self._comando_libreta(limpio, dueno, chat) or self._comando_etiqueta(limpio)
         if otro:
             return otro
         ped = self._comando_pedido(limpio, dueno, chat)
@@ -121,6 +131,20 @@ class Agente:
             return ped
         if _GUIA.fullmatch(limpio):
             return Resultado(self.public_url + "/guia" if self._https() else NO_GUIA)
+        gato = _GATO.fullmatch(limpio)
+        if gato:
+            cuerpo, etiqueta = gato.group(1), gato.group(2).strip()
+            link = _LINK.fullmatch(cuerpo)
+            if link:
+                return self._link(link.group(1), dueno, chat, etiqueta)
+            cobro = _COBRA.search(cuerpo)
+            if cobro:
+                return self.cobrar(cobro.group(2), cobro.group(1), CONCEPTO, dueno=dueno, chat=chat,
+                                   etiqueta=etiqueta)
+            canasta = _COBRA_CANASTA.fullmatch(cuerpo)
+            if canasta:
+                return self._qr(dueno, chat, canasta.group(1), "canasta", etiqueta)
+            return Resultado(SOLO_COBRA_Y_LINK)
         link = _LINK.fullmatch(limpio)
         if link:
             return self._link(link.group(1), dueno, chat)
@@ -136,7 +160,8 @@ class Agente:
             return self._qr(dueno, chat)
         return Resultado(AYUDA)
 
-    def cobrar(self, telefono, monto, concepto=CONCEPTO, *, dueno="local", chat="local") -> Resultado:
+    def cobrar(self, telefono, monto, concepto=CONCEPTO, *, dueno="local", chat="local",
+               etiqueta=None) -> Resultado:
         """Punto único de entrada del cobro push: valida y deja un borrador por confirmar."""
         if not self.cobros_activos:
             return Resultado(PAUSADOS)
@@ -157,7 +182,7 @@ class Agente:
         if self.conn is None:
             return Resultado(SIN_REGISTRO)
         concepto = " ".join(str(concepto or CONCEPTO).split())[:100] or CONCEPTO
-        datos = {"tipo": "push", "cents": cents, "telefono": tel, "concepto": concepto}
+        datos = {"tipo": "push", "cents": cents, "telefono": tel, "concepto": concepto, "etiqueta": etiqueta}
         return self._borrador(datos, f"cobrar ${pesos(cents)} MXN al {tel} ({concepto})", dueno, chat)
 
     def _no_se_puede(self, cents: int) -> str | None:
@@ -173,6 +198,16 @@ class Agente:
     def _borrador(self, datos: dict, descripcion: str, dueno, chat) -> Resultado:
         if self.conn is not None and tiene_incierto(self.conn, dueno):
             return Resultado(BLOQUEO_INCIERTO)
+        if datos.get("etiqueta"):
+            # la etiqueta de venta se crea sola: no mueve dinero, no pide su propia confirmación
+            if etiquetas.dada_de_baja(self.conn, "venta", datos["etiqueta"]):
+                return Resultado(f"La etiqueta {datos['etiqueta']} está dada de baja. "
+                                 f"Para usarla otra vez escribe: etiqueta {datos['etiqueta']}")
+            try:
+                datos["etiqueta"] = etiquetas.crear(self.conn, "venta", datos["etiqueta"])
+            except ValueError as exc:
+                return Resultado(str(exc))
+            descripcion += f", etiqueta {datos['etiqueta']}"
         codigo = self.confirmaciones.crear(dueno, chat, datos)
         return Resultado(
             f"Voy a {descripcion}. {AVISO_DINERO} "
@@ -206,7 +241,7 @@ class Agente:
     def _crear(self, datos, dueno, chat):
         cuenta = getattr(self.pey, "bank_account_id", None)
         return crear_operacion(self.conn, dueno, chat, datos["tipo"], datos["cents"], datos["concepto"],
-                               cuenta, origen=datos.get("origen"))
+                               cuenta, origen=datos.get("origen"), etiqueta=datos.get("etiqueta"))
 
     def _en_duda(self, op) -> str:
         """Algo inesperado entre pey y el registro: la operación no se queda en 'creando'."""
@@ -246,7 +281,7 @@ class Agente:
             texto += " " + aviso(pago)
         return Resultado(texto)
 
-    def _qr(self, dueno, chat, monto=None, origen=None) -> Resultado:
+    def _qr(self, dueno, chat, monto=None, origen=None, etiqueta=None) -> Resultado:
         if not self.cobros_activos:
             return Resultado(PAUSADOS)
         if monto is None:
@@ -266,7 +301,7 @@ class Agente:
             return Resultado(sin_cobro)
         if self.conn is None:
             return Resultado(SIN_REGISTRO)
-        datos = {"tipo": "qr", "cents": cents, "concepto": "Puesto"}
+        datos = {"tipo": "qr", "cents": cents, "concepto": "Puesto", "etiqueta": etiqueta}
         if origen:
             datos["origen"] = origen
         return self._borrador(datos, f"armar el QR del puesto por ${pesos(cents)} MXN", dueno, chat)
@@ -311,7 +346,7 @@ class Agente:
     def _https(self) -> bool:
         return self.public_url.startswith("https://")
 
-    def _link(self, monto, dueno, chat) -> Resultado:
+    def _link(self, monto, dueno, chat, etiqueta=None) -> Resultado:
         if not self._https():
             return Resultado(NO_LINK)
         if not self.cobros_activos:
@@ -327,7 +362,8 @@ class Agente:
             return Resultado(f"Entendí: link de pago por ${pesos(cents)}. Falta PEY_API_KEY, así que no lo pedí.")
         if self.conn is None:
             return Resultado(SIN_REGISTRO)
-        datos = {"tipo": "link", "cents": cents, "concepto": "Link de pago", "origen": "link"}
+        datos = {"tipo": "link", "cents": cents, "concepto": "Link de pago", "origen": "link",
+                 "etiqueta": etiqueta}
         return self._borrador(datos, f"armar un link de pago por ${pesos(cents)} MXN", dueno, chat)
 
     def _crear_link(self, datos, dueno, chat):
@@ -486,8 +522,10 @@ class Agente:
         if m:
             if self.conn is None:
                 return Resultado("Todavía no hay registro.")
-            nombre = m.group(1).strip()[:40].strip()
-            libreta.atiende(self.conn, nombre)
+            try:
+                nombre = libreta.atiende(self.conn, m.group(1))
+            except ValueError as exc:
+                return Resultado(str(exc).replace("de la etiqueta ", ""))
             return Resultado(f"Atiende {nombre}. Los pagos nuevos se apuntan a su nombre.")
         m = _EFECTIVO.fullmatch(limpio)
         if m:
@@ -526,6 +564,31 @@ class Agente:
                 return Resultado("Todavía no hay registro.")
             return Resultado(libreta.texto_corte(libreta.corte(self.conn, libreta.hoy())))
         return None
+
+    def _comando_etiqueta(self, limpio) -> Resultado | None:
+        if _ETIQUETAS.fullmatch(limpio):
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            hay = etiquetas.listar(self.conn)
+            return Resultado("Personas: " + (", ".join(hay["persona"]) or "ninguna") +
+                             "\nVentas: " + (", ".join(hay["venta"]) or "ninguna"))
+        crea = _ETIQUETA.fullmatch(limpio)
+        baja = _BAJA_ETIQUETA.fullmatch(limpio) or _BAJA_PERSONA.fullmatch(limpio)
+        if not crea and not baja:
+            return None
+        if self.conn is None:
+            return Resultado("Todavía no hay registro.")
+        if crea:
+            try:
+                nombre = etiquetas.crear(self.conn, "venta", crea.group(1))
+            except ValueError as exc:
+                return Resultado(str(exc))
+            return Resultado(f"Etiqueta de venta {nombre} lista. Úsala así: cobra 80 #{nombre}")
+        clase = "venta" if baja.re is _BAJA_ETIQUETA else "persona"
+        nombre = baja.group(1).strip()
+        if etiquetas.baja(self.conn, clase, nombre):
+            return Resultado(f"Etiqueta {nombre} dada de baja. Las ventas que ya tiene se quedan.")
+        return Resultado(f"No encontré una etiqueta de {clase} activa que se llame {nombre}.")
 
     def _lista(self) -> str:
         if self.conn is None:

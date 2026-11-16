@@ -17,11 +17,15 @@ def hoy() -> date:
     return dia_cdmx(datetime.now(timezone.utc).isoformat())
 
 
-def atiende(conn, nombre: str) -> None:
+def atiende(conn, nombre: str) -> str:
+    """Apunta quién atiende y crea su etiqueta de persona. ValueError si el nombre no sirve."""
+    from chicharra import etiquetas  # etiquetas importa registro, igual que libreta
     with _CANDADO:
+        nombre = etiquetas.crear(conn, "persona", nombre)
         conn.execute("insert or replace into ajustes (clave, valor) values ('atiende', ?)", (nombre,))
         conn.execute("insert into atenciones (desde, nombre) values (?, ?)", (int(time.time()), nombre))
         conn.commit()
+    return nombre
 
 
 def apuntar_efectivo(conn, cents: list[int], atendio) -> int:
