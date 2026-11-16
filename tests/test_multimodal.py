@@ -162,6 +162,16 @@ class IdiomaTests(unittest.TestCase):
         for clave in ("AYUDA", "TOPE", "CELULAR", "VOZ_SIN_TRANSCRIPCION"):
             self.assertNotEqual(idioma.mensaje(clave, "es", tope="1"), idioma.mensaje(clave, "en", tope="1"))
 
+    def test_ayuda_es_de_libreta_y_chicharra_y_lista_los_comandos(self):
+        from chicharra.agente import AYUDA
+        for texto in (AYUDA, idioma.mensaje("AYUDA", "es"), idioma.mensaje("AYUDA", "en")):
+            self.assertIn("Libreta y Chicharra", texto)
+            self.assertNotIn("Varísimo", texto)
+        for comando in ("cartón", "mis cartones", "baja cartón", "cobra <monto>", "cobra <monto> al <número>",
+                        "link", "guía", "atiende", "efectivo", "corte", "cuadrar", "pedido", "entregado", "qr"):
+            self.assertIn(comando, AYUDA)
+        self.assertEqual(AYUDA, idioma.mensaje("AYUDA", "es"))
+
     def test_tope_se_formatea(self):
         self.assertIn("0.01", idioma.mensaje("TOPE", "en", tope="0.01"))
         self.assertIn("0.01", idioma.mensaje("TOPE", "es", tope="0.01"))

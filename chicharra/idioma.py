@@ -2,6 +2,8 @@
 
 import re
 
+from chicharra.agente import AYUDA
+
 _ES = {"cobra", "cobrar", "al", "a", "por", "favor", "el", "la", "de", "que", "se", "ha", "cobrado",
        "manda", "mandame", "pesos", "puesto", "hola", "gracias", "cuanto", "y", "un", "una", "del", "los"}
 _EN = {"charge", "please", "to", "the", "for", "of", "and", "send", "what", "has", "been", "collected",
@@ -12,10 +14,9 @@ _EN -= {"pesos"}
 
 _MENSAJES = {
     "AYUDA": {
-        "es": "Soy Varísimo, el bot de cobros. Escríbeme, por ejemplo: cobra 0.01 al 5512345678. "
-              "O pídeme: manda el qr del puesto.",
-        "en": "I am Varísimo, the payments bot. Write to me, for example: cobra 0.01 al 5512345678. "
-              "Or ask: send the stall's qr.",
+        "es": AYUDA,
+        "en": "I am Libreta y Chicharra, the stall's payments bot. Write to me, for example: "
+              "cobra 0.01 al 5512345678. Or ask: send the stall's qr.",
     },
     "TOPE": {
         "es": "Ese monto pasa el tope de prueba de ${tope}. Los pagos de prueba no se devuelven.",

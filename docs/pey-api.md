@@ -98,6 +98,7 @@ Eventos que este repo atiende:
 
 - `codi.pn.payment_received`
 - `codi.qr.payment_received`
+- `payment_link.status_updated`
 - `bank.account.updated`
 
 En un pago vienen `amount`, `concept`, `datePaid`, `numRef`, `transactionId` y `type`. El de QR trae `codiQrId`. El de push puede traer `bankAccountId` y `metadata`. Dentro de `metadata` a veces viene `clabe` y, en `externalMetadata`, los pares que mandamos al crear el cobro. La CLABE no se escribe en el registro.

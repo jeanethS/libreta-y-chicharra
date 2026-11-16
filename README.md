@@ -1,11 +1,50 @@
-# Chicharra
+# Libreta y Chicharra
 
 Bot de WhatsApp para cobrar con CoDi usando la API de pey. Python 3.12, solo stdlib.
+
+## Cómo correrlo
+
+Copia `.env.example` a `.env`, llénalo y carga esas variables en tu shell. Luego:
+
+    PYTHONPATH=. python3 -m chicharra
+
+Escucha en `HOST:PORT` (por defecto `127.0.0.1:8787`).
+
+## Variables de entorno
+
+Todas están en `.env.example`. Las que más se mueven:
+
+- `BOCINA_TOKEN`: token de la página de la bocina. Vacío, la bocina queda apagada.
+- `MENSAJE_TOKEN`: token de `POST /mensaje`, que se manda como `Authorization: Bearer <token>`. Vacío, la ruta no existe.
+- `PUBLIC_URL`: URL pública en HTTPS. Sin ella no salen links de pago, pedidos ni la guía.
+- `PUESTO_NOMBRE` y `PUESTO_RUTA`: se agregan al concepto de cada cartón.
+
+## Comandos
+
+Por WhatsApp, desde el número del dueño (`OWNER_WHATSAPP`). Todo cobro pide `confirmar <código>` antes de salir.
+
+- `cobra <monto> al <número>`: cobro push al banco del cliente
+- `cobra <monto>`: QR de un solo cobro, vence en 10 minutos
+- `qr`: QR del puesto
+- `link <monto>`: link de pago
+- `cartón <nombre> $<precio>`: QR fijo para imprimir y pegar
+- `mis cartones` y `baja cartón <nombre>`
+- `atiende <nombre>`: a nombre de quién se apuntan los pagos nuevos
+- `efectivo 50; 80`: apunta efectivo
+- `corte`: lo recibido hoy, por cartón y por persona
+- `cuadrar`: trae de pey los pagos de cartones que no llegaron por webhook
+- `pedido <qué>: <vecino> <monto>, <vecino> <monto>`: un link por vecino; `pedido` solo muestra el último
+- `entregado <vecino>`
+- `guía`: liga a la guía de uso
+
+## Bocina
+
+Abre `/bocina#token=<BOCINA_TOKEN>` en el teléfono o la compu que se queda en el puesto. Lee en voz alta cada pago que entra. El token va en el `#` para que no viaje en la URL al servidor.
 
 ## Pruebas
 
     PYTHONPATH=. python3 -m unittest discover -s tests -v
 
-## Trabajo previo: Varísimo, hackatón del 7 y 8 nov
+## Trabajo previo: Varísimo
 
 El paquete `chicharra/` sale del bot que armamos en el hackatón del 7 y 8 de noviembre (Varísimo), copiado del commit `f6eb0d6`, solo con el nombre cambiado. Los endpoints de pey que se agregan después están en `docs/pey-api.md`.

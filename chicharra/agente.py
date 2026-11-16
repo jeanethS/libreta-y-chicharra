@@ -15,10 +15,22 @@ from chicharra.registro import (aviso, cartones, crear_operacion, listar, marcar
 
 log = logging.getLogger("chicharra")
 
-AYUDA = (
-    "Soy Varísimo, el bot de cobros. Escríbeme, por ejemplo: cobra 0.01 al 5512345678. "
-    "O pídeme: manda el qr del puesto."
-)
+AYUDA = "\n".join((
+    "Soy Libreta y Chicharra, el bot de cobros del puesto. Esto entiendo:",
+    "- cobra <monto> al <número>: le llega el cobro a su banco",
+    "- cobra <monto>: QR de un solo cobro",
+    "- qr: QR del puesto",
+    "- link <monto>: link de pago",
+    "- cartón <nombre> $<precio>: QR fijo para pegar",
+    "- mis cartones / baja cartón <nombre>",
+    "- atiende <nombre>: quién está cobrando",
+    "- efectivo 50; 80: apunta efectivo",
+    "- corte: lo de hoy",
+    "- cuadrar: busca pagos que no avisaron",
+    "- pedido <qué>: <vecino> <monto>, ...: un link por vecino",
+    "- entregado <vecino>",
+    "- guía: cómo se usa",
+))
 
 VOZ_SIN_TRANSCRIPCION = (
     "Recibí una nota de voz y todavía no la puedo transcribir. "
