@@ -112,7 +112,7 @@ def crear_operacion(conn, dueno, chat, tipo, amount_cents, concept, bank_account
     raise RuntimeError("no se pudo reservar la operación")
 
 
-def marcar_operacion(conn, op_id, estado, transaction_id=None, qr_id=None) -> list[dict]:
+def marcar_operacion(conn, op_id, estado, transaction_id=None, qr_id=None, carton=None) -> list[dict]:
     """Liga el id de pey a la operación y concilia los eventos pendientes de ese id.
 
     Devuelve los pagos que quedaron registrados en esta llamada.
@@ -123,6 +123,9 @@ def marcar_operacion(conn, op_id, estado, transaction_id=None, qr_id=None) -> li
             " codi_qr_id=coalesce(?, codi_qr_id) where op_id=?",
             (estado, transaction_id, qr_id, op_id),
         )
+        if carton:  # (nombre, cents): misma transacción que el 'creada'
+            conn.execute("insert or ignore into cartones (op_id, nombre, cents) values (?,?,?)",
+                         (op_id, carton[0], carton[1]))
         pagados = []
         if transaction_id:
             pagados = _reconciliar_pendientes(conn, op_id, por_qr=False, valor=str(transaction_id))
@@ -157,7 +160,8 @@ def _reconciliar_pendientes(conn, op_id, por_qr: bool, valor: str) -> list[dict]
             "codiQrId": pendiente["codi_qr_id"],
         }
         if not _monto_cuenta_ok(datos, fila):
-            conn.execute("update operaciones set estado=? where op_id=?", ("pendiente", op_id))
+            if fila["tipo"] != "carton":
+                conn.execute("update operaciones set estado=? where op_id=?", ("pendiente", op_id))
             continue
         if _recibir(conn, datos, transaction_id, op_id, pendiente["canal"], pendiente["puesto"],
                     pendiente["webhook_id"]):
@@ -296,7 +300,8 @@ def _procesar(conn, evento, webhook_id, transaction_id) -> bool:
         conn.commit()
         return False
     if not _monto_cuenta_ok(evento, fila):
-        conn.execute("update operaciones set estado=? where op_id=?", ("pendiente", fila["op_id"]))
+        if fila["tipo"] != "carton":
+            conn.execute("update operaciones set estado=? where op_id=?", ("pendiente", fila["op_id"]))
         _guardar_pendiente(conn, evento, webhook_id, transaction_id)
         conn.commit()
         return False
@@ -394,6 +399,12 @@ def cartones(conn) -> list[dict]:
     return [dict(f) for f in filas]
 
 
+def carton_activo(conn, nombre) -> bool:
+    with _CANDADO:
+        return conn.execute("select 1 from cartones where retirado_at is null and lower(nombre)=lower(?)",
+                            (nombre,)).fetchone() is not None
+
+
 def retirar_carton(conn, nombre) -> bool:
     """Da de baja el cartón: su QR sigue vivo en pey, los pagos nuevos se guardan marcados."""
     with _CANDADO:
@@ -403,13 +414,6 @@ def retirar_carton(conn, nombre) -> bool:
         )
         conn.commit()
     return cur.rowcount > 0
-
-
-def registrar_carton(conn, op_id, nombre, cents) -> None:
-    with _CANDADO:
-        conn.execute("insert or ignore into cartones (op_id, nombre, cents) values (?,?,?)",
-                     (op_id, nombre, cents))
-        conn.commit()
 
 
 if __name__ == "__main__":

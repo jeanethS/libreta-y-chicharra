@@ -9,7 +9,7 @@ from chicharra.confirmacion import Confirmaciones
 from chicharra.png import a_rgb
 from chicharra.pey import PeyError, PeyIncierto, centavos, pesos, telefono_mx, tope_centavos
 from chicharra.registro import (aviso, cartones, crear_operacion, listar, marcar_operacion,
-                                registrar_carton, retirar_carton, tiene_incierto)
+                                carton_activo, retirar_carton, tiene_incierto)
 
 AYUDA = (
     "Soy Varísimo, el bot de cobros. Escríbeme, por ejemplo: cobra 0.01 al 5512345678. "
@@ -218,9 +218,10 @@ class Agente:
         except PeyError as exc:
             marcar_operacion(self.conn, op["op_id"], "fallida")
             return Resultado(f"pey no pudo armar el QR: {exc.message}")
-        pagados = marcar_operacion(self.conn, op["op_id"], "creada", qr_id=respuesta.get("id"))
-        if datos["tipo"] == "carton":
-            registrar_carton(self.conn, op["op_id"], datos["nombre"], datos["cents"])
+        carton = (datos["nombre"], datos["cents"]) if datos["tipo"] == "carton" else None
+        pagados = marcar_operacion(self.conn, op["op_id"], "creada", qr_id=respuesta.get("id"),
+                                   carton=carton)
+        if carton:
             texto = (f"Cartón {datos['nombre']} por ${pesos(datos['cents'])}. "
                      "Imprímelo y pégalo en tu cartón. Si no gritó, no te pagaron.")
             for pago in pagados:
@@ -266,6 +267,9 @@ class Agente:
             return Resultado(f"Entendí: cartón {nombre} por ${pesos(cents)}. Falta PEY_API_KEY, así que no lo armé.")
         if self.conn is None:
             return Resultado(SIN_REGISTRO)
+        if carton_activo(self.conn, nombre):
+            return Resultado(f"Ya tienes un cartón activo que se llama {nombre}. "
+                             f"Si lo quieres rehacer, primero escribe: baja cartón {nombre}")
         concepto = " · ".join(p for p in (nombre, self.puesto_nombre, self.puesto_ruta) if p)[:100]
         datos = {"tipo": "carton", "cents": cents, "concepto": concepto, "nombre": nombre}
         return self._borrador(datos, f"armar el cartón {nombre} por ${pesos(cents)} MXN", dueno, chat)

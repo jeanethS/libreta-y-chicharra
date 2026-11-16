@@ -58,6 +58,33 @@ class CartonesTests(Base):
                                                     "transactionId": "b", "amount": 0.02}))
         self.assertEqual(cartones(self.conn)[0]["ventas_hoy"], 1)
 
+    def test_nombre_repetido_activo_se_rechaza(self):
+        self.crear_carton("Gorras", "0.01")
+        r = self.agente.responder("cartón gorras $0.01")
+        self.assertIn("baja cartón gorras", r.texto)
+        self.assertNotIn("confirmar", r.texto)
+        retirar_carton(self.conn, "Gorras")
+        self.assertIn("confirmar", self.agente.responder("cartón gorras $0.01").texto)
+
+    def test_pago_antes_de_ligar_el_qr_se_concilia_como_carton(self):
+        ev = {"type": "codi.qr.payment_received", "codiQrId": "qr1",
+              "transactionId": "t1", "amount": 0.01}
+        self.assertFalse(registrar_pago(self.conn, ev))
+        self.crear_carton("Gorras", "0.01")
+        fila = self.conn.execute("select origen, carton_op, retirado from pagos where transaction_id='t1'").fetchone()
+        self.assertEqual(fila["origen"], "carton")
+        self.assertIsNotNone(fila["carton_op"])
+        self.assertEqual(fila["retirado"], 0)
+        self.assertEqual(cartones(self.conn)[0]["ventas_hoy"], 1)
+        self.assertFalse(registrar_pago(self.conn, ev))  # repetido
+        self.assertEqual(cartones(self.conn)[0]["ventas_hoy"], 1)
+
+    def test_monto_distinto_no_cambia_estado_del_carton(self):
+        qr = self.crear_carton("Gorras", "0.01")
+        registrar_pago(self.conn, {"type": "codi.qr.payment_received", "codiQrId": qr,
+                                   "transactionId": "b", "amount": 0.02})
+        self.assertEqual(self.conn.execute("select estado from operaciones").fetchone()["estado"], "creada")
+
     def test_mis_cartones_y_baja(self):
         self.crear_carton("Gorras", "0.01")
         self.assertIn("Gorras", self.agente.responder("mis cartones").texto)
