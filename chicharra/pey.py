@@ -186,7 +186,7 @@ class Pey:
         if self.max_cents == 0:
             raise PeyError(400, "cobros deshabilitados: PEY_MAX_AMOUNT inválido")
         if cents > self.max_cents:
-            raise PeyError(400, "el monto pasa el tope de prueba")
+            raise PeyError(400, "el monto pasa el tope permitido")
         return pesos(cents)
 
     def _cuenta(self, cuerpo: dict) -> None:

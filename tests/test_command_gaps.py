@@ -29,6 +29,8 @@ class CommandGapTests(unittest.TestCase):
         op_id = self.incierto()
         self.assertFalse(resolver(self.conn, op_id, "creada"))
         self.assertEqual(self.conn.execute("select estado from operaciones").fetchone()[0], "incierto")
+        marcar_operacion(self.conn, op_id, "incierto", transaction_id="")
+        self.assertFalse(resolver(self.conn, op_id, "creada"))
         marcar_operacion(self.conn, op_id, "incierto", transaction_id="tx-pey")
         self.assertTrue(resolver(self.conn, op_id, "creada"))
 

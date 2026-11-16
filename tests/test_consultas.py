@@ -1,10 +1,15 @@
 import json
 import unittest
 
-from chicharra.pey import Pey
+from chicharra.pey import Pey, PeyError
 
 
 class ConsultaTests(unittest.TestCase):
+    def test_limite_habla_del_tope_permitido(self):
+        with self.assertRaises(PeyError) as error:
+            Pey("prueba").qr(amount="0.02", concept="Puesto")
+        self.assertNotIn("prueba", error.exception.message)
+
     def test_consultas_son_get_codifican_ids_y_no_reintentan(self):
         llamadas = []
 
