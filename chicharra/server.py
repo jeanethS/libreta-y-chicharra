@@ -7,6 +7,7 @@ import os
 import re
 import urllib.request
 from pathlib import Path
+from threading import Event, Thread
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -530,10 +531,20 @@ def servir(config: Config | None = None):
 
 
 def main():
+    from chicharra.mantenimiento import mantener
     config = Config()
     print(
         f"bot en http://{config.host}:{config.port} "
         f"pey={'lista' if config.pey_api_key else 'sin key'}",
         flush=True,
     )
-    servir(config).serve_forever()
+    httpd = servir(config)
+    detener = Event()
+    hilo = Thread(target=mantener, args=(config, detener), daemon=True)
+    hilo.start()
+    try:
+        httpd.serve_forever()
+    finally:
+        detener.set()
+        hilo.join(timeout=2)
+        httpd.server_close()
