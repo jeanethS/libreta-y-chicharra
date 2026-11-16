@@ -1,8 +1,10 @@
 import unittest
+import threading
 from datetime import date
+from unittest.mock import patch
 
 from chicharra import libreta
-from chicharra.registro import abrir, _insertar_pago
+from chicharra.registro import abrir, _insertar_pago, _CANDADO
 
 
 class LibretaGapsTests(unittest.TestCase):
@@ -42,7 +44,8 @@ class LibretaGapsTests(unittest.TestCase):
         self.assertTrue(callable(getattr(libreta, "metricas", None)))
         for tid, canal, origen in (("codi", "CODI", None), ("card", "CARD", "link"),
                                   ("pedido", "CODI", "pedido")):
-            _insertar_pago(self.conn, tid, "codi.qr.payment_received", "1.00", None,
+            tipo = "payment_link.status_updated" if origen else "codi.qr.payment_received"
+            _insertar_pago(self.conn, tid, tipo, "1.00", None,
                            None, None, canal, None, None,
                            extra={"origen": origen, "carton_op": None, "retirado": 0})
         self.conn.execute("update pagos set created_at='2026-11-16T12:00:00+00:00'")
@@ -51,6 +54,38 @@ class LibretaGapsTests(unittest.TestCase):
         self.assertEqual((m["pagos"], m["codi"], m["tarjeta"], m["efectivo"]), (2, 100, 100, 50))
         self.assertEqual(m["puestos_activos"], 1)
         self.assertEqual(libreta.metricas(self.conn, date(2026, 11, 17))["puestos_activos"], 0)
+
+    def test_metricas_codi_no_depende_del_canal_whatsapp(self):
+        _insertar_pago(self.conn, "qr", "codi.qr.payment_received", "1.00", None,
+                       None, None, "whatsapp", None, None)
+        self.conn.execute("update pagos set created_at='2026-11-16T12:00:00+00:00'")
+        m = libreta.metricas(self.conn, date(2026, 11, 16))
+        self.assertEqual((m["codi"], m["tarjeta"]), (100, 0))
+
+    def test_ningun_otro_escritor_entra_entre_dedupe_y_registro(self):
+        intento, entro = threading.Event(), threading.Event()
+
+        def escribir():
+            intento.set()
+            with _CANDADO:
+                entro.set()
+
+        hilo = threading.Thread(target=escribir)
+        original = libreta._ya_entro_con_otro_id
+
+        def revisar(*args):
+            hilo.start()
+            self.assertTrue(intento.wait(1))
+            self.assertFalse(entro.wait(0.03))
+            return original(*args)
+
+        try:
+            with patch.object(libreta, "_ya_entro_con_otro_id", revisar):
+                libreta.registrar_consulta_qr(self.conn, "qr", "op", [
+                    {"id": "tx", "status": "PAID", "amount": 0.01}])
+        finally:
+            hilo.join(1)
+        self.assertTrue(entro.is_set())
 
 
 if __name__ == "__main__":

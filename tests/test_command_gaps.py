@@ -8,6 +8,7 @@ from unittest.mock import patch
 from chicharra import libreta
 from chicharra.agente import Agente
 from chicharra.registro import abrir, crear_operacion, marcar_operacion
+from chicharra.registro import resolver
 from chicharra.idioma import monto_dictado
 
 
@@ -16,6 +17,20 @@ class CommandGapTests(unittest.TestCase):
         for texto in ("treinta y veinte", "noventa y veintinueve", "cien uno", "ciento"):
             with self.subTest(texto=texto):
                 self.assertIsNone(monto_dictado(texto))
+
+    def test_consultas_como_aparecen_en_producto(self):
+        for frase, respuesta in (("qué vendí hoy", "Tu corte de hoy"),
+                                 ("esta semana", "Total de esta semana"),
+                                 ("cuánto llevo del mes", "Este mes llevas")):
+            with self.subTest(frase=frase):
+                self.assertIn(respuesta, self.agente.responder(frase).texto)
+
+    def test_resolver_creada_sin_id_no_desbloquea_cobros_huerfanos(self):
+        op_id = self.incierto()
+        self.assertFalse(resolver(self.conn, op_id, "creada"))
+        self.assertEqual(self.conn.execute("select estado from operaciones").fetchone()[0], "incierto")
+        marcar_operacion(self.conn, op_id, "incierto", transaction_id="tx-pey")
+        self.assertTrue(resolver(self.conn, op_id, "creada"))
 
     def setUp(self):
         self.carpeta = tempfile.TemporaryDirectory()
@@ -146,7 +161,8 @@ class CommandGapTests(unittest.TestCase):
 
     def test_medidor_y_metricas_usan_el_helper_del_mes(self):
         corte = {"digital": 3000, "efectivo": 7000}
-        datos = {"digital": 3000, "efectivo": 7000, "pagos": 4, "incompletos": 2}
+        datos = {"digital": 3000, "efectivo": 7000, "pagos": 4, "incompletos": 2,
+                 "codi": 3000, "puestos_activos": 1}
         with (
             patch.object(libreta, "hoy", return_value=date(2026, 11, 18)),
             patch.object(libreta, "corte_periodo", return_value=corte, create=True) as periodo,

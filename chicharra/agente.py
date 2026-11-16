@@ -208,7 +208,7 @@ class Agente:
             if resolver(self.conn, datos["op_id"], datos["estado"]):
                 aclaracion = ", no pagada" if datos["estado"] == "creada" else ""
                 return Resultado(f"Operación {datos['op_id']} marcada {datos['estado']}{aclaracion}.")
-            return Resultado("La operación ya no está incierta; no cambié nada.")
+            return Resultado("La operación ya no está incierta o le falta su id de pey; no cambié nada.")
         if datos["tipo"] == "borrar_efectivo":
             cents = libreta.borrar_ultimo_efectivo(self.conn, datos["efectivo_id"])
             if cents is None:
@@ -598,7 +598,7 @@ class Agente:
                 partes.append(f"No pude revisar {len(sin)} cartón{'es' if len(sin) > 1 else ''} "
                               "porque su QR no tiene id.")
             return Resultado(" ".join(partes))
-        if limpio.lower() == "total de la semana":
+        if limpio.lower() in ("total de la semana", "esta semana"):
             if self.conn is None:
                 return Resultado("Todavía no hay registro.")
             hoy = libreta.hoy()
@@ -608,7 +608,7 @@ class Agente:
                 f"Total de esta semana: ${pesos(c['digital'] + c['efectivo'])}. "
                 f"Digital ${pesos(c['digital'])} · efectivo ${pesos(c['efectivo'])}."
             )
-        if limpio.lower() == "medidor del mes":
+        if limpio.lower() in ("medidor del mes", "cuánto llevo del mes", "cuanto llevo del mes"):
             if self.conn is None:
                 return Resultado("Todavía no hay registro.")
             hoy = libreta.hoy()
@@ -624,11 +624,15 @@ class Agente:
                 return Resultado("Todavía no hay registro.")
             hoy = libreta.hoy()
             m = libreta.metricas(self.conn, hoy)
+            total = m["digital"] + m["efectivo"]
+            porcentaje = m["codi"] * 100 / total if total else 0
             return Resultado(
                 f"Métricas de hoy: {m['pagos']} pagos · ${pesos(m['digital'])} digital · "
-                f"${pesos(m['efectivo'])} efectivo · {m['incompletos']} incompletos."
+                f"${pesos(m['efectivo'])} efectivo · {m['incompletos']} incompletos. "
+                f"CoDi: ${pesos(m['codi'])} ({porcentaje:.1f}% de lo registrado). "
+                f"Puestos activos en esta instancia: {m['puestos_activos']}."
             )
-        if _CORTE.fullmatch(limpio):
+        if _CORTE.fullmatch(limpio) or limpio.lower() in ("qué vendí hoy", "que vendi hoy"):
             if self.conn is None:
                 return Resultado("Todavía no hay registro.")
             return Resultado(libreta.texto_corte(libreta.corte(self.conn, libreta.hoy())))
