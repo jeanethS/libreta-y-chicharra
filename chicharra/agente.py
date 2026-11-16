@@ -19,7 +19,7 @@ AYUDA = "\n".join((
     "Soy Libreta y Chicharra, el bot de cobros del puesto. Esto entiendo:",
     "- cobra <monto> al <número>: le llega el cobro a su banco",
     "- cobra <monto>: QR de un solo cobro",
-    "- qr: QR del puesto",
+    "- qr: QR de un solo cobro del puesto",
     "- link <monto>: link de pago",
     "- cartón <nombre> $<precio>: QR fijo para pegar",
     "- mis cartones / baja cartón <nombre>",
@@ -280,7 +280,7 @@ class Agente:
                 concept=datos["concepto"],
                 metadata={"canal": "whatsapp", "puesto": "puesto"},
                 num_ref=op["num_ref"],
-                expiration=CANASTA_VENCE if datos.get("origen") == "canasta" else 0,
+                expiration=CANASTA_VENCE if datos["tipo"] == "qr" else 0,
             )
             carton = (datos["nombre"], datos["cents"]) if datos["tipo"] == "carton" else None
             pagados = marcar_operacion(self.conn, op["op_id"], "creada", qr_id=respuesta.get("id"),
@@ -300,8 +300,8 @@ class Agente:
                 texto += " " + aviso(pago)
             return Resultado(texto, _png(respuesta.get("qrImage")), qr_texto=respuesta.get("qrString"))
         texto = (
-            f"QR del puesto por ${pesos(datos['cents'])}. Se puede dejar pegado. "
-            "Cuando alguien pague, aviso por aquí."
+            f"QR del puesto por ${pesos(datos['cents'])}. Vale por un cobro y vence en 10 minutos. "
+            "Para dejarlo pegado, arma un cartón. Cuando alguien pague, aviso por aquí."
         )
         for pago in pagados:
             texto += " " + aviso(pago)

@@ -47,11 +47,14 @@ class CanastaTests(Base):
         self.assertIsNone(self.conn.execute("select origen from pagos").fetchone()[0])
 
 
-    def test_canasta_vence_y_el_qr_fijo_no(self):
+    def test_canasta_y_qr_suelto_vencen_y_el_carton_no(self):
         self.crear_canasta("0.01")
         self.assertEqual(self.llamadas[-1][1]["expiration"], 600)
         self.conn.execute("update operaciones set estado='pagado'")
         r = self.agente.responder("qr")
+        self.agente.responder(f"confirmar {self.codigo(r)}")
+        self.assertEqual(self.llamadas[-1][1]["expiration"], 600)
+        r = self.agente.responder("cartón Gorras $0.01")
         self.agente.responder(f"confirmar {self.codigo(r)}")
         self.assertEqual(self.llamadas[-1][1]["expiration"], 0)
 
@@ -67,6 +70,16 @@ class CanastaTests(Base):
         self.assertTrue(registrar_pago(self.conn, {**evento, "transactionId": "t1"}))
         self.assertFalse(registrar_pago(self.conn, {**evento, "transactionId": "t2"}))
         self.assertEqual(self.conn.execute("select count(*) from pagos").fetchone()[0], 1)
+        self.assertEqual(self.conn.execute("select transaction_id from eventos").fetchone()[0], "t2")
+
+    def test_qr_suelto_tambien_es_de_un_solo_cobro(self):
+        r = self.agente.responder("qr")
+        r2 = self.agente.responder(f"confirmar {self.codigo(r)}")
+        self.assertEqual(self.llamadas[-1][1]["expiration"], 600)
+        self.assertNotIn("dejar pegado", r2.texto)
+        evento = {"type": "codi.qr.payment_received", "codiQrId": "qr1", "amount": 0.01}
+        self.assertTrue(registrar_pago(self.conn, {**evento, "transactionId": "t1"}))
+        self.assertFalse(registrar_pago(self.conn, {**evento, "transactionId": "t2"}))
         self.assertEqual(self.conn.execute("select transaction_id from eventos").fetchone()[0], "t2")
 
     def test_canasta_solo_si_el_mensaje_empieza_con_cobra(self):
