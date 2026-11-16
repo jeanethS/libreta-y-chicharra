@@ -2,10 +2,10 @@
 
 from datetime import date, datetime, timezone
 
-from chicharra.pey import centavos, pesos
-from chicharra.registro import _CANDADO, atendiendo, dia_cdmx
+from chicharra.pey import PeyError, centavos, pesos
+from chicharra.registro import _CANDADO, atendiendo, dia_cdmx, registrar_pago
 
-__all__ = ["atiende", "atendiendo", "apuntar_efectivo", "corte", "texto_corte", "hoy"]
+__all__ = ["atiende", "atendiendo", "apuntar_efectivo", "corte", "texto_corte", "hoy", "cuadrar"]
 
 
 def hoy() -> date:
@@ -25,6 +25,31 @@ def apuntar_efectivo(conn, cents: list[int], atendio) -> int:
                          [(c, atendio, ahora) for c in cents])
         conn.commit()
     return sum(cents)
+
+
+def cuadrar(conn, pey, fallos: list | None = None) -> int:
+    """Trae de pey los pagos de cada QR (también de cartones retirados) y registra los que faltaban."""
+    with _CANDADO:
+        qrs = [f["codi_qr_id"] for f in conn.execute(
+            "select o.codi_qr_id from cartones c join operaciones o on o.op_id=c.op_id"
+            " where o.codi_qr_id is not null")]
+    nuevos = 0
+    for qr in qrs:
+        try:
+            pagos = pey.pagos_qr(qr)
+        except PeyError:
+            if fallos is not None:
+                fallos.append(qr)
+            continue
+        for p in pagos:
+            if p.get("status") != "PAID" or not p.get("id"):
+                continue
+            evento = {"type": "codi.qr.payment_received", "codiQrId": qr, "transactionId": p["id"],
+                      "amount": p.get("amount"), "datePaid": p.get("datePaid")}
+            if p.get("metadata"):
+                evento["metadata"] = p["metadata"]
+            nuevos += registrar_pago(conn, evento)
+    return nuevos
 
 
 def corte(conn, dia: date) -> dict:

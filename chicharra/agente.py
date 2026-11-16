@@ -326,6 +326,18 @@ class Agente:
             lineas = "\n".join(f"- ${pesos(c)}" for c in cents)
             return Resultado(f"Revisa el efectivo:\n{lineas}\nTotal ${pesos(sum(cents))}. "
                              f"Aún no está guardado. Para guardarlo responde: confirmar {codigo}.")
+        if limpio.lower() == "cuadrar":
+            if self.pey is None:
+                return Resultado("Falta PEY_API_KEY, no puedo cuadrar contra pey.")
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            fallos: list = []
+            n = libreta.cuadrar(self.conn, self.pey, fallos)
+            partes = ["Todo cuadra." if not n else "Recuperé 1 pago que no había llegado." if n == 1
+                      else f"Recuperé {n} pagos que no habían llegado."]
+            if fallos:
+                partes.append(f"Ojo: no pude revisar {len(fallos)} QR, intenta de nuevo.")
+            return Resultado(" ".join(partes))
         if _CORTE.fullmatch(limpio):
             if self.conn is None:
                 return Resultado("Todavía no hay registro.")
