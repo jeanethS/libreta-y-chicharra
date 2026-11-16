@@ -61,23 +61,29 @@ def cuadrar(conn, pey, fallos: list | None = None, sin: list | None = None) -> i
     return nuevos
 
 
-def registrar_consulta_qr(conn, qr, carton_op, pagos) -> int:
+def registrar_consulta_qr(conn, qr, carton_op, pagos, avisar=False) -> int:
     nuevos = 0
     for p in pagos:
-        if p.get("status") != "PAID" or not p.get("id"):
+        if not isinstance(p, dict) or p.get("status") != "PAID" or not p.get("id"):
             continue
         try:
             monto = str(Decimal(str(p.get("amount"))).quantize(Decimal("0.01")))
         except InvalidOperation:
             continue
-        if _ya_entro_con_otro_id(conn, carton_op, p["id"], p.get("datePaid"), monto):
-            log.warning("cuadrar: pago de pey ya registrado con otro id, se omite (%s)", str(p["id"])[:8])
-            continue
         evento = {"type": "codi.qr.payment_received", "codiQrId": qr, "transactionId": p["id"],
                   "amount": monto, "datePaid": p.get("datePaid")}
         if p.get("metadata"):
             evento["metadata"] = p["metadata"]
-        nuevos += registrar_pago(conn, evento, pregonar=False)
+        with _CANDADO:
+            if _ya_entro_con_otro_id(conn, carton_op, p["id"], p.get("datePaid"), monto):
+                log.warning("cuadrar: pago de pey ya registrado con otro id, se omite (%s)", str(p["id"])[:8])
+                continue
+            ultimo = conn.execute("select coalesce(max(id),0) from pregones").fetchone()[0]
+            nuevo = registrar_pago(conn, evento, pregonar=avisar)
+            if nuevo and avisar:
+                conn.execute("update pregones set texto='Pago recuperado en pey. ' || texto where id>?", (ultimo,))
+                conn.commit()
+            nuevos += nuevo
     return nuevos
 
 
@@ -165,7 +171,8 @@ def metricas(conn, dia: date) -> dict:
         c = corte(conn, dia)
     pagos = [p for p in pagos if dia_pago(p) == dia]
     codi = sum(centavos(p["amount"]) for p in pagos
-               if str(p["canal"] or "CODI").upper() == "CODI")
+               if p["tipo"] in ("codi.qr.payment_received", "codi.pn.payment_received")
+               or str(p["canal"] or "").upper() == "CODI")
     digital = sum(centavos(p["amount"]) for p in pagos)
     return {"pagos": len(pagos), "codi": codi, "tarjeta": digital - codi,
             "digital": digital, "efectivo": c["efectivo"], "total": digital + c["efectivo"],

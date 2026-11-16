@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from chicharra.registro import abrir, crear_operacion, marcar_operacion
+from chicharra.pey import PeyError
 
 
 class MantenimientoTests(unittest.TestCase):
@@ -40,7 +41,7 @@ class MantenimientoTests(unittest.TestCase):
         class Pey:
             def pagina_qr(self, qr, token=None):
                 llamadas.append((qr, token))
-                return {"data": [{"id": "t1", "status": "PAID", "amount": 0.01}],
+                return {"data": [None, [], {"id": "t1", "status": "PAID", "amount": 0.01}],
                         "nextToken": "pagina2" if token is None else None}
 
         m.paso(self.conn, Pey(), self.destino)
@@ -48,7 +49,32 @@ class MantenimientoTests(unittest.TestCase):
         m.paso(self.conn, Pey(), self.destino)
         self.assertEqual(llamadas, [("q1", None), ("q1", "pagina2")])
         self.assertEqual(self.conn.execute("select count(*) from pagos").fetchone()[0], 1)
+        pregones = self.conn.execute("select texto from pregones").fetchall()
+        self.assertEqual(len(pregones), 1)
+        self.assertIn("recuperado", pregones[0][0].lower())
         self.assertEqual(len(list(self.destino.glob("*.sqlite"))), 1)
+
+    def test_cursor_vencido_se_reinicia_y_canastas_pagadas_no_gastan_consultas(self):
+        m = self.modulo()
+        op = crear_operacion(self.conn, "local", "local", "carton", 1, "Gorras")
+        marcar_operacion(self.conn, op["op_id"], "creada", qr_id="q1", carton=("Gorras", 1))
+        otro = crear_operacion(self.conn, "local", "local", "qr", 1, "Canasta")
+        marcar_operacion(self.conn, otro["op_id"], "pagado", qr_id="q2")
+        self.conn.execute("insert into ajustes values (?, 'vencido')", ("mantenimiento.qr." + op["op_id"],))
+        self.conn.commit()
+        llamadas = []
+
+        class Pey:
+            def pagina_qr(self, qr, token=None):
+                llamadas.append((qr, token))
+                if token:
+                    raise PeyError(400, "cursor vencido")
+                return {"data": []}
+
+        with self.assertLogs("chicharra", "WARNING"):
+            m.paso(self.conn, Pey(), self.destino)
+        m.paso(self.conn, Pey(), self.destino)
+        self.assertEqual(llamadas, [("q1", "vencido"), ("q1", None)])
 
     def test_link_perdido_se_recupera_y_no_se_vuelve_a_consultar(self):
         m = self.modulo()

@@ -545,13 +545,14 @@ def inciertos(conn) -> list[dict]:
 
 def resolver(conn, op_id, estado) -> bool:
     """El operador cierra un incierto después de revisarlo en pey: 'fallida' si no se creó,
-    'creada' si sí. Solo toca operaciones inciertas o atoradas creando."""
+    'creada' solo si ya tiene id de pey. Solo toca operaciones inciertas o atoradas creando."""
     if estado not in ("fallida", "creada"):
         return False
     with _CANDADO:
         cur = conn.execute(
-            f"update operaciones set estado=? where op_id=? and {_EN_DUDA}",
-            (estado, op_id, _limite_creando()),
+            f"update operaciones set estado=? where op_id=? and {_EN_DUDA}"
+            " and (?<>'creada' or coalesce(pey_transaction_id,codi_qr_id,payment_link_id) is not null)",
+            (estado, op_id, _limite_creando(), estado),
         )
         conn.commit()
     return cur.rowcount == 1
