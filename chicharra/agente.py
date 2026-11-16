@@ -68,6 +68,7 @@ _QR = re.compile(r"\bqr\b", re.IGNORECASE)
 
 AVISO_DINERO = "La prueba mueve dinero real y no se devuelve."
 CONCEPTO = "Cobro del puesto"
+CANASTA_VENCE = 600  # segundos: la canasta es de un solo cobro, no se queda pegada
 
 
 class Resultado:
@@ -267,6 +268,7 @@ class Agente:
                 concept=datos["concepto"],
                 metadata={"canal": "whatsapp", "puesto": "puesto"},
                 num_ref=op["num_ref"],
+                expiration=CANASTA_VENCE if datos.get("origen") == "canasta" else 0,
             )
             carton = (datos["nombre"], datos["cents"]) if datos["tipo"] == "carton" else None
             pagados = marcar_operacion(self.conn, op["op_id"], "creada", qr_id=respuesta.get("id"),

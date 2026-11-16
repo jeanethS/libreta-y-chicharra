@@ -304,7 +304,11 @@ def _insertar_pago(conn, transaction_id, tipo, amount, concept, num_ref, date_pa
 
 def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id, pregonar=True) -> bool:
     """Guarda el pago, quita el evento pendiente y marca la operación pagada."""
-    op = conn.execute("select tipo, origen from operaciones where op_id=?", (op_id,)).fetchone()
+    op = conn.execute("select tipo, origen, estado from operaciones where op_id=?", (op_id,)).fetchone()
+    if op is not None and op["origen"] == "canasta" and op["estado"] == "pagado":
+        # la canasta se paga una vez: otro pago queda en eventos, visible pero sin contar
+        _guardar_pendiente(conn, datos, webhook_id, transaction_id)
+        return False
     carton = op is not None and op["tipo"] == "carton"
     extra = None
     if op is not None and op["origen"] in ("canasta", "link", "pedido"):

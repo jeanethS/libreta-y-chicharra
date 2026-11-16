@@ -109,13 +109,17 @@ class Pey:
         self._cuenta(cuerpo)
         return self._llamar("POST", "/codi/pn", cuerpo)
 
-    def qr(self, *, amount, concept: str, metadata: dict | None = None, num_ref: str | None = None) -> dict:
+    def qr(self, *, amount, concept: str, metadata: dict | None = None, num_ref: str | None = None,
+           expiration: int = 0) -> dict:
         # amount 0 le deja el monto a quien escanea. En la cuenta de prueba eso no se devuelve.
+        # expiration 0 no vence (cartones); si vence, pey pide al menos 360 segundos
+        if expiration and expiration < 360:
+            raise PeyError(400, "expiration tiene que ser 0 o al menos 360 segundos")
         monto = self._tope(amount)
         cuerpo = {
             "amount": float(monto),
             "concept": concept,
-            "expiration": 0,
+            "expiration": expiration,
             "generateImage": True,
         }
         if num_ref:

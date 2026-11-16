@@ -47,5 +47,27 @@ class CanastaTests(Base):
         self.assertIsNone(self.conn.execute("select origen from pagos").fetchone()[0])
 
 
+    def test_canasta_vence_y_el_qr_fijo_no(self):
+        self.crear_canasta("0.01")
+        self.assertEqual(self.llamadas[-1][1]["expiration"], 600)
+        self.conn.execute("update operaciones set estado='pagado'")
+        r = self.agente.responder("qr")
+        self.agente.responder(f"confirmar {self.codigo(r)}")
+        self.assertEqual(self.llamadas[-1][1]["expiration"], 0)
+
+    def test_expiration_corta_se_rechaza(self):
+        from chicharra.pey import PeyError
+        with self.assertRaises(PeyError):
+            self.pey.qr(amount="0.01", concept="x", expiration=60)
+        self.assertEqual(self.llamadas, [])
+
+    def test_segundo_pago_a_la_misma_canasta_no_es_venta(self):
+        qr = self.crear_canasta("0.01")
+        evento = {"type": "codi.qr.payment_received", "codiQrId": qr, "amount": 0.01}
+        self.assertTrue(registrar_pago(self.conn, {**evento, "transactionId": "t1"}))
+        self.assertFalse(registrar_pago(self.conn, {**evento, "transactionId": "t2"}))
+        self.assertEqual(self.conn.execute("select count(*) from pagos").fetchone()[0], 1)
+        self.assertEqual(self.conn.execute("select transaction_id from eventos").fetchone()[0], "t2")
+
 if __name__ == "__main__":
     unittest.main()
