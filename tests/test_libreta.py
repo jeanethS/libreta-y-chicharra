@@ -46,6 +46,24 @@ class LibretaTests(Base):
         self.assertEqual((c["digital"], c["efectivo"], c["pedidos"]), (20000, 13000, 80000))
         self.assertIn("Por cartón", texto_corte(c))
 
+    def test_pago_tardio_se_acredita_a_quien_atendia_cuando_se_pago(self):
+        import time
+        ahora = int(time.time())
+        self.conn.execute("insert into atenciones (desde, nombre) values (?, 'Toño')", (ahora - 7200,))
+        self.conn.execute("insert into atenciones (desde, nombre) values (?, 'Mari')", (ahora - 600,))
+        self.conn.execute("insert or replace into ajustes (clave, valor) values ('atiende', 'Mari')")
+        for tx, hace in (("tard", 3600), ("nuevo", 60)):
+            _insertar_pago(self.conn, tx, "codi.pn.payment_received", "1.0", None, None, ahora - hace,
+                           None, None, None)
+        quien = dict(self.conn.execute("select transaction_id, atendio from pagos").fetchall())
+        self.assertEqual(quien, {"tard": "Toño", "nuevo": "Mari"})
+
+    def test_atiende_deja_historial(self):
+        atiende(self.conn, "Toño")
+        atiende(self.conn, "Mari")
+        self.assertEqual([r[0] for r in self.conn.execute("select nombre from atenciones order by rowid")],
+                         ["Toño", "Mari"])
+
     def test_pago_2330_cdmx_cuenta_ese_dia(self):
         self.pagar_carton("Gorras", 10000, "t1")
         self.conn.execute("update pagos set created_at='2026-11-17T05:30:00+00:00'")

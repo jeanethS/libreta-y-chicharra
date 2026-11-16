@@ -39,6 +39,19 @@ def atendiendo(conn) -> str | None:
     return fila["valor"] if fila else None
 
 
+def atendia_en(conn, date_paid) -> str | None:
+    """Quién atendía cuando pey dice que se pagó; sin fecha, quien atiende ahora."""
+    try:
+        t = int(date_paid)
+    except (TypeError, ValueError):
+        return atendiendo(conn)
+    fila = conn.execute("select nombre from atenciones where desde<=? order by desde desc, rowid desc limit 1",
+                        (t,)).fetchone()
+    if fila is not None:
+        return fila["nombre"]
+    return None if conn.execute("select 1 from atenciones limit 1").fetchone() else atendiendo(conn)
+
+
 def abrir(path: str) -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -105,6 +118,7 @@ def abrir(path: str) -> sqlite3.Connection:
     conn.execute("create table if not exists efectivo (id integer primary key, cents integer not null,"
                  " atendio text, created_at text not null)")
     conn.execute("create table if not exists ajustes (clave text primary key, valor text)")
+    conn.execute("create table if not exists atenciones (desde integer not null, nombre text not null)")
     conn.execute("create table if not exists pedidos (id integer primary key autoincrement,"
                  " descripcion text not null, created_at text not null)")
     conn.execute("create table if not exists partes (pedido_id integer not null, vecino text not null,"
@@ -299,7 +313,7 @@ def _insertar_pago(conn, transaction_id, tipo, amount, concept, num_ref, date_pa
             puesto,
             webhook_id,
             datetime.now(timezone.utc).isoformat(),
-            atendiendo(conn),
+            atendia_en(conn, date_paid),
         ),
     )
     if cursor.rowcount == 1 and extra:
@@ -313,8 +327,8 @@ def _insertar_pago(conn, transaction_id, tipo, amount, concept, num_ref, date_pa
 def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id, pregonar=True) -> bool:
     """Guarda el pago, quita el evento pendiente y marca la operación pagada."""
     op = conn.execute("select tipo, origen, estado from operaciones where op_id=?", (op_id,)).fetchone()
-    if op is not None and op["origen"] == "canasta" and op["estado"] == "pagado":
-        # la canasta se paga una vez: otro pago queda en eventos, visible pero sin contar
+    if op is not None and op["tipo"] == "qr" and op["estado"] == "pagado":
+        # la canasta y el qr suelto se pagan una vez: otro pago queda en eventos, visible pero sin contar
         _guardar_pendiente(conn, datos, webhook_id, transaction_id)
         return False
     carton = op is not None and op["tipo"] == "carton"

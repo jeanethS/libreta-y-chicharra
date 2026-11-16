@@ -1,5 +1,6 @@
 """Libreta del puesto: quién atiende, efectivo apuntado y corte del día."""
 
+import time
 import logging
 from decimal import Decimal, InvalidOperation
 from datetime import date, datetime, timezone
@@ -19,6 +20,7 @@ def hoy() -> date:
 def atiende(conn, nombre: str) -> None:
     with _CANDADO:
         conn.execute("insert or replace into ajustes (clave, valor) values ('atiende', ?)", (nombre,))
+        conn.execute("insert into atenciones (desde, nombre) values (?, ?)", (int(time.time()), nombre))
         conn.commit()
 
 
