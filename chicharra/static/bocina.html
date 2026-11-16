@@ -9,21 +9,33 @@
   button { width: 100%; font-size: 1.6rem; padding: 24px; border: 0; border-radius: 12px; background: #c0392b; color: #fff; }
   button.on { background: #2e7d32; }
   #estado { margin: 12px 0; font-size: 1rem; }
+  label { display: block; margin: 18px 0; font-size: 1.1rem; }
+  input { width: 1.2rem; height: 1.2rem; vertical-align: middle; }
   li { font-size: 1.2rem; padding: 8px 0; border-bottom: 1px solid #ddd; list-style: none; }
   ul { padding: 0; }
+  #alerta { position: fixed; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center;
+    padding: 24px; background: #8b0000; color: white; font-size: 2rem; text-align: center; }
+  #alerta[hidden] { display: none; }
 </style>
 </head>
 <body>
 <button id="activar">Activar bocina</button>
 <p id="estado">Apagada. Toca el botón para que hable.</p>
-<ul id="lista"></ul>
+<label><input id="discreto" type="checkbox"> Modo discreto: confirmar sin decir monto ni referencia</label>
+<ul id="lista" aria-live="polite" aria-label="Último pago confirmado"></ul>
+<div id="alerta" role="alert" aria-live="assertive" hidden>
+  Sin conexión o acceso inválido. La bocina reintentará sola.
+</div>
 <script>
 (function () {
   var token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
-  var ultimo = null, activa = false;
+  var ultimo = null, activa = false, consultando = false, enFalla = false;
+  var wakeLock = null, avisoPantalla = "", audio = null, ultimoTexto = "";
   var btn = document.getElementById("activar");
   var estado = document.getElementById("estado");
   var lista = document.getElementById("lista");
+  var discreto = document.getElementById("discreto");
+  var alerta = document.getElementById("alerta");
 
   function decir(texto) {
     var u = new SpeechSynthesisUtterance(texto);
@@ -31,33 +43,113 @@
     speechSynthesis.speak(u);
   }
 
+  function textoPago(texto) {
+    if (discreto.checked && /no se contó como venta/i.test(texto)) {
+      return "Ojo: otro pago al QR ya pagado. No se contó como venta.";
+    }
+    return discreto.checked ? "Pago confirmado." : texto;
+  }
+
+  function mostrarPago(texto) {
+    ultimoTexto = texto;
+    while (lista.firstChild) { lista.removeChild(lista.firstChild); }
+    var li = document.createElement("li");
+    li.textContent = textoPago(texto);
+    lista.insertBefore(li, null);
+  }
+
+  function actualizarEstado() {
+    if (enFalla) {
+      estado.textContent = "Sin conexión o acceso inválido. Reintentando.";
+    } else if (activa) {
+      estado.textContent = "Escuchando pagos." + avisoPantalla;
+    } else {
+      estado.textContent = "Apagada. Toca el botón para que hable.";
+    }
+  }
+
+  function tonoAlerta() {
+    if (!audio) { return; }
+    var tono = audio.createOscillator();
+    tono.frequency.value = 880;
+    tono.connect(audio.destination);
+    tono.start();
+    tono.stop(audio.currentTime + 0.2);
+  }
+
+  function mostrarFalla() {
+    if (activa && !enFalla) { tonoAlerta(); }
+    enFalla = true;
+    alerta.hidden = !activa;
+    actualizarEstado();
+  }
+
+  function mostrarRecuperacion() {
+    enFalla = false;
+    alerta.hidden = true;
+    actualizarEstado();
+  }
+
+  function pedirWakeLock() {
+    if (!navigator.wakeLock) {
+      avisoPantalla = " La pantalla puede apagarse: este navegador no permite mantenerla encendida.";
+      actualizarEstado();
+      return;
+    }
+    navigator.wakeLock.request("screen").then(function (lock) {
+      wakeLock = lock;
+      avisoPantalla = "";
+      actualizarEstado();
+    }).catch(function () {
+      wakeLock = null;
+      avisoPantalla = " No se pudo mantener la pantalla encendida.";
+      actualizarEstado();
+    });
+  }
+
   btn.onclick = function () {
     activa = true;
     btn.textContent = "Bocina activa";
     btn.className = "on";
-    estado.textContent = "Escuchando pagos.";
+    var Audio = window.AudioContext || window.webkitAudioContext;
+    if (Audio && !audio) { audio = new Audio(); }
+    pedirWakeLock();
+    if (enFalla) { alerta.hidden = false; tonoAlerta(); }
+    actualizarEstado();
     decir("Bocina lista");
   };
 
+  discreto.onchange = function () {
+    if (ultimoTexto) { mostrarPago(ultimoTexto); }
+  };
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && activa) { pedirWakeLock(); }
+    if (document.visibilityState !== "visible") { wakeLock = null; }
+  });
+
   function revisar() {
+    if (consultando) { return; }
+    consultando = true;
     fetch("/bocina/eventos?desde=" + (ultimo === null ? 0 : ultimo), {
       headers: { Authorization: "Bearer " + token }
     }).then(function (r) {
       if (!r.ok) { throw new Error(r.status); }
       return r.json();
     }).then(function (d) {
+      mostrarRecuperacion();
       if (ultimo === null) { ultimo = d.ultimo; return; }  // primera carga: no repite pagos viejos
       if (d.ultimo < ultimo) { ultimo = d.ultimo; }  // el servidor se reinició con otra base
       d.pregones.forEach(function (p) {
+        if (p.id <= ultimo) { return; }
         ultimo = p.id;
-        var li = document.createElement("li");
-        li.textContent = p.texto;
-        lista.insertBefore(li, lista.firstChild);
-        while (lista.children.length > 10) { lista.removeChild(lista.lastChild); }
-        if (activa) { decir(p.texto); }
+        mostrarPago(p.texto);
+        if (activa) { decir(textoPago(p.texto)); }
       });
-    }).catch(function (e) {
-      estado.textContent = "Sin conexión o token inválido (" + e.message + "). Reintentando.";
+    }).catch(function () {
+      mostrarFalla();
+    }).finally(function () {
+      consultando = false;
     });
   }
   revisar();
