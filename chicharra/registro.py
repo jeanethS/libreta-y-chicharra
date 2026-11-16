@@ -273,10 +273,10 @@ def _monto_cuenta_ok(evento: dict, fila: sqlite3.Row) -> bool:
     return monto == fila["amount_cents"] and cuenta_ok
 
 
-def _guardar_pendiente(conn, evento, webhook_id, transaction_id) -> None:
+def _guardar_pendiente(conn, evento, webhook_id, transaction_id) -> bool:
     """Deja el evento pendiente de conciliación, sin contarlo como recibido."""
     externo = _externo(evento.get("metadata"))
-    conn.execute(
+    cursor = conn.execute(
         """
         insert or ignore into eventos (
             transaction_id, tipo, amount, concept, num_ref, date_paid,
@@ -298,6 +298,7 @@ def _guardar_pendiente(conn, evento, webhook_id, transaction_id) -> None:
             datetime.now(timezone.utc).isoformat(),
         ),
     )
+    return cursor.rowcount == 1
 
 
 def _insertar_pago(conn, transaction_id, tipo, amount, concept, num_ref, date_paid,
@@ -336,7 +337,13 @@ def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id, preg
     op = conn.execute("select tipo, origen, estado, etiqueta from operaciones where op_id=?", (op_id,)).fetchone()
     if op is not None and op["tipo"] == "qr" and op["estado"] == "pagado":
         # la canasta y el qr suelto se pagan una vez: otro pago queda en eventos, visible pero sin contar
-        _guardar_pendiente(conn, datos, webhook_id, transaction_id)
+        if _guardar_pendiente(conn, datos, webhook_id, transaction_id):
+            texto = (
+                f"Ojo: llegó otro pago de ${datos.get('amount')} al QR ya pagado. "
+                f"No se contó como venta. Referencia {transaction_id[-4:].upper()}"
+            )
+            conn.execute("insert into pregones (texto, created_at) values (?, ?)",
+                         (texto, datetime.now(timezone.utc).isoformat()))
         return False
     carton = op is not None and op["tipo"] == "carton"
     extra = None
@@ -452,12 +459,19 @@ def registrar_link(conn: sqlite3.Connection, evento: dict, webhook_id: str | Non
         for tx in evento["transactions"]:
             if not isinstance(tx, dict) or not tx.get("transactionId"):
                 continue
+            if "status" in tx:
+                estado_tx = tx["status"]
+                if not isinstance(estado_tx, str) or estado_tx.lower() != "paid":
+                    continue
+            elif not isinstance(evento.get("status"), str) or evento["status"].lower() not in ("paid", "partial"):
+                continue
             tid = str(tx["transactionId"])
             if conn.execute("select 1 from pagos where transaction_id=?", (tid,)).fetchone():
                 continue
             base = _base_link(tx)
             datos = {"type": evento.get("type"), "amount": base, "transactionId": tid,
-                     "concept": fila["concept"], "numRef": fila["num_ref"]}
+                     "concept": fila["concept"], "numRef": fila["num_ref"],
+                     "datePaid": tx.get("datePaid")}
             try:
                 cents = centavos(base)
             except ValueError:
@@ -531,13 +545,15 @@ def inciertos(conn) -> list[dict]:
 
 def resolver(conn, op_id, estado) -> bool:
     """El operador cierra un incierto después de revisarlo en pey: 'fallida' si no se creó,
-    'creada' si sí. Solo toca operaciones inciertas o atoradas creando."""
+    'creada' solo si ya tiene id de pey. Solo toca operaciones inciertas o atoradas creando."""
     if estado not in ("fallida", "creada"):
         return False
     with _CANDADO:
         cur = conn.execute(
-            f"update operaciones set estado=? where op_id=? and {_EN_DUDA}",
-            (estado, op_id, _limite_creando()),
+            f"update operaciones set estado=? where op_id=? and {_EN_DUDA}"
+            " and (?<>'creada' or coalesce(nullif(pey_transaction_id,''),"
+            " nullif(codi_qr_id,''),nullif(payment_link_id,'')) is not null)",
+            (estado, op_id, _limite_creando(), estado),
         )
         conn.commit()
     return cur.rowcount == 1

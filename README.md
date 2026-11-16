@@ -34,7 +34,10 @@ Por WhatsApp, desde el número del dueño (`OWNER_WHATSAPP`). Todo cobro pide `c
 - `etiqueta <nombre>` y `baja etiqueta <nombre>`: etiquetas de venta, como Playeras
 - `baja persona <nombre>`: si es quien atiende, ya nadie queda atendiendo
 - `cobra <monto> #Playeras`, `cobra <monto> al <número> #Playeras`, `link <monto> #Playeras`: el cobro sale con esa etiqueta de venta; si no existe se crea
-- `efectivo 50; 80`: apunta efectivo
+- `efectivo 50; 80` o `apunta 50 en efectivo`: apunta efectivo con código
+- `borra el último`: elimina solo el último efectivo confirmado; conserva pagos digitales
+- `total de la semana`, `medidor del mes` y `métricas`: consultas privadas de lo registrado
+- `inciertos` y `resolver <id> como fallida` o `creada`: revisión con código; creada exige id de pey asociado
 - `corte`: lo recibido hoy, por cartón, por etiqueta de venta y por persona
 - `cuadrar`: trae de pey los pagos de cartones que no llegaron por webhook
 - `pedido <qué>: <vecino> <monto>, <vecino> <monto>`: un link por vecino; `pedido` solo muestra el último; si un link falla a la mitad, `pedido completar` arma los que faltan con un código nuevo
@@ -53,6 +56,14 @@ Con el mismo `Authorization: Bearer <MENSAJE_TOKEN>` de `/mensaje` (sin token la
 
 Abre `/bocina#token=<BOCINA_TOKEN>` en el teléfono o la compu que se queda en el puesto. Lee en voz alta cada pago que entra. El token va en el `#` para que no viaje en la URL al servidor.
 
+## Calculadora y mantenimiento
+
+Abre `/calculadora#token=<MENSAJE_TOKEN>` en el teléfono del dueño. El monto genera un borrador; el código crea el cobro y muestra la imagen QR cuando pey la envía. No compartas esa clave con compradores.
+
+Al iniciar con `python3 -m chicharra`, el mantenimiento hace una consulta cada 300 segundos y respalda el registro una vez al día en `data/respaldos` (junto a `REGISTRO_PATH`). Conserva el cursor por QR y alterna operaciones. El recorrido completo tarda más si hay varios cartones. Los pagos QR recuperados se anuncian como recuperados; `cuadrar` manual conserva su consulta sin pregón. Los respaldos son locales.
+
+La suite usa respuestas simuladas. El esquema real del link, la relación entre ids de conciliación y webhooks, el despliegue y el audio del celular siguen pendientes. El tope máximo continúa en $0.01.
+
 ## Pruebas
 
     PYTHONPATH=. python3 -m unittest discover -s tests -v
@@ -60,3 +71,5 @@ Abre `/bocina#token=<BOCINA_TOKEN>` en el teléfono o la compu que se queda en e
 ## Trabajo previo: Varísimo
 
 El paquete `chicharra/` sale del bot que armamos en el hackatón del 7 y 8 de noviembre (Varísimo), copiado del commit `f6eb0d6`, solo con el nombre cambiado. Los endpoints de pey que se agregan después están en `docs/pey-api.md`.
+
+Los pasos para probar están en [pruebas.md](docs/pruebas.md), la descripción en [descripcion.md](docs/descripcion.md) y las dependencias declaradas en [componentes.md](docs/componentes.md).

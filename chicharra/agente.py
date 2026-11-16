@@ -5,13 +5,14 @@ import logging
 import os
 import re
 import time
+from datetime import timedelta
 
 from chicharra.confirmacion import Confirmaciones
 from chicharra.png import a_rgb
 from chicharra import etiquetas, libreta, pedido
 from chicharra.pey import PeyError, PeyIncierto, centavos, pesos, telefono_mx, tope_centavos
 from chicharra.registro import (aviso, cartones, crear_operacion, listar, marcar_operacion,
-                                carton_activo, retirar_carton, tiene_incierto)
+                                carton_activo, inciertos, resolver, retirar_carton, tiene_incierto)
 
 log = logging.getLogger("chicharra")
 
@@ -34,6 +35,8 @@ AYUDA = "\n".join((
     "- pedido <qué>: <vecino> <monto>, ...: un link por vecino",
     "- pedido completar: arma los links que faltaron",
     "- entregado <vecino>",
+    "- inciertos / resolver <operación> como creada o fallida",
+    "- borra el último / total de la semana / medidor del mes / métricas",
     "- guía: cómo se usa",
 ))
 
@@ -67,17 +70,25 @@ _COBRA = re.compile(
     re.IGNORECASE,
 )
 _COBRA_CANASTA = re.compile(r"^\s*cobra(?:r|me)?\s+\$?\s*(-?[\d.,]+)\s*(?:pesos?)?\s*$", re.IGNORECASE)
+_COBRA_DICTADO = re.compile(
+    r"cobra(?:r|me)?\s+(.+?)\s+(?:a|al)\s*(?:(?:n[uú]mero|cel(?:ular)?|tel[eé]fono)\s*)?([+\d][\d\s-]{8,22})",
+    re.IGNORECASE,
+)
+_COBRA_CANASTA_DICTADA = re.compile(r"cobra(?:r|me)?\s+(.+)", re.IGNORECASE)
 _CONFIRMA = re.compile(r"confirmar\s+([0-9A-F]{6})", re.IGNORECASE)
 _LISTA = re.compile(r"qu[eé] se ha cobrado|movimientos|registro", re.IGNORECASE)
 _CARTON = re.compile(r"cart[oó]n\s+(.+?)\s+\$\s*(\d+(?:[.,]\d{1,2})?)", re.IGNORECASE)
+_CARTON_COTIDIANO = re.compile(r"(?:hazme\s+un\s+)?cart[oó]n(?:\s+de)?\s+(.+)", re.IGNORECASE)
 _MIS_CARTONES = re.compile(r"mis\s+cartones", re.IGNORECASE)
 _BAJA_CARTON = re.compile(r"baja\s+cart[oó]n\s+(.+)", re.IGNORECASE)
 _ATIENDE = re.compile(r"atiende\s+(.+)", re.IGNORECASE)
 _EFECTIVO = re.compile(r"efectivo\s+(.+)", re.IGNORECASE)
+_APUNTA_EFECTIVO = re.compile(r"apunta\s+(.+?)\s+en\s+efectivo", re.IGNORECASE)
 _CORTE = re.compile(r"corte", re.IGNORECASE)
-_LINK = re.compile(r"link\s+\$?\s*(-?[\d.,]+)", re.IGNORECASE)
+_LINK = re.compile(r"link(?:\s+de)?\s+\$?\s*(.+)", re.IGNORECASE)
 _PEDIDO = re.compile(r"pedido(?:\s+(.+))?", re.IGNORECASE)
 _ENTREGADO = re.compile(r"entregado\s+(.+)", re.IGNORECASE)
+_RESOLVER = re.compile(r"resolver\s+([0-9a-f]{16})\s+(?:como\s+)?(\S+)", re.IGNORECASE)
 _GUIA = re.compile(r"gu[ií]a", re.IGNORECASE)
 _ETIQUETAS = re.compile(r"etiquetas", re.IGNORECASE)
 _ETIQUETA = re.compile(r"etiqueta\s+(.+)", re.IGNORECASE)
@@ -89,7 +100,7 @@ NO_LINK = "El link de pago no está configurado (falta PUBLIC_URL en HTTPS)."
 NO_GUIA = "La guía no está publicada (falta PUBLIC_URL en HTTPS)."
 _QR = re.compile(r"\bqr\b", re.IGNORECASE)
 
-AVISO_DINERO = "La prueba mueve dinero real y no se devuelve."
+AVISO_DINERO = "Este cobro mueve dinero real. Los pagos no se devuelven."
 CONCEPTO = "Cobro del puesto"
 CANASTA_VENCE = 600  # segundos: la canasta es de un solo cobro, no se queda pegada
 
@@ -153,8 +164,14 @@ class Agente:
         cobro = _COBRA.search(limpio)
         if cobro:
             return self.cobrar(cobro.group(2), cobro.group(1), CONCEPTO, dueno=dueno, chat=chat)
+        cobro = _COBRA_DICTADO.fullmatch(limpio)
+        if cobro:
+            return self.cobrar(cobro.group(2), cobro.group(1), CONCEPTO, dueno=dueno, chat=chat)
         canasta = _COBRA_CANASTA.search(limpio)
         if canasta:
+            return self._qr(dueno, chat, canasta.group(1), "canasta")
+        canasta = _COBRA_CANASTA_DICTADA.fullmatch(limpio)
+        if canasta and _centavos_monto(canasta.group(1)) is not None:
             return self._qr(dueno, chat, canasta.group(1), "canasta")
         if _QR.search(limpio):
             return self._qr(dueno, chat)
@@ -166,7 +183,9 @@ class Agente:
         if not self.cobros_activos:
             return Resultado(PAUSADOS)
         try:
-            cents = centavos(monto)
+            cents = _centavos_monto(monto)
+            if cents is None:
+                raise ValueError
         except ValueError:
             return Resultado("No entendí el monto. Usa pesos con hasta dos decimales, por ejemplo 0.01.")
         tel = telefono_mx(str(telefono))
@@ -187,11 +206,11 @@ class Agente:
 
     def _no_se_puede(self, cents: int) -> str | None:
         if self.max_cents is None:
-            return "Los cobros están deshabilitados: PEY_MAX_AMOUNT falta o no es válido (el máximo de la prueba es 0.01)."
+            return "Los cobros están deshabilitados: PEY_MAX_AMOUNT falta o no es válido (el máximo permitido es $0.01)."
         if cents <= 0 or cents > self.max_cents:
             return (
-                f"Ese monto no pasa el tope de prueba de ${pesos(self.max_cents)}. "
-                "Los pagos de prueba no se devuelven."
+                f"Ese monto pasa el tope máximo permitido de ${pesos(self.max_cents)}. "
+                "Los pagos no se devuelven."
             )
         return None
 
@@ -220,6 +239,16 @@ class Agente:
             if not self.cobros_activos:
                 return Resultado(PAUSADOS)
             return Resultado("No hay un cobro por confirmar con ese código, o ya venció. Pídelo de nuevo.")
+        if datos["tipo"] == "resolver":
+            if resolver(self.conn, datos["op_id"], datos["estado"]):
+                aclaracion = ", no pagada" if datos["estado"] == "creada" else ""
+                return Resultado(f"Operación {datos['op_id']} marcada {datos['estado']}{aclaracion}.")
+            return Resultado("La operación ya no está incierta o le falta su id de pey; no cambié nada.")
+        if datos["tipo"] == "borrar_efectivo":
+            cents = libreta.borrar_ultimo_efectivo(self.conn, datos["efectivo_id"])
+            if cents is None:
+                return Resultado("El último apunte de efectivo cambió o ya no existe; no cambié nada.")
+            return Resultado(f"Borré el último apunte de efectivo: ${pesos(cents)}.")
         if datos["tipo"] == "efectivo":
             total = libreta.apuntar_efectivo(self.conn, datos["cents"], datos["atendio"])
             return Resultado(f"Apuntado. Efectivo de ${pesos(total)} guardado.")
@@ -288,7 +317,9 @@ class Agente:
             cents = self.max_cents or 0
         else:
             try:
-                cents = centavos(monto)
+                cents = _centavos_monto(monto)
+                if cents is None:
+                    raise ValueError
             except ValueError:
                 return Resultado("No entendí el monto. Usa pesos con hasta dos decimales, por ejemplo 0.01.")
         if self.pey is None:
@@ -352,7 +383,9 @@ class Agente:
         if not self.cobros_activos:
             return Resultado(PAUSADOS)
         try:
-            cents = centavos(monto)
+            cents = _centavos_monto(monto)
+            if cents is None:
+                raise ValueError
         except ValueError:
             return Resultado("No entendí el monto. Usa pesos con hasta dos decimales, por ejemplo 0.01.")
         sin_cobro = self._no_se_puede(cents)
@@ -494,15 +527,21 @@ class Agente:
                 return Resultado(f"Cartón {nombre} dado de baja. Si alguien aún lo paga, el pago se guarda marcado.")
             return Resultado(f"No encontré un cartón activo que se llame {nombre}.")
         m = _CARTON.fullmatch(limpio)
-        if not m:
-            return None
+        if m:
+            nombre, monto = m.group(1).strip(), m.group(2)
+        else:
+            cotidiano = _CARTON_COTIDIANO.fullmatch(limpio)
+            if not cotidiano:
+                return None
+            partes = _partes_carton(cotidiano.group(1).strip())
+            if partes is None:
+                return Resultado("No entendí el precio del cartón.")
+            nombre, monto = partes
         if not self.cobros_activos:
             return Resultado(PAUSADOS)
-        try:
-            cents = centavos(m.group(2))
-        except ValueError:
+        cents = _centavos_monto(monto)
+        if cents is None:
             return Resultado("No entendí el precio. Usa pesos con hasta dos decimales.")
-        nombre = m.group(1).strip()
         sin_cobro = self._no_se_puede(cents)
         if sin_cobro:
             return Resultado(sin_cobro)
@@ -518,6 +557,47 @@ class Agente:
         return self._borrador(datos, f"armar el cartón {nombre} por ${pesos(cents)} MXN", dueno, chat)
 
     def _comando_libreta(self, limpio, dueno, chat) -> Resultado | None:
+        if limpio.lower() == "inciertos":
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            filas = inciertos(self.conn)
+            if not filas:
+                return Resultado("No hay operaciones inciertas.")
+            return Resultado("Operaciones inciertas. Revísalas en pey antes de resolver:\n" + "\n".join(
+                f"- {f['op_id']} · {f['tipo']} · ${pesos(f['amount_cents'])} · {f['created_at']}"
+                for f in filas
+            ))
+        m = _RESOLVER.fullmatch(limpio)
+        if m:
+            estado = m.group(2).lower()
+            if estado not in ("creada", "fallida"):
+                return Resultado("Solo puedes resolverla como creada o fallida, nunca como pagada.")
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            op_id = m.group(1).lower()
+            if op_id not in {f["op_id"] for f in inciertos(self.conn)}:
+                return Resultado("No encontré esa operación entre las inciertas.")
+            codigo = self.confirmaciones.crear(
+                dueno, chat, {"tipo": "resolver", "op_id": op_id, "estado": estado}
+            )
+            aclaracion = " (creada no significa pagada)" if estado == "creada" else ""
+            return Resultado(
+                f"Voy a marcar {op_id} como {estado}{aclaracion}. "
+                f"Para seguir responde: confirmar {codigo}."
+            )
+        if limpio.lower() in ("borra el último", "borra el ultimo"):
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            fila = self.conn.execute("select id from efectivo order by id desc limit 1").fetchone()
+            if fila is None:
+                return Resultado("No hay apuntes de efectivo para borrar.")
+            codigo = self.confirmaciones.crear(
+                dueno, chat, {"tipo": "borrar_efectivo", "efectivo_id": fila["id"]}
+            )
+            return Resultado(
+                "Solo se borrará el último apunte de efectivo. "
+                f"Para seguir responde: confirmar {codigo}."
+            )
         m = _ATIENDE.fullmatch(limpio)
         if m:
             if self.conn is None:
@@ -527,15 +607,12 @@ class Agente:
             except ValueError as exc:
                 return Resultado(str(exc).replace("de la etiqueta ", ""))
             return Resultado(f"Atiende {nombre}. Los pagos nuevos se apuntan a su nombre.")
-        m = _EFECTIVO.fullmatch(limpio)
+        m = _EFECTIVO.fullmatch(limpio) or _APUNTA_EFECTIVO.fullmatch(limpio)
         if m:
             if self.conn is None:
                 return Resultado("Todavía no hay registro.")
-            try:
-                cents = [centavos(x.strip().lstrip("$")) for x in m.group(1).split(";") if x.strip()]
-            except ValueError:
-                cents = []
-            if not cents or any(c <= 0 for c in cents):
+            cents = [_centavos_monto(x) for x in m.group(1).split(";") if x.strip()]
+            if not cents or any(c is None or c <= 0 for c in cents):
                 return Resultado("No entendí el efectivo. Escribe por ejemplo: efectivo 50; 80; 35")
             codigo = self.confirmaciones.crear(dueno, chat, {"tipo": "efectivo", "cents": cents,
                                                           "atendio": libreta.atendiendo(self.conn)})
@@ -559,7 +636,41 @@ class Agente:
                 partes.append(f"No pude revisar {len(sin)} cartón{'es' if len(sin) > 1 else ''} "
                               "porque su QR no tiene id.")
             return Resultado(" ".join(partes))
-        if _CORTE.fullmatch(limpio):
+        if limpio.lower() in ("total de la semana", "esta semana"):
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            hoy = libreta.hoy()
+            desde = hoy - timedelta(days=hoy.weekday())
+            c = libreta.corte_periodo(self.conn, desde, hoy)
+            return Resultado(
+                f"Total de esta semana: ${pesos(c['digital'] + c['efectivo'])}. "
+                f"Digital ${pesos(c['digital'])} · efectivo ${pesos(c['efectivo'])}."
+            )
+        if limpio.lower() in ("medidor del mes", "cuánto llevo del mes", "cuanto llevo del mes"):
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            hoy = libreta.hoy()
+            c = libreta.corte_periodo(self.conn, hoy.replace(day=1), hoy)
+            total = c["digital"] + c["efectivo"]
+            porcentaje = c["digital"] * 100 / total if total else 0
+            return Resultado(
+                f"Este mes llevas ${pesos(c['digital'])} digital de ${pesos(total)} apuntados "
+                f"({porcentaje:.1f}%). Solo cuenta lo cobrado con el bot y el efectivo que apuntaste."
+            )
+        if limpio.lower() in ("métricas", "metricas"):
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            hoy = libreta.hoy()
+            m = libreta.metricas(self.conn, hoy)
+            total = m["digital"] + m["efectivo"]
+            porcentaje = m["codi"] * 100 / total if total else 0
+            return Resultado(
+                f"Métricas de hoy: {m['pagos']} pagos · ${pesos(m['digital'])} digital · "
+                f"${pesos(m['efectivo'])} efectivo · {m['incompletos']} incompletos. "
+                f"CoDi: ${pesos(m['codi'])} ({porcentaje:.1f}% de lo registrado). "
+                f"Puestos activos en esta instancia: {m['puestos_activos']}."
+            )
+        if _CORTE.fullmatch(limpio) or limpio.lower() in ("qué vendí hoy", "que vendi hoy"):
             if self.conn is None:
                 return Resultado("Todavía no hay registro.")
             return Resultado(libreta.texto_corte(libreta.corte(self.conn, libreta.hoy())))
@@ -626,6 +737,30 @@ def atender(entrada: dict, agente: Agente, transcribir=None, leer_imagen=None, *
         )
     if tipo == "text":
         return agente.responder(entrada.get("texto") or "", dueno=dueno, chat=chat)
+    return None
+
+
+def _centavos_monto(valor) -> int | None:
+    limpio = str(valor or "").strip().lstrip("$").strip()
+    try:
+        return centavos(limpio)
+    except ValueError:
+        from chicharra.idioma import monto_dictado
+
+        dictado = monto_dictado(limpio)
+        return centavos(dictado) if dictado is not None else None
+
+
+def _partes_carton(cuerpo: str) -> tuple[str, str] | None:
+    palabras = cuerpo.split()
+    for i in range(1, len(palabras)):
+        monto = " ".join(palabras[i:])
+        if _centavos_monto(monto) is None:
+            continue
+        nombre = " ".join(palabras[:i])
+        if re.search(r"(?:^|\s)\d+\s+(?:por|x)\s+.+$", cuerpo, re.IGNORECASE):
+            nombre = cuerpo
+        return nombre, monto
     return None
 
 
