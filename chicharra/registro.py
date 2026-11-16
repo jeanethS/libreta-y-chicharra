@@ -98,8 +98,10 @@ def abrir(path: str) -> sqlite3.Connection:
                  " atendio text, created_at text not null)")
     conn.execute("create table if not exists ajustes (clave text primary key, valor text)")
     _columnas_pagos(conn)
-    if "origen" not in {f["name"] for f in conn.execute("pragma table_info(operaciones)")}:
-        conn.execute("alter table operaciones add column origen text")
+    cols = {f["name"] for f in conn.execute("pragma table_info(operaciones)")}
+    for col in ("origen", "payment_link_id"):
+        if col not in cols:
+            conn.execute(f"alter table operaciones add column {col} text")
     conn.commit()
     return conn
 
@@ -142,7 +144,8 @@ def crear_operacion(conn, dueno, chat, tipo, amount_cents, concept, bank_account
     raise RuntimeError("no se pudo reservar la operación")
 
 
-def marcar_operacion(conn, op_id, estado, transaction_id=None, qr_id=None, carton=None) -> list[dict]:
+def marcar_operacion(conn, op_id, estado, transaction_id=None, qr_id=None, carton=None,
+                     link_id=None) -> list[dict]:
     """Liga el id de pey a la operación y concilia los eventos pendientes de ese id.
 
     Devuelve los pagos que quedaron registrados en esta llamada.
@@ -150,8 +153,9 @@ def marcar_operacion(conn, op_id, estado, transaction_id=None, qr_id=None, carto
     with _CANDADO:
         conn.execute(
             "update operaciones set estado=?, pey_transaction_id=coalesce(?, pey_transaction_id),"
-            " codi_qr_id=coalesce(?, codi_qr_id) where op_id=?",
-            (estado, transaction_id, qr_id, op_id),
+            " codi_qr_id=coalesce(?, codi_qr_id), payment_link_id=coalesce(?, payment_link_id)"
+            " where op_id=?",
+            (estado, transaction_id, qr_id, link_id, op_id),
         )
         if carton:  # (nombre, cents): misma transacción que el 'creada'
             conn.execute("insert or ignore into cartones (op_id, nombre, cents) values (?,?,?)",
@@ -298,8 +302,8 @@ def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id, preg
     op = conn.execute("select tipo, origen from operaciones where op_id=?", (op_id,)).fetchone()
     carton = op is not None and op["tipo"] == "carton"
     extra = None
-    if op is not None and op["origen"] == "canasta":
-        extra = {"origen": "canasta", "carton_op": None, "retirado": 0}
+    if op is not None and op["origen"] in ("canasta", "link"):
+        extra = {"origen": op["origen"], "carton_op": None, "retirado": 0}
     if carton:
         c = conn.execute("select retirado_at from cartones where op_id=?", (op_id,)).fetchone()
         extra = {"origen": "carton", "carton_op": op_id,
@@ -327,7 +331,8 @@ def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id, preg
             conn.execute("rollback to pregon")
             conn.execute("release pregon")
     conn.execute("delete from eventos where transaction_id=?", (transaction_id,))
-    if nuevo and not carton:  # el QR de un cartón sigue aceptando pagos
+    if nuevo and not carton and not (op is not None and op["origen"] == "link"):  # link: lo decide registrar_link
+        # el QR de un cartón sigue aceptando pagos
         conn.execute("update operaciones set estado=? where op_id=?", ("pagado", op_id))
     return nuevo
 
@@ -372,6 +377,64 @@ def registrar_pago(conn: sqlite3.Connection, evento: dict, webhook_id: str | Non
         raise ValueError("falta transactionId")
     with _CANDADO:
         return _procesar(conn, evento, webhook_id, str(transaction_id), pregonar)
+
+
+def _base_link(tx: dict):
+    """Lo que le toca al puesto: amountBreakdown.base; amount trae comisión y propina."""
+    desglose = tx.get("amountBreakdown")
+    if isinstance(desglose, dict) and desglose.get("base") is not None:
+        return desglose["base"]
+    return tx.get("amount")
+
+
+def registrar_link(conn: sqlite3.Connection, evento: dict, webhook_id: str | None = None) -> list[dict]:
+    """Registra las transacciones de un payment_link.status_updated ligado a una operación propia.
+
+    Devuelve los pagos nuevos. Un link desconocido se ignora: no se cuenta dinero que no
+    podemos atar a una operación nuestra. Se cuenta la base de cada transacción mientras la
+    suma no pase el monto del link; lo demás queda en eventos. La operación pasa a 'pagado'
+    cuando el evento es 'paid' y lo registrado suma el total.
+    """
+    link_id = evento.get("paymentLinkId")
+    if not link_id or not isinstance(evento.get("transactions"), list):
+        return []
+    nuevos = []
+    with _CANDADO:
+        fila = conn.execute("select * from operaciones where payment_link_id=?", (str(link_id),)).fetchone()
+        if fila is None:
+            log.warning("evento de link desconocido: %s", str(link_id)[:12])
+            return []
+
+        def suma() -> int:
+            return sum(centavos(p["amount"]) for p in conn.execute(
+                "select amount from pagos where origen='link' and num_ref=?", (fila["num_ref"],)))
+
+        for tx in evento["transactions"]:
+            if not isinstance(tx, dict) or not tx.get("transactionId"):
+                continue
+            tid = str(tx["transactionId"])
+            if conn.execute("select 1 from pagos where transaction_id=?", (tid,)).fetchone():
+                continue
+            base = _base_link(tx)
+            datos = {"type": evento.get("type"), "amount": base, "transactionId": tid,
+                     "concept": fila["concept"], "numRef": fila["num_ref"]}
+            try:
+                cents = centavos(base)
+            except ValueError:
+                cents = 0
+            if cents <= 0 or suma() + cents > fila["amount_cents"]:
+                _guardar_pendiente(
+                    conn, {**datos, "concept": "link rechazado: monto fuera del total del link"},
+                    webhook_id, tid)
+                if fila["estado"] != "pagado":
+                    conn.execute("update operaciones set estado='pendiente' where op_id=?", (fila["op_id"],))
+                continue
+            if _recibir(conn, datos, tid, fila["op_id"], _texto(tx.get("paymentMethod")), None, webhook_id):
+                nuevos.append(datos)
+        if evento.get("status") == "paid" and suma() == fila["amount_cents"]:
+            conn.execute("update operaciones set estado='pagado' where op_id=?", (fila["op_id"],))
+        conn.commit()
+    return nuevos
 
 
 def listar(conn: sqlite3.Connection, limite: int = 10) -> list[dict]:
