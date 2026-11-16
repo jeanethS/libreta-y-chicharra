@@ -49,6 +49,12 @@ class TestLink(Base):
             self.pey.link(amount="0.01", referencia="op1", success_url="https://x", back_url="http://x")
         self.assertEqual(self.llamadas, [])
 
+    def test_link_rechaza_monto_cero_negativo_o_malformado(self):
+        for amount in (0, "-0.01", "basura"):
+            with self.subTest(amount=amount), self.assertRaises(PeyError):
+                self.pey.link(amount=amount, referencia="op1", success_url="https://x", back_url="https://x")
+        self.assertEqual(self.llamadas, [])
+
 
 class TestPagosQr(Base):
     def test_pagos_qr_sigue_next_token(self):
