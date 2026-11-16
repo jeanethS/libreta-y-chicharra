@@ -1,4 +1,4 @@
-"""Servidor del bot. Escucha a WhatsApp y a pey. No sirve páginas."""
+"""Servidor del bot. Escucha a WhatsApp y a pey. Sirve /guia y /privacidad."""
 
 import json
 import logging
