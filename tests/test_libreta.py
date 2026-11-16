@@ -9,6 +9,13 @@ from tests.test_cobro import Base
 HOY = dia_cdmx(datetime.now(timezone.utc).isoformat())
 
 
+def _ayer_22_cdmx():
+    """Unix de ayer a las 22:00 en CDMX (UTC-6) y la fecha de ayer."""
+    from datetime import timedelta
+    ayer = HOY - timedelta(days=1)
+    return int(datetime(ayer.year, ayer.month, ayer.day, 22, tzinfo=timezone(timedelta(hours=-6))).timestamp()), ayer
+
+
 class LibretaTests(Base):
     def setUp(self):
         super().setUp()
@@ -72,6 +79,15 @@ class LibretaTests(Base):
         self.assertEqual(atendiendo(self.conn), "Toño")
         self.assertIn("Tu corte de hoy", self.agente.responder("corte").texto)
 
+
+    def test_pago_de_anoche_que_llega_hoy_cuenta_ayer(self):
+        unix, ayer = _ayer_22_cdmx()
+        op = crear_operacion(self.conn, "local", "local", "carton", 10000, "Gorras")
+        marcar_operacion(self.conn, op["op_id"], "creada", qr_id="qg", carton=("Gorras", 10000))
+        registrar_pago(self.conn, {"type": "codi.qr.payment_received", "codiQrId": "qg",
+                                   "transactionId": "t1", "amount": 100, "datePaid": unix})
+        self.assertEqual(corte(self.conn, ayer)["digital"], 10000)
+        self.assertEqual(corte(self.conn, HOY)["digital"], 0)
 
 if __name__ == "__main__":
     unittest.main()

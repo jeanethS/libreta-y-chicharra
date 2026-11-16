@@ -26,6 +26,14 @@ def dia_cdmx(iso_utc: str) -> date:
     return d.astimezone(_CDMX).date()
 
 
+def dia_pago(fila) -> date:
+    """Día CDMX en que se pagó: date_paid de pey (unix en segundos) o, si no vino, created_at."""
+    try:
+        return datetime.fromtimestamp(int(fila["date_paid"]), tz=_CDMX).date()
+    except (TypeError, ValueError, OverflowError, OSError):
+        return dia_cdmx(fila["created_at"])
+
+
 def atendiendo(conn) -> str | None:
     fila = conn.execute("select valor from ajustes where clave='atiende'").fetchone()
     return fila["valor"] if fila else None
@@ -520,8 +528,8 @@ def cartones(conn) -> list[dict]:
             "select op_id, nombre, cents from cartones where retirado_at is null order by rowid")]
         for f in filas:
             f["ventas_hoy"] = sum(
-                dia_cdmx(p["created_at"]) == hoy for p in conn.execute(
-                    "select created_at from pagos where carton_op=?", (f["op_id"],)))
+                dia_pago(p) == hoy for p in conn.execute(
+                    "select date_paid, created_at from pagos where carton_op=?", (f["op_id"],)))
     return filas
 
 

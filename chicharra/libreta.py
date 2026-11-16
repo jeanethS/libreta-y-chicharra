@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import date, datetime, timezone
 
 from chicharra.pey import PeyError, centavos, pesos
-from chicharra.registro import _CANDADO, atendiendo, dia_cdmx, registrar_pago
+from chicharra.registro import _CANDADO, atendiendo, dia_cdmx, dia_pago, registrar_pago
 
 __all__ = ["atiende", "atendiendo", "apuntar_efectivo", "corte", "texto_corte", "hoy", "cuadrar"]
 
@@ -68,13 +68,13 @@ def corte(conn, dia: date) -> dict:
     persona = c["por_persona"]
     with _CANDADO:
         pagos = conn.execute(
-            "select p.amount, p.origen, p.retirado, p.atendio, p.created_at, k.nombre"
+            "select p.amount, p.origen, p.retirado, p.atendio, p.date_paid, p.created_at, k.nombre"
             " from pagos p left join cartones k on k.op_id=p.carton_op").fetchall()
         caja = conn.execute("select cents, atendio, created_at from efectivo").fetchall()
         ops = conn.execute("select created_at from operaciones where tipo='push'"
                            " and estado in ('creando','creada','pendiente','incierto')").fetchall()
     for p in pagos:
-        if dia_cdmx(p["created_at"]) != dia:
+        if dia_pago(p) != dia:
             continue
         cents = centavos(p["amount"])
         if p["origen"] == "pedido":

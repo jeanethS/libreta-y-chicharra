@@ -92,5 +92,17 @@ class CuadrarTests(Base):
         self.assertIn("PEY_API_KEY", Agente(None, self.conn, max_amount="0.01").responder("cuadrar").texto)
 
 
+    def test_recuperado_de_ayer_cuenta_ayer(self):
+        from chicharra.libreta import corte
+        from chicharra.registro import cartones
+        from tests.test_libreta import HOY, _ayer_22_cdmx
+        unix, ayer = _ayer_22_cdmx()
+        qr = self.crear_carton("Gorras", "0.01")
+        self.falso.por_qr[qr] = [{"id": "t1", "status": "PAID", "amount": 0.01, "datePaid": unix}]
+        self.assertEqual(cuadrar(self.conn, self.falso), 1)
+        self.assertEqual(corte(self.conn, ayer)["digital"], 1)
+        self.assertEqual(corte(self.conn, HOY)["digital"], 0)
+        self.assertEqual(cartones(self.conn)[0]["ventas_hoy"], 0)
+
 if __name__ == "__main__":
     unittest.main()
