@@ -1,0 +1,68 @@
+import unittest
+from datetime import date, datetime, timezone
+
+from chicharra.agente import Agente
+from chicharra.libreta import apuntar_efectivo, atiende, atendiendo, corte, texto_corte
+from chicharra.registro import _insertar_pago, crear_operacion, dia_cdmx, marcar_operacion, registrar_pago
+from tests.test_cobro import Base
+
+HOY = dia_cdmx(datetime.now(timezone.utc).isoformat())
+
+
+class LibretaTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.agente = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj)
+        self.n = 0
+
+    def pagar_carton(self, nombre, cents, tx):
+        op = crear_operacion(self.conn, "local", "local", "carton", cents, nombre)
+        marcar_operacion(self.conn, op["op_id"], "creada", qr_id="q" + tx, carton=(nombre, cents))
+        registrar_pago(self.conn, {"type": "codi.qr.payment_received", "codiQrId": "q" + tx,
+                                   "transactionId": tx, "amount": cents / 100})
+
+    def pagar_pedido(self, cents, tx):
+        _insertar_pago(self.conn, tx, "codi.pn.payment_received", str(cents / 100), None, None, None,
+                       None, None, None, extra={"origen": "pedido", "carton_op": None, "retirado": 0})
+
+    def test_corte_separa_carton_persona_efectivo_y_pedido(self):
+        atiende(self.conn, "Toño")
+        self.pagar_carton("Playeras 3 x 100", 10000, "t1")
+        atiende(self.conn, "Mari")
+        self.pagar_carton("Playeras 3 x 100", 10000, "t2")
+        apuntar_efectivo(self.conn, [5000, 8000], "Mari")
+        self.pagar_pedido(80000, "t3")
+        c = corte(self.conn, HOY)
+        self.assertEqual(atendiendo(self.conn), "Mari")
+        self.assertEqual(c["por_carton"]["Playeras 3 x 100"], (2, 20000))
+        self.assertEqual(c["por_persona"], {"Toño": 10000, "Mari": 23000})
+        self.assertEqual((c["digital"], c["efectivo"], c["pedidos"]), (20000, 13000, 80000))
+        self.assertIn("Por cartón", texto_corte(c))
+
+    def test_pago_2330_cdmx_cuenta_ese_dia(self):
+        self.pagar_carton("Gorras", 10000, "t1")
+        self.conn.execute("update pagos set created_at='2026-11-17T05:30:00+00:00'")
+        self.assertEqual(corte(self.conn, date(2026, 11, 16))["digital"], 10000)
+        self.assertEqual(corte(self.conn, date(2026, 11, 17))["digital"], 0)
+
+    def test_retirado_no_es_venta(self):
+        self.pagar_carton("Gorras", 10000, "t1")
+        self.conn.execute("update pagos set retirado=1")
+        c = corte(self.conn, HOY)
+        self.assertEqual((c["digital"], c["retirados"], c["por_carton"]), (0, 1, {}))
+
+    def test_efectivo_no_se_guarda_sin_confirmar(self):
+        r = self.agente.responder("efectivo 50; 80")
+        self.assertIn("Revisa el efectivo", r.texto)
+        self.assertEqual(corte(self.conn, HOY)["efectivo"], 0)
+        self.agente.responder(f"confirmar {self.codigo(r)}")
+        self.assertEqual(corte(self.conn, HOY)["efectivo"], 13000)
+
+    def test_comandos_atiende_y_corte(self):
+        self.assertIn("Toño", self.agente.responder("atiende Toño").texto)
+        self.assertEqual(atendiendo(self.conn), "Toño")
+        self.assertIn("Tu corte de hoy", self.agente.responder("corte").texto)
+
+
+if __name__ == "__main__":
+    unittest.main()
