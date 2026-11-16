@@ -200,7 +200,7 @@ Bot:    Corte del domingo 22 nov
 ### Reglas
 
 - Los pagos CoDi entran solos a la libreta, desde el webhook. El efectivo lo apunta el dueño.
-- Apuntar efectivo no pide código de confirmación, porque no mueve dinero. Cobrar sí lo pide.
+- Apuntar y borrar efectivo pide código de confirmación para evitar cambios accidentales en la libreta. Cobrar también lo pide.
 - Los apuntes en efectivo se pueden borrar. Los pagos CoDi no, porque son el registro de algo que sí pasó.
 - El medidor del mes solo cuenta lo cobrado con el bot. No ve otros depósitos a la cuenta, y el bot lo dice así.
 - El tope lo escribe el dueño en pesos. No asumimos qué tipo de cuenta tiene.
