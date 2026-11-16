@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import urllib.request
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -20,6 +21,8 @@ from chicharra.whatsapp import (
 )
 
 log = logging.getLogger("chicharra")
+
+ESTATICO = Path(__file__).parent / "static"
 
 MAX_CUERPO = 64 * 1024
 MAX_IMAGEN = 5 * 1024 * 1024
@@ -133,6 +136,9 @@ def handler(config: Config, conn, pey, limites=None):
                 return
             if ruta.path == "/webhooks/whatsapp":
                 self._verificar_whatsapp(ruta.query)
+                return
+            if ruta.path in ("/guia", "/privacidad"):
+                self._html(ESTATICO / (ruta.path[1:] + ".html"))
                 return
             self._json(404, {"error": "no existe"})
 
@@ -380,6 +386,14 @@ def handler(config: Config, conn, pey, limites=None):
             crudo = json.dumps(data).encode()
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(crudo)))
+            self.end_headers()
+            self.wfile.write(crudo)
+
+        def _html(self, archivo: Path):
+            crudo = archivo.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(crudo)))
             self.end_headers()
             self.wfile.write(crudo)
