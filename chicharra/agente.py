@@ -394,7 +394,7 @@ class Agente:
         for _, cents in datos["partes"]:
             if self._no_se_puede(cents):  # se revalida todo antes del primer link
                 return Resultado(self._no_se_puede(cents))
-        pid = pedido.nuevo(self.conn, datos["descripcion"])
+        pid = None  # el pedido nace con el primer link que sí se creó
         lineas = []
         for i, (vecino, cents) in enumerate(datos["partes"]):
             concepto = f"{datos['descripcion']} · {vecino}"[:100]
@@ -407,6 +407,8 @@ class Agente:
                 faltan = ", ".join(v for v, _ in datos["partes"][i + duda:])
                 cierre = f" Faltan: {faltan}. No reintento solo; pídelos de nuevo cuando se resuelva." if faltan else ""
                 return Resultado("\n".join(lineas + ([] if duda else [error])) + cierre)
+            if pid is None:
+                pid = pedido.nuevo(self.conn, datos["descripcion"])
             pedido.agregar_parte(self.conn, pid, vecino, cents, op_id)
             lineas.append(f"{vecino} · ${pesos(cents)} · {url}")
         return Resultado("Pedido listo. Reenvía a cada vecino su link:\n" + "\n".join(lineas))

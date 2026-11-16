@@ -145,5 +145,15 @@ class PedidoTests(unittest.TestCase):
         self.assertEqual([tuple(f) for f in filas], [("Aceite 3 cajas", 1), ("Aceite 3 cajas", 0), ("Frijol", 0)])
 
 
+    def test_si_falla_el_primer_link_no_queda_pedido_vacio(self):
+        for campo in ("rechaza_en", "falla_en"):
+            setattr(self, campo, len(self.llamadas) + 1)
+            self.crear()
+            setattr(self, campo, None)
+            self.conn.execute("update operaciones set estado='fallida'")
+            self.assertEqual(self.conn.execute("select count(*) from pedidos").fetchone()[0], 0, campo)
+        self.crear()
+        self.assertEqual(self.conn.execute("select count(*) from pedidos").fetchone()[0], 1)
+
 if __name__ == "__main__":
     unittest.main()
