@@ -326,7 +326,7 @@ def handler(config: Config, conn, pey, limites=None):
             try:
                 verificar(config.pey_webhook_secret, cuerpo, dict(self.headers))
                 evento = json.loads(cuerpo.decode() or "{}")
-            except (FirmaInvalida, json.JSONDecodeError):
+            except (FirmaInvalida, ValueError):  # ValueError: JSON malo o secreto que no es base64
                 self._json(401, {"error": "webhook rechazado"})
                 return
             if not isinstance(evento, dict):

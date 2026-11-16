@@ -512,6 +512,16 @@ class ServidorTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 401)
         self.assertEqual(abrir(config.registro_path).execute("select count(*) from pagos").fetchone()[0], 0)
 
+    def test_secreto_mal_formado_da_401(self):
+        base, _ = self.arrancar("whsec_a")
+        crudo = json.dumps({"type": "codi.pn.payment_received", "amount": 0.01,
+                            "transactionId": "tx"}).encode()
+        headers = firmar(crudo)
+        headers["Content-Type"] = "application/json"
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(urllib.request.Request(base + "/webhooks/pey", data=crudo, headers=headers))
+        self.assertEqual(ctx.exception.code, 401)
+
     def _mensaje(self, base, token=None):
         headers = {"Content-Type": "application/json"}
         if token is not None:
