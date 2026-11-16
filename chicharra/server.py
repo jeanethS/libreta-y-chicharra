@@ -52,6 +52,7 @@ class Config:
         self.kapso_webhook_secret = os.environ.get("KAPSO_WEBHOOK_SECRET", "")
         self.public_url = os.environ.get("PUBLIC_URL", "")
         self.bocina_token = os.environ.get("BOCINA_TOKEN", "")
+        self.mensaje_token = os.environ.get("MENSAJE_TOKEN", "")
         self.owner_whatsapp = os.environ.get("OWNER_WHATSAPP", "")
         self.openrouter_api_key = os.environ.get("OPENROUTER_API_KEY", "")
         self.cobros_activos = os.environ.get("COBROS_ACTIVOS") != "0"
@@ -198,6 +199,14 @@ def handler(config: Config, conn, pey, limites=None):
             self._texto(403, "no")
 
         def _mensaje_local(self, cuerpo: bytes):
+            # /mensaje cobra como dueño "local": sin token configurado no existe
+            if not config.mensaje_token:
+                self._json(404, {"error": "no existe"})
+                return
+            dado = self.headers.get("Authorization", "")
+            if not hmac.compare_digest(dado.encode(), f"Bearer {config.mensaje_token}".encode()):
+                self._json(401, {"error": "no autorizado"})
+                return
             try:
                 data = json.loads(cuerpo.decode() or "{}")
             except json.JSONDecodeError:

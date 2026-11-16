@@ -512,14 +512,36 @@ class ServidorTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 401)
         self.assertEqual(abrir(config.registro_path).execute("select count(*) from pagos").fetchone()[0], 0)
 
-    def test_req6_mensaje_sin_key_dice_que_no_lo_envio(self):
-        base, _ = self.arrancar(SECRETO)
+    def _mensaje(self, base, token=None):
+        headers = {"Content-Type": "application/json"}
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
         pedido = urllib.request.Request(base + "/mensaje",
                                         data=json.dumps({"texto": f"cobra 0.01 al {TEL}"}).encode(),
-                                        headers={"Content-Type": "application/json"})
-        r = json.load(urllib.request.urlopen(pedido))
+                                        headers=headers)
+        return json.load(urllib.request.urlopen(pedido))
+
+    def test_req6_mensaje_sin_key_dice_que_no_lo_envio(self):
+        base, config = self.arrancar(SECRETO)
+        config.mensaje_token = "tok-local"
+        r = self._mensaje(base, "tok-local")
         self.assertIn("Falta PEY_API_KEY", r["texto"])
         self.assertIn(TEL, r["texto"])
+
+    def test_mensaje_sin_token_configurado_no_existe(self):
+        base, config = self.arrancar(SECRETO)
+        config.mensaje_token = ""
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._mensaje(base, "lo-que-sea")
+        self.assertEqual(ctx.exception.code, 404)
+
+    def test_mensaje_con_token_malo_o_sin_token_da_401(self):
+        base, config = self.arrancar(SECRETO)
+        config.mensaje_token = "tok-local"
+        for token in ("otro", None):
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                self._mensaje(base, token)
+            self.assertEqual(ctx.exception.code, 401)
 
 
 class Req3Tests(Base):

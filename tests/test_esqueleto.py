@@ -322,6 +322,7 @@ class BotTests(unittest.TestCase):
             config.host = "127.0.0.1"
             config.port = 0
             config.max_amount = "0.01"
+            config.mensaje_token = "tok-local"
             httpd = servir(config)
             hilo = threading.Thread(target=httpd.serve_forever, daemon=True)
             hilo.start()
@@ -335,7 +336,7 @@ class BotTests(unittest.TestCase):
             pedido = urllib.request.Request(
                 base + "/mensaje",
                 data=json.dumps({"texto": "cobra 0.01 al 5512345678"}).encode(),
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "Authorization": "Bearer tok-local"},
             )
             respuesta = json.load(urllib.request.urlopen(pedido))
             self.assertIn("Falta PEY_API_KEY", respuesta["texto"])
