@@ -145,15 +145,54 @@ class PedidoTests(unittest.TestCase):
         self.assertEqual([tuple(f) for f in filas], [("Aceite 3 cajas", 1), ("Aceite 3 cajas", 0), ("Frijol", 0)])
 
 
-    def test_si_falla_el_primer_link_no_queda_pedido_vacio(self):
-        for campo in ("rechaza_en", "falla_en"):
-            setattr(self, campo, len(self.llamadas) + 1)
-            self.crear()
-            setattr(self, campo, None)
-            self.conn.execute("update operaciones set estado='fallida'")
-            self.assertEqual(self.conn.execute("select count(*) from pedidos").fetchone()[0], 0, campo)
+    def test_si_el_primer_link_queda_en_duda_no_queda_pedido_vacio(self):
+        self.falla_en = 1
+        self.crear("pedido Aceite: Chuy 0.01")
+        self.assertEqual(self.conn.execute("select count(*) from pedidos").fetchone()[0], 0)
+        self.falla_en = None
+        self.conn.execute("update operaciones set estado='fallida'")
         self.crear()
         self.assertEqual(self.conn.execute("select count(*) from pedidos").fetchone()[0], 1)
+
+    def test_pedido_a_medias_se_completa_con_un_solo_codigo(self):
+        self.rechaza_en = 2
+        r = self.crear("pedido Aceite: Chuy 0.01, Lupe 0.01, Beto 0.01")
+        self.assertIn("pedido completar", r.texto)
+        self.assertIn("Faltan: Lupe, Beto", self.agente.responder("pedido").texto)
+        self.rechaza_en = None
+        r = self.agente.responder("pedido completar")
+        self.assertIn("Lupe", r.texto)
+        self.assertIn("Beto", r.texto)
+        self.assertNotIn("Chuy", r.texto)
+        self.assertEqual(len(self.llamadas), 2)  # el borrador no llama a pey
+        r = self.agente.responder(f"confirmar {self.codigo(r)}")
+        self.assertIn("Lupe · $0.01 · ", r.texto)
+        self.assertIn("Beto · $0.01 · ", r.texto)
+        self.assertEqual(self.conn.execute("select count(*) from pedidos").fetchone()[0], 1)
+        self.assertEqual(self.conn.execute("select count(*) from partes").fetchone()[0], 3)
+        self.assertNotIn("Faltan", self.agente.responder("pedido").texto)
+        self.assertIn("No hay nada", self.agente.responder("pedido completar").texto)
+
+    def test_completar_con_primer_link_fallido_conserva_el_pedido(self):
+        self.rechaza_en = 1
+        r = self.crear("pedido Aceite: Chuy 0.01, Lupe 0.01")
+        self.assertIn("pedido completar", r.texto)
+        self.assertEqual(self.conn.execute("select count(*) from partes").fetchone()[0], 0)
+        self.conn.execute("update operaciones set estado='fallida'")
+        self.rechaza_en = None
+        r = self.agente.responder("pedido completar")
+        r = self.agente.responder(f"confirmar {self.codigo(r)}")
+        self.assertIn("Chuy · $0.01 · ", r.texto)
+        self.assertEqual(self.conn.execute("select count(*) from pedidos").fetchone()[0], 1)
+        self.assertEqual(self.conn.execute("select count(*) from partes").fetchone()[0], 2)
+
+    def test_duda_no_entra_en_faltan(self):
+        self.falla_en = 2
+        self.crear("pedido Aceite: Chuy 0.01, Lupe 0.01, Beto 0.01")
+        faltan = self.agente.responder("pedido").texto.split("Faltan")[1]
+        self.assertIn("Beto", faltan)
+        self.assertNotIn("Lupe", faltan)
+
 
 if __name__ == "__main__":
     unittest.main()

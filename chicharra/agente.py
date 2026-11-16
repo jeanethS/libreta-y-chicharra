@@ -28,6 +28,7 @@ AYUDA = "\n".join((
     "- corte: lo de hoy",
     "- cuadrar: busca pagos que no avisaron",
     "- pedido <qué>: <vecino> <monto>, ...: un link por vecino",
+    "- pedido completar: arma los links que faltaron",
     "- entregado <vecino>",
     "- guía: cómo se usa",
 ))
@@ -381,7 +382,17 @@ class Agente:
             return Resultado(NO_LINK)
         if not self.cobros_activos:
             return Resultado(PAUSADOS)
-        listo = pedido.parsear(m.group(1))
+        completar = m.group(1).strip().lower() == "completar"
+        pendiente = None
+        if completar:
+            if self.conn is None:
+                return Resultado(SIN_REGISTRO)
+            pendiente = pedido.con_faltan(self.conn)
+            if pendiente is None:
+                return Resultado("No hay nada que completar: ningún pedido tiene partes sin link.")
+            listo = (pendiente[1], pendiente[2])
+        else:
+            listo = pedido.parsear(m.group(1))
         if isinstance(listo, str):
             return Resultado(listo)
         descripcion, partes = listo
@@ -396,7 +407,7 @@ class Agente:
         lista = ", ".join(f"{v} ${pesos(c)}" for v, c in partes)
         total = sum(c for _, c in partes)
         datos = {"tipo": "pedido", "cents": max(c for _, c in partes), "descripcion": descripcion,
-                 "partes": [list(p) for p in partes]}
+                 "partes": [list(p) for p in partes], "pedido_id": pendiente[0] if pendiente else None}
         return self._borrador(
             datos, f"armar {len(partes)} links de pago del pedido {descripcion}: {lista} "
                    f"(total ${pesos(total)} MXN). Es una venta tuya a tus vecinos. No entra al corte de ventas",
@@ -406,7 +417,7 @@ class Agente:
         for _, cents in datos["partes"]:
             if self._no_se_puede(cents):  # se revalida todo antes del primer link
                 return Resultado(self._no_se_puede(cents))
-        pid = None  # el pedido nace con el primer link que sí se creó
+        pid = datos.get("pedido_id")  # al completar, las partes nuevas van al mismo pedido
         lineas = []
         for i, (vecino, cents) in enumerate(datos["partes"]):
             concepto = f"{datos['descripcion']} · {vecino}"[:100]
@@ -416,13 +427,19 @@ class Agente:
                 duda = error == INCIERTO  # el link pudo crearse en pey: no se invita a repetirlo
                 if duda:
                     lineas.append(f"{vecino}: en duda, no lo vuelvas a pedir hasta revisarlo. {error}")
-                faltan = ", ".join(v for v, _ in datos["partes"][i + duda:])
-                cierre = f" Faltan: {faltan}. No reintento solo; pídelos de nuevo cuando se resuelva." if faltan else ""
+                resto = datos["partes"][i + duda:]
+                faltan = ", ".join(v for v, _ in resto)
+                if resto or pid is not None:
+                    pedido.dejar_faltan(self.conn, pid, datos["descripcion"], resto)
+                cierre = (f" Faltan: {faltan}. No reintento solo; cuando se resuelva, escribe pedido completar."
+                          if faltan else "")
                 return Resultado("\n".join(lineas + ([] if duda else [error])) + cierre)
             if pid is None:
                 pid = pedido.nuevo(self.conn, datos["descripcion"])
             pedido.agregar_parte(self.conn, pid, vecino, cents, op_id)
             lineas.append(f"{vecino} · ${pesos(cents)} · {url}")
+        if pid is not None:
+            pedido.dejar_faltan(self.conn, pid, datos["descripcion"], [])
         return Resultado("Pedido listo. Reenvía a cada vecino su link:\n" + "\n".join(lineas))
 
     def _comando_carton(self, limpio, dueno, chat) -> Resultado | None:

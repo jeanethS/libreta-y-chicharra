@@ -121,6 +121,8 @@ def abrir(path: str) -> sqlite3.Connection:
     conn.execute("create table if not exists atenciones (desde integer not null, nombre text not null)")
     conn.execute("create table if not exists pedidos (id integer primary key autoincrement,"
                  " descripcion text not null, created_at text not null)")
+    if "faltan" not in {r[1] for r in conn.execute("pragma table_info(pedidos)")}:
+        conn.execute("alter table pedidos add column faltan text")
     conn.execute("create table if not exists partes (pedido_id integer not null, vecino text not null,"
                  " cents integer not null, op_id text not null, entregado int default 0)")
     _columnas_pagos(conn)

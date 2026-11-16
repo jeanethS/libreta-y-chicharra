@@ -1,5 +1,6 @@
 """Pedido repartido: un encargo que el puesto cobra por separado a cada vecino con un link."""
 
+import json
 import re
 from datetime import datetime, timezone
 
@@ -47,6 +48,29 @@ def nuevo(conn, descripcion: str) -> int:
         return cur.lastrowid
 
 
+def dejar_faltan(conn, pedido_id: int | None, descripcion: str, partes: list) -> int:
+    """Guarda las partes sin link de un pedido que se cortó; sin pedido todavía, lo crea."""
+    with _CANDADO:
+        if pedido_id is None:
+            cur = conn.execute("insert into pedidos (descripcion, created_at) values (?,?)",
+                               (descripcion, datetime.now(timezone.utc).isoformat()))
+            pedido_id = cur.lastrowid
+        conn.execute("update pedidos set faltan=? where id=?",
+                     (json.dumps([list(p) for p in partes]) if partes else None, pedido_id))
+        conn.commit()
+        return pedido_id
+
+
+def con_faltan(conn):
+    """(id, descripcion, partes) del pedido más reciente con partes sin link, o None."""
+    with _CANDADO:
+        fila = conn.execute("select id, descripcion, faltan from pedidos where faltan is not null"
+                            " order by id desc limit 1").fetchone()
+    if fila is None:
+        return None
+    return fila["id"], fila["descripcion"], [(v, c) for v, c in json.loads(fila["faltan"])]
+
+
 def agregar_parte(conn, pedido_id: int, vecino: str, cents: int, op_id: str) -> None:
     with _CANDADO:
         conn.execute("insert into partes (pedido_id, vecino, cents, op_id) values (?,?,?,?)",
@@ -69,7 +93,7 @@ def entregar(conn, vecino: str) -> bool:
 def estado(conn) -> str:
     """Estado por vecino del pedido más reciente."""
     with _CANDADO:
-        ped = conn.execute("select id, descripcion from pedidos order by id desc limit 1").fetchone()
+        ped = conn.execute("select id, descripcion, faltan from pedidos order by id desc limit 1").fetchone()
         if ped is None:
             return "No hay pedidos todavía."
         filas = conn.execute(
@@ -77,6 +101,9 @@ def estado(conn) -> str:
             " left join operaciones o on o.op_id=p.op_id where p.pedido_id=? order by p.rowid",
             (ped["id"],)).fetchall()
     lineas = [f"Pedido {ped['descripcion']}:"]
+    if ped["faltan"]:
+        lineas.append("Faltan: " + ", ".join(v for v, _ in json.loads(ped["faltan"]))
+                      + ". Escribe pedido completar para armarlos.")
     for f in filas:
         pagado = f["estado"] == "pagado"
         est = ("entregado" if pagado else "entregado, sin pagar") if f["entregado"] else \

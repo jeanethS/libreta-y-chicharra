@@ -33,7 +33,7 @@ Por WhatsApp, desde el número del dueño (`OWNER_WHATSAPP`). Todo cobro pide `c
 - `efectivo 50; 80`: apunta efectivo
 - `corte`: lo recibido hoy, por cartón y por persona
 - `cuadrar`: trae de pey los pagos de cartones que no llegaron por webhook
-- `pedido <qué>: <vecino> <monto>, <vecino> <monto>`: un link por vecino; `pedido` solo muestra el último
+- `pedido <qué>: <vecino> <monto>, <vecino> <monto>`: un link por vecino; `pedido` solo muestra el último; si un link falla a la mitad, `pedido completar` arma los que faltan con un código nuevo
 - `entregado <vecino>`
 - `guía`: liga a la guía de uso
 
