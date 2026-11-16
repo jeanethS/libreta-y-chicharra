@@ -131,7 +131,7 @@ Por verificar: si pey permite usar el mismo QR fijo por semanas, y cuánto texto
 
 Decisión del 16 de noviembre. Quien va al tianguis no siempre es quien trae el dinero: un niño mandado por un encargo, una persona mayor, un empleado que va por insumos. Con efectivo hay que darle billetes para el camino. Aquí va sin nada y paga otra persona desde su casa. Es algo que el efectivo no puede hacer, y es el argumento de seguridad del producto frente al asalto en la calle o en el transporte.
 
-1. El dueño dicta "link de 180" y autoriza con su código.
+1. El dueño dicta "link 180" y autoriza con su código.
 2. El bot le contesta con un link de pago de pey por ese monto.
 3. El dueño lo manda por WhatsApp a quien compra, o directo a quien va a pagar si quien compra no trae teléfono.
 4. Quien paga abre el link donde esté y paga con CoDi, tarjeta, Apple Pay o Google Pay.
