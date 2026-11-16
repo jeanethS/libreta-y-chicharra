@@ -7,7 +7,7 @@ import time
 
 from chicharra.confirmacion import Confirmaciones
 from chicharra.png import a_rgb
-from chicharra import libreta
+from chicharra import libreta, pedido
 from chicharra.pey import PeyError, PeyIncierto, centavos, pesos, telefono_mx, tope_centavos
 from chicharra.registro import (aviso, cartones, crear_operacion, listar, marcar_operacion,
                                 carton_activo, retirar_carton, tiene_incierto)
@@ -56,6 +56,8 @@ _ATIENDE = re.compile(r"atiende\s+(.+)", re.IGNORECASE)
 _EFECTIVO = re.compile(r"efectivo\s+(.+)", re.IGNORECASE)
 _CORTE = re.compile(r"corte", re.IGNORECASE)
 _LINK = re.compile(r"link\s+\$?\s*(-?[\d.,]+)", re.IGNORECASE)
+_PEDIDO = re.compile(r"pedido(?:\s+(.+))?", re.IGNORECASE)
+_ENTREGADO = re.compile(r"entregado\s+(.+)", re.IGNORECASE)
 _GUIA = re.compile(r"gu[ií]a", re.IGNORECASE)
 NO_LINK = "El link de pago no está configurado (falta PUBLIC_URL en HTTPS)."
 NO_GUIA = "La guía no está publicada (falta PUBLIC_URL en HTTPS)."
@@ -97,6 +99,9 @@ class Agente:
         otro = self._comando_libreta(limpio, dueno, chat)
         if otro:
             return otro
+        ped = self._comando_pedido(limpio, dueno, chat)
+        if ped:
+            return ped
         if _GUIA.fullmatch(limpio):
             return Resultado(self.public_url + "/guia" if self._https() else NO_GUIA)
         link = _LINK.fullmatch(limpio)
@@ -173,6 +178,8 @@ class Agente:
             return Resultado(sin_cobro or SIN_REGISTRO)
         if tiene_incierto(self.conn, dueno):
             return Resultado(BLOQUEO_INCIERTO)
+        if datos["tipo"] == "pedido":
+            return self._ejecutar_pedido(datos, dueno, chat)
         if datos["tipo"] == "link":
             return self._ejecutar_link(datos, dueno, chat)
         if datos["tipo"] in ("qr", "carton"):
@@ -298,12 +305,13 @@ class Agente:
         datos = {"tipo": "link", "cents": cents, "concepto": "Link de pago", "origen": "link"}
         return self._borrador(datos, f"armar un link de pago por ${pesos(cents)} MXN", dueno, chat)
 
-    def _ejecutar_link(self, datos, dueno, chat) -> Resultado:
+    def _crear_link(self, datos, dueno, chat):
+        """Crea la operación y el link en pey. Devuelve (op_id, url, None) o (None, None, texto de error)."""
         if not self._https():
-            return Resultado(NO_LINK)
+            return None, None, NO_LINK
         op = self._crear(datos, dueno, chat)
         if op is None:
-            return Resultado(EN_CURSO)
+            return None, None, EN_CURSO
         try:
             respuesta = self.pey.link(
                 amount=pesos(datos["cents"]),
@@ -313,15 +321,78 @@ class Agente:
             )
         except PeyIncierto:
             marcar_operacion(self.conn, op["op_id"], "incierto")
-            return Resultado(INCIERTO)
+            return None, None, INCIERTO
         except PeyError as exc:
             marcar_operacion(self.conn, op["op_id"], "fallida")
-            return Resultado(f"pey no pudo armar el link: {exc.message}")
+            return None, None, f"pey no pudo armar el link: {exc.message}"
         marcar_operacion(self.conn, op["op_id"], "creada", link_id=respuesta.get("id"))
+        return op["op_id"], respuesta.get("url"), None
+
+    def _ejecutar_link(self, datos, dueno, chat) -> Resultado:
+        _, url, error = self._crear_link(datos, dueno, chat)
+        if error:
+            return Resultado(error)
         return Resultado(
-            f"Link de pago por ${pesos(datos['cents'])}. Reenvíaselo al cliente: {respuesta.get('url')}\n"
+            f"Link de pago por ${pesos(datos['cents'])}. Reenvíaselo al cliente: {url}\n"
             "Se paga una sola vez. Aviso cuando entre el pago."
         )
+
+    def _comando_pedido(self, limpio, dueno, chat) -> Resultado | None:
+        m = _ENTREGADO.fullmatch(limpio)
+        if m:
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            vecino = m.group(1).strip()
+            if pedido.entregar(self.conn, vecino):
+                return Resultado(f"Apuntado: le entregaste a {vecino}.")
+            return Resultado(f"No encontré a {vecino} en ningún pedido.")
+        m = _PEDIDO.fullmatch(limpio)
+        if not m:
+            return None
+        if m.group(1) is None:
+            return Resultado(pedido.estado(self.conn) if self.conn is not None else "Todavía no hay registro.")
+        if not self._https():
+            return Resultado(NO_LINK)
+        if not self.cobros_activos:
+            return Resultado(PAUSADOS)
+        listo = pedido.parsear(m.group(1))
+        if isinstance(listo, str):
+            return Resultado(listo)
+        descripcion, partes = listo
+        for _, cents in partes:
+            sin_cobro = self._no_se_puede(cents)
+            if sin_cobro:
+                return Resultado(sin_cobro)
+        if self.pey is None:
+            return Resultado("Falta PEY_API_KEY, así que no armé el pedido.")
+        if self.conn is None:
+            return Resultado(SIN_REGISTRO)
+        lista = ", ".join(f"{v} ${pesos(c)}" for v, c in partes)
+        total = sum(c for _, c in partes)
+        datos = {"tipo": "pedido", "cents": max(c for _, c in partes), "descripcion": descripcion,
+                 "partes": [list(p) for p in partes]}
+        return self._borrador(
+            datos, f"armar {len(partes)} links de pago del pedido {descripcion}: {lista} "
+                   f"(total ${pesos(total)} MXN). Es una venta tuya a tus vecinos. No entra al corte de ventas",
+            dueno, chat)
+
+    def _ejecutar_pedido(self, datos, dueno, chat) -> Resultado:
+        for _, cents in datos["partes"]:
+            if self._no_se_puede(cents):  # se revalida todo antes del primer link
+                return Resultado(self._no_se_puede(cents))
+        pid = pedido.nuevo(self.conn, datos["descripcion"])
+        lineas = []
+        for i, (vecino, cents) in enumerate(datos["partes"]):
+            concepto = f"{datos['descripcion']} · {vecino}"[:100]
+            op_id, url, error = self._crear_link(
+                {"tipo": "link", "cents": cents, "concepto": concepto, "origen": "pedido"}, dueno, chat)
+            if error:
+                faltan = ", ".join(v for v, _ in datos["partes"][i:])
+                return Resultado("\n".join(lineas + [f"{error} Faltan: {faltan}. No reintento solo; "
+                                                     "pídelos de nuevo cuando se resuelva."]))
+            pedido.agregar_parte(self.conn, pid, vecino, cents, op_id)
+            lineas.append(f"{vecino} · ${pesos(cents)} · {url}")
+        return Resultado("Pedido listo. Reenvía a cada vecino su link:\n" + "\n".join(lineas))
 
     def _comando_carton(self, limpio, dueno, chat) -> Resultado | None:
         if _MIS_CARTONES.fullmatch(limpio):

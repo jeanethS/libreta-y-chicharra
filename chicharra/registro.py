@@ -97,6 +97,11 @@ def abrir(path: str) -> sqlite3.Connection:
     conn.execute("create table if not exists efectivo (id integer primary key, cents integer not null,"
                  " atendio text, created_at text not null)")
     conn.execute("create table if not exists ajustes (clave text primary key, valor text)")
+    conn.execute("create table if not exists pedidos (id integer primary key autoincrement,"
+                 " descripcion text not null, created_at text not null)")
+    conn.execute("create table if not exists partes (pedido_id integer not null, vecino text not null,"
+                 " cents integer not null, op_id text not null, estado text not null,"
+                 " entregado int default 0)")
     _columnas_pagos(conn)
     cols = {f["name"] for f in conn.execute("pragma table_info(operaciones)")}
     for col in ("origen", "payment_link_id"):
@@ -302,7 +307,7 @@ def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id, preg
     op = conn.execute("select tipo, origen from operaciones where op_id=?", (op_id,)).fetchone()
     carton = op is not None and op["tipo"] == "carton"
     extra = None
-    if op is not None and op["origen"] in ("canasta", "link"):
+    if op is not None and op["origen"] in ("canasta", "link", "pedido"):
         extra = {"origen": op["origen"], "carton_op": None, "retirado": 0}
     if carton:
         c = conn.execute("select retirado_at from cartones where op_id=?", (op_id,)).fetchone()
@@ -331,7 +336,7 @@ def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id, preg
             conn.execute("rollback to pregon")
             conn.execute("release pregon")
     conn.execute("delete from eventos where transaction_id=?", (transaction_id,))
-    if nuevo and not carton and not (op is not None and op["origen"] == "link"):  # link: lo decide registrar_link
+    if nuevo and not carton and not (op is not None and op["origen"] in ("link", "pedido")):  # link: lo decide registrar_link
         # el QR de un cartón sigue aceptando pagos
         conn.execute("update operaciones set estado=? where op_id=?", ("pagado", op_id))
     return nuevo
@@ -407,7 +412,7 @@ def registrar_link(conn: sqlite3.Connection, evento: dict, webhook_id: str | Non
 
         def suma() -> int:
             return sum(centavos(p["amount"]) for p in conn.execute(
-                "select amount from pagos where origen='link' and num_ref=?", (fila["num_ref"],)))
+                "select amount from pagos where origen in ('link','pedido') and num_ref=?", (fila["num_ref"],)))
 
         for tx in evento["transactions"]:
             if not isinstance(tx, dict) or not tx.get("transactionId"):
