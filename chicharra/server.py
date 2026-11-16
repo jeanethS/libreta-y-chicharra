@@ -15,7 +15,7 @@ from chicharra.agente import Agente, atender
 from chicharra.firma import FirmaInvalida, verificar
 from chicharra.limites import Limites
 from chicharra.pey import Pey
-from chicharra.registro import abrir, aviso, registrar_pago
+from chicharra.registro import abrir, aviso, registrar_link, registrar_pago
 from chicharra.whatsapp import (
     HOSTS_KAPSO, KAPSO_API, cuerpo_imagen, cuerpo_texto, descargar_media, extraer,
     extraer_kapso, firma_kapso_valida, firma_valida, multipart_imagen,
@@ -50,6 +50,7 @@ class Config:
         self.kapso_api_key = os.environ.get("KAPSO_API_KEY", "")
         self.kapso_phone_number_id = os.environ.get("KAPSO_PHONE_NUMBER_ID", "")
         self.kapso_webhook_secret = os.environ.get("KAPSO_WEBHOOK_SECRET", "")
+        self.public_url = os.environ.get("PUBLIC_URL", "")
         self.bocina_token = os.environ.get("BOCINA_TOKEN", "")
         self.owner_whatsapp = os.environ.get("OWNER_WHATSAPP", "")
         self.openrouter_api_key = os.environ.get("OPENROUTER_API_KEY", "")
@@ -120,7 +121,7 @@ def handler(config: Config, conn, pey, limites=None):
         except Exception:
             log.warning("limites no disponibles: se bloquean los cobros")
     agente = Agente(pey, conn, max_amount=config.max_amount,
-                    cobros_activos=config.cobros_activos)
+                    cobros_activos=config.cobros_activos, public_url=config.public_url)
     transcribir = None
     leer_imagen = None
     if config.openrouter_api_key:
@@ -139,7 +140,7 @@ def handler(config: Config, conn, pey, limites=None):
             if ruta.path == "/webhooks/whatsapp":
                 self._verificar_whatsapp(ruta.query)
                 return
-            if ruta.path in ("/guia", "/privacidad"):
+            if ruta.path in ("/guia", "/privacidad", "/gracias"):
                 self._html(ESTATICO / (ruta.path[1:] + ".html"))
                 return
             if ruta.path == "/bocina":
@@ -325,6 +326,20 @@ def handler(config: Config, conn, pey, limites=None):
             tipo = evento.get("type")
             if tipo == "bank.account.updated":
                 self._json(200, {"ok": True})
+                return
+            if tipo == "payment_link.status_updated":
+                nuevos = registrar_link(conn, evento, self.headers.get("webhook-id"))
+                textos = []
+                for datos in nuevos:
+                    try:
+                        textos.append(pregon.texto_de(conn, datos["transactionId"]))
+                    except Exception:
+                        log.exception("pregón no armado")
+                        textos.append(aviso({"amount": datos.get("amount"), "concept": datos.get("concept")}))
+                if config.owner_whatsapp:
+                    for texto in textos:
+                        self._avisar(config.owner_whatsapp, texto)
+                self._json(200, {"ok": True, "nuevo": bool(nuevos), "aviso": " ".join(textos)})
                 return
             if tipo not in ("codi.pn.payment_received", "codi.qr.payment_received"):
                 self._json(200, {"ok": True})

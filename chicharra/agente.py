@@ -55,6 +55,9 @@ _BAJA_CARTON = re.compile(r"baja\s+cart[oó]n\s+(.+)", re.IGNORECASE)
 _ATIENDE = re.compile(r"atiende\s+(.+)", re.IGNORECASE)
 _EFECTIVO = re.compile(r"efectivo\s+(.+)", re.IGNORECASE)
 _CORTE = re.compile(r"corte", re.IGNORECASE)
+_LINK = re.compile(r"link\s+\$?\s*(-?[\d.,]+)", re.IGNORECASE)
+_GUIA = re.compile(r"gu[ií]a", re.IGNORECASE)
+NO_LINK = "El link de pago no está configurado (falta PUBLIC_URL en HTTPS)."
 _QR = re.compile(r"\bqr\b", re.IGNORECASE)
 
 AVISO_DINERO = "La prueba mueve dinero real y no se devuelve."
@@ -70,12 +73,13 @@ class Resultado:
 
 class Agente:
     def __init__(self, pey, conn, *, max_amount="0.01", reloj=time.monotonic,
-                 cobros_activos=True, puesto_nombre=None, puesto_ruta=None):
+                 cobros_activos=True, puesto_nombre=None, puesto_ruta=None, public_url=""):
         self.pey = pey
         self.conn = conn
         self.max_cents = tope_centavos(max_amount)  # None: cobros deshabilitados
         self.cobros_activos = cobros_activos
         self.confirmaciones = Confirmaciones(reloj)
+        self.public_url = (public_url or "").rstrip("/")
         self.puesto_nombre = os.environ.get("PUESTO_NOMBRE", "") if puesto_nombre is None else puesto_nombre
         self.puesto_ruta = os.environ.get("PUESTO_RUTA", "") if puesto_ruta is None else puesto_ruta
 
@@ -92,6 +96,11 @@ class Agente:
         otro = self._comando_libreta(limpio, dueno, chat)
         if otro:
             return otro
+        if _GUIA.fullmatch(limpio):
+            return Resultado(self.public_url + "/guia" if self._https() else NO_LINK)
+        link = _LINK.fullmatch(limpio)
+        if link:
+            return self._link(link.group(1), dueno, chat)
         if _LISTA.search(limpio):
             return Resultado(self._lista())
         cobro = _COBRA.search(limpio)
@@ -163,6 +172,8 @@ class Agente:
             return Resultado(sin_cobro or SIN_REGISTRO)
         if tiene_incierto(self.conn, dueno):
             return Resultado(BLOQUEO_INCIERTO)
+        if datos["tipo"] == "link":
+            return self._ejecutar_link(datos, dueno, chat)
         if datos["tipo"] in ("qr", "carton"):
             return self._ejecutar_qr(datos, dueno, chat)
         return self._ejecutar_push(datos, dueno, chat)
@@ -263,6 +274,53 @@ class Agente:
         for pago in pagados:
             texto += " " + aviso(pago)
         return Resultado(texto, _png(respuesta.get("qrImage")), qr_texto=respuesta.get("qrString"))
+
+    def _https(self) -> bool:
+        return self.public_url.startswith("https://")
+
+    def _link(self, monto, dueno, chat) -> Resultado:
+        if not self._https():
+            return Resultado(NO_LINK)
+        if not self.cobros_activos:
+            return Resultado(PAUSADOS)
+        try:
+            cents = centavos(monto)
+        except ValueError:
+            return Resultado("No entendí el monto. Usa pesos con hasta dos decimales, por ejemplo 0.01.")
+        sin_cobro = self._no_se_puede(cents)
+        if sin_cobro:
+            return Resultado(sin_cobro)
+        if self.pey is None:
+            return Resultado(f"Entendí: link de pago por ${pesos(cents)}. Falta PEY_API_KEY, así que no lo pedí.")
+        if self.conn is None:
+            return Resultado(SIN_REGISTRO)
+        datos = {"tipo": "link", "cents": cents, "concepto": "Link de pago", "origen": "link"}
+        return self._borrador(datos, f"armar un link de pago por ${pesos(cents)} MXN", dueno, chat)
+
+    def _ejecutar_link(self, datos, dueno, chat) -> Resultado:
+        if not self._https():
+            return Resultado(NO_LINK)
+        op = self._crear(datos, dueno, chat)
+        if op is None:
+            return Resultado(EN_CURSO)
+        try:
+            respuesta = self.pey.link(
+                amount=pesos(datos["cents"]),
+                referencia=op["num_ref"] or op["op_id"],
+                success_url=self.public_url + "/gracias",
+                back_url=self.public_url + "/gracias",
+            )
+        except PeyIncierto:
+            marcar_operacion(self.conn, op["op_id"], "incierto")
+            return Resultado(INCIERTO)
+        except PeyError as exc:
+            marcar_operacion(self.conn, op["op_id"], "fallida")
+            return Resultado(f"pey no pudo armar el link: {exc.message}")
+        marcar_operacion(self.conn, op["op_id"], "creada", link_id=respuesta.get("id"))
+        return Resultado(
+            f"Link de pago por ${pesos(datos['cents'])}. Reenvíaselo al cliente: {respuesta.get('url')}\n"
+            "Se paga una sola vez. Aviso cuando entre el pago."
+        )
 
     def _comando_carton(self, limpio, dueno, chat) -> Resultado | None:
         if _MIS_CARTONES.fullmatch(limpio):
