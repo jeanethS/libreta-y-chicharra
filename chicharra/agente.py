@@ -146,6 +146,8 @@ class Agente:
     def _confirmar(self, codigo: str, dueno, chat) -> Resultado:
         datos = self.confirmaciones.consumir(dueno, chat, codigo)
         if datos is None:
+            if not self.cobros_activos:
+                return Resultado(PAUSADOS)
             return Resultado("No hay un cobro por confirmar con ese código, o ya venció. Pídelo de nuevo.")
         if datos["tipo"] == "efectivo":
             total = libreta.apuntar_efectivo(self.conn, datos["cents"], datos["atendio"])
