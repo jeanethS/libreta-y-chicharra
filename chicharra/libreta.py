@@ -101,11 +101,11 @@ def _cents(valor) -> int | None:
 
 def corte(conn, dia: date) -> dict:
     c = {"digital": 0, "efectivo": 0, "por_carton": {}, "por_persona": {}, "retirados": 0,
-         "pedidos": 0, "pendientes": 0}
+         "pedidos": 0, "pendientes": 0, "por_etiqueta": {}}
     persona = c["por_persona"]
     with _CANDADO:
         pagos = conn.execute(
-            "select p.amount, p.origen, p.retirado, p.atendio, p.date_paid, p.created_at, k.nombre"
+            "select p.amount, p.origen, p.retirado, p.atendio, p.date_paid, p.created_at, p.etiqueta, k.nombre"
             " from pagos p left join cartones k on k.op_id=p.carton_op").fetchall()
         caja = conn.execute("select cents, atendio, created_at from efectivo").fetchall()
         ops = conn.execute("select created_at from operaciones where tipo='push'"
@@ -125,6 +125,9 @@ def corte(conn, dia: date) -> dict:
             if p["nombre"]:
                 n, t = c["por_carton"].get(p["nombre"], (0, 0))
                 c["por_carton"][p["nombre"]] = (n + 1, t + cents)
+            if p["etiqueta"]:
+                n, t = c["por_etiqueta"].get(p["etiqueta"], (0, 0))
+                c["por_etiqueta"][p["etiqueta"]] = (n + 1, t + cents)
     for e in caja:
         if dia_cdmx(e["created_at"]) == dia:
             c["efectivo"] += e["cents"]
@@ -142,6 +145,9 @@ def texto_corte(c: dict) -> str:
            f"Cobros pendientes: {c['pendientes']}", "", "Por cartón"]
     out += [f"- {n} · {k}: ${pesos(t)}" for n, (k, t) in c["por_carton"].items()] \
         or ["Sin ventas por cartón todavía."]
+    out += ["", "Por etiqueta de venta"]
+    out += [f"- {n} · {k}: ${pesos(t)}" for n, (k, t) in c["por_etiqueta"].items()] \
+        or ["Sin ventas con etiqueta todavía."]
     out += ["", "Por persona"]
     out += [f"- {n}: ${pesos(t)}" for n, t in c["por_persona"].items()] or ["Sin movimientos."]
     if c["retirados"]:

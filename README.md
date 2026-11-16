@@ -35,11 +35,19 @@ Por WhatsApp, desde el número del dueño (`OWNER_WHATSAPP`). Todo cobro pide `c
 - `baja persona <nombre>`: si es quien atiende, ya nadie queda atendiendo
 - `cobra <monto> #Playeras`, `cobra <monto> al <número> #Playeras`, `link <monto> #Playeras`: el cobro sale con esa etiqueta de venta; si no existe se crea
 - `efectivo 50; 80`: apunta efectivo
-- `corte`: lo recibido hoy, por cartón y por persona
+- `corte`: lo recibido hoy, por cartón, por etiqueta de venta y por persona
 - `cuadrar`: trae de pey los pagos de cartones que no llegaron por webhook
 - `pedido <qué>: <vecino> <monto>, <vecino> <monto>`: un link por vecino; `pedido` solo muestra el último; si un link falla a la mitad, `pedido completar` arma los que faltan con un código nuevo
 - `entregado <vecino>`
 - `guía`: liga a la guía de uso
+
+## Etiquetas por HTTP
+
+Con el mismo `Authorization: Bearer <MENSAJE_TOKEN>` de `/mensaje` (sin token la ruta no existe):
+
+- `GET /etiquetas`: `{"persona": [...], "venta": [...]}`, solo las activas
+- `POST /etiquetas` con `{"clase": "persona" o "venta", "nombre": "..."}`: la crea o reactiva, responde 201; nombre inválido da 400
+- `DELETE /etiquetas?clase=venta&nombre=Playeras`: la da de baja; 404 si no hay una activa
 
 ## Bocina
 

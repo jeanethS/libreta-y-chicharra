@@ -10,7 +10,7 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from chicharra import openrouter, pregon, ticket, voz
+from chicharra import etiquetas, openrouter, pregon, ticket, voz
 from chicharra.agente import Agente, atender
 from chicharra.firma import FirmaInvalida, verificar
 from chicharra.limites import Limites
@@ -150,7 +150,25 @@ def handler(config: Config, conn, pey, limites=None):
             if ruta.path == "/bocina/eventos":
                 self._bocina(ruta.query)
                 return
+            if ruta.path == "/etiquetas":
+                if self._autorizado():
+                    self._json(200, etiquetas.listar(conn))
+                return
             self._json(404, {"error": "no existe"})
+
+        def do_DELETE(self):
+            ruta = urlparse(self.path)
+            if ruta.path != "/etiquetas":
+                self._json(404, {"error": "no existe"})
+                return
+            if not self._autorizado():
+                return
+            datos = parse_qs(ruta.query)
+            clase, nombre = datos.get("clase", [""])[0], datos.get("nombre", [""])[0]
+            if etiquetas.baja(conn, clase, nombre):
+                self._json(200, {"ok": True})
+            else:
+                self._json(404, {"error": "no hay una etiqueta activa con ese nombre"})
 
         def _bocina(self, query: str):
             if not config.bocina_token:
@@ -186,6 +204,9 @@ def handler(config: Config, conn, pey, limites=None):
             if ruta == "/mensaje":
                 self._mensaje_local(cuerpo)
                 return
+            if ruta == "/etiquetas":
+                self._crear_etiqueta(cuerpo)
+                return
             self._json(404, {"error": "no existe"})
 
         def _verificar_whatsapp(self, query: str):
@@ -198,14 +219,39 @@ def handler(config: Config, conn, pey, limites=None):
                 return
             self._texto(403, "no")
 
-        def _mensaje_local(self, cuerpo: bytes):
-            # /mensaje cobra como dueño "local": sin token configurado no existe
+        def _autorizado(self) -> bool:
+            """Bearer MENSAJE_TOKEN; si no autoriza, ya respondió. Sin token configurado la ruta no existe."""
             if not config.mensaje_token:
                 self._json(404, {"error": "no existe"})
-                return
+                return False
             dado = self.headers.get("Authorization", "")
             if not hmac.compare_digest(dado.encode(), f"Bearer {config.mensaje_token}".encode()):
                 self._json(401, {"error": "no autorizado"})
+                return False
+            return True
+
+        def _crear_etiqueta(self, cuerpo: bytes):
+            if not self._autorizado():
+                return
+            try:
+                data = json.loads(cuerpo.decode() or "{}")
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                self._json(400, {"error": "json inválido"})
+                return
+            if not isinstance(data, dict):
+                self._json(400, {"error": "se espera un objeto con clase y nombre"})
+                return
+            clase = data.get("clase")
+            try:
+                nombre = etiquetas.crear(conn, clase, data.get("nombre"))
+            except ValueError as exc:
+                self._json(400, {"error": str(exc)})
+                return
+            self._json(201, {"clase": clase, "nombre": nombre})
+
+        def _mensaje_local(self, cuerpo: bytes):
+            # /mensaje cobra como dueño "local": sin token configurado no existe
+            if not self._autorizado():
                 return
             try:
                 data = json.loads(cuerpo.decode() or "{}")

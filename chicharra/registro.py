@@ -359,7 +359,7 @@ def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id, preg
         webhook_id=webhook_id,
         extra=extra,
     )
-    if nuevo and op is not None and op["etiqueta"] and not carton and op["origen"] != "pedido":
+    if nuevo and op is not None and op["etiqueta"]:  # pedido y cartón no llevan etiqueta
         conn.execute("update pagos set etiqueta=? where transaction_id=?", (op["etiqueta"], transaction_id))
     if nuevo and pregonar:
         try:  # el pregón nunca tumba el registro del pago
