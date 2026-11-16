@@ -10,7 +10,8 @@ from chicharra.registro import _CANDADO, atendiendo, dia_cdmx, dia_pago, registr
 
 log = logging.getLogger("chicharra")
 
-__all__ = ["atiende", "atendiendo", "apuntar_efectivo", "corte", "texto_corte", "hoy", "cuadrar"]
+__all__ = ["atiende", "atendiendo", "apuntar_efectivo", "borrar_ultimo_efectivo",
+           "corte", "corte_periodo", "metricas", "texto_corte", "hoy", "cuadrar"]
 
 
 def hoy() -> date:
@@ -52,21 +53,27 @@ def cuadrar(conn, pey, fallos: list | None = None, sin: list | None = None) -> i
             if fallos is not None:
                 fallos.append(qr)
             continue
-        for p in pagos:
-            if p.get("status") != "PAID" or not p.get("id"):
-                continue
-            try:
-                monto = str(Decimal(str(p.get("amount"))).quantize(Decimal("0.01")))
-            except InvalidOperation:
-                continue
-            if _ya_entro_con_otro_id(conn, carton_op, p["id"], p.get("datePaid"), monto):
-                log.warning("cuadrar: pago de pey ya registrado con otro id, se omite (%s)", str(p["id"])[:8])
-                continue
-            evento = {"type": "codi.qr.payment_received", "codiQrId": qr, "transactionId": p["id"],
-                      "amount": monto, "datePaid": p.get("datePaid")}
-            if p.get("metadata"):
-                evento["metadata"] = p["metadata"]
-            nuevos += registrar_pago(conn, evento, pregonar=False)
+        nuevos += registrar_consulta_qr(conn, qr, carton_op, pagos)
+    return nuevos
+
+
+def registrar_consulta_qr(conn, qr, carton_op, pagos) -> int:
+    nuevos = 0
+    for p in pagos:
+        if p.get("status") != "PAID" or not p.get("id"):
+            continue
+        try:
+            monto = str(Decimal(str(p.get("amount"))).quantize(Decimal("0.01")))
+        except InvalidOperation:
+            continue
+        if _ya_entro_con_otro_id(conn, carton_op, p["id"], p.get("datePaid"), monto):
+            log.warning("cuadrar: pago de pey ya registrado con otro id, se omite (%s)", str(p["id"])[:8])
+            continue
+        evento = {"type": "codi.qr.payment_received", "codiQrId": qr, "transactionId": p["id"],
+                  "amount": monto, "datePaid": p.get("datePaid")}
+        if p.get("metadata"):
+            evento["metadata"] = p["metadata"]
+        nuevos += registrar_pago(conn, evento, pregonar=False)
     return nuevos
 
 
@@ -96,6 +103,10 @@ def _cents(valor) -> int | None:
 
 
 def corte(conn, dia: date) -> dict:
+    return corte_periodo(conn, dia, dia)
+
+
+def corte_periodo(conn, desde: date, hasta: date) -> dict:
     c = {"digital": 0, "efectivo": 0, "por_carton": {}, "por_persona": {}, "retirados": 0,
          "pedidos": 0, "pendientes": 0}
     persona = c["por_persona"]
@@ -107,7 +118,7 @@ def corte(conn, dia: date) -> dict:
         ops = conn.execute("select created_at from operaciones where tipo='push'"
                            " and estado in ('creando','creada','pendiente','incierto')").fetchall()
     for p in pagos:
-        if dia_pago(p) != dia:
+        if not desde <= dia_pago(p) <= hasta:
             continue
         cents = centavos(p["amount"])
         if p["origen"] == "pedido":
@@ -122,12 +133,37 @@ def corte(conn, dia: date) -> dict:
                 n, t = c["por_carton"].get(p["nombre"], (0, 0))
                 c["por_carton"][p["nombre"]] = (n + 1, t + cents)
     for e in caja:
-        if dia_cdmx(e["created_at"]) == dia:
+        if desde <= dia_cdmx(e["created_at"]) <= hasta:
             c["efectivo"] += e["cents"]
             quien = e["atendio"] or "Sin asignar"
             persona[quien] = persona.get(quien, 0) + e["cents"]
-    c["pendientes"] = sum(dia_cdmx(o["created_at"]) == dia for o in ops)
+    c["pendientes"] = sum(desde <= dia_cdmx(o["created_at"]) <= hasta for o in ops)
     return c
+
+
+def borrar_ultimo_efectivo(conn, esperado=None) -> int | None:
+    with _CANDADO:
+        fila = conn.execute("select id, cents from efectivo order by id desc limit 1").fetchone()
+        if fila is None or (esperado is not None and fila["id"] != esperado):
+            return None
+        conn.execute("delete from efectivo where id=?", (fila["id"],))
+        conn.commit()
+        return fila["cents"]
+
+
+def metricas(conn, dia: date) -> dict:
+    with _CANDADO:
+        pagos = conn.execute("select * from pagos where coalesce(origen,'')<>'pedido' and coalesce(retirado,0)=0").fetchall()
+        pendientes = conn.execute("select created_at from operaciones where tipo<>'carton' and estado<>'pagado'").fetchall()
+        c = corte(conn, dia)
+    pagos = [p for p in pagos if dia_pago(p) == dia]
+    codi = sum(centavos(p["amount"]) for p in pagos
+               if str(p["canal"] or "CODI").upper() == "CODI")
+    digital = sum(centavos(p["amount"]) for p in pagos)
+    return {"pagos": len(pagos), "codi": codi, "tarjeta": digital - codi,
+            "digital": digital, "efectivo": c["efectivo"], "total": digital + c["efectivo"],
+            "puestos_activos": int(bool(pagos or c["efectivo"])),
+            "incompletos": sum(dia_cdmx(p["created_at"]) == dia for p in pendientes)}
 
 
 def texto_corte(c: dict) -> str:
