@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from chicharra.agente import Agente
-from chicharra.libreta import corte, hoy
+from chicharra.libreta import corte, hoy, texto_corte
 from chicharra.pey import Pey, PeyIncierto
 from chicharra.registro import abrir, registrar_link
 
@@ -20,6 +20,7 @@ class PedidoTests(unittest.TestCase):
         self.conn = abrir(os.path.join(self.carpeta.name, "r.sqlite"))
         self.llamadas = []
         self.falla_en = None
+        self.rechaza_en = None
         self.pey = Pey("k", max_amount="0.01", transport=self._transport)
         self.agente = Agente(self.pey, self.conn, max_amount="0.01", public_url=PUBLICA)
         self.pey.max_cents = self.agente.max_cents = 3  # tope_centavos limita a 0.01; se sube a mano
@@ -29,6 +30,8 @@ class PedidoTests(unittest.TestCase):
         n = len(self.llamadas)
         if self.falla_en == n:
             raise PeyIncierto("x")
+        if self.rechaza_en == n:
+            return 400, json.dumps({"message": "no"}).encode()
         return 200, json.dumps({"id": f"PL{n}", "url": f"https://pay.example/PL{n}"}).encode()
 
     def codigo(self, r):
@@ -80,15 +83,47 @@ class PedidoTests(unittest.TestCase):
         self.assertNotIn("confirmar", r.texto)
         self.assertEqual(self.llamadas, [])
 
-    def test_falla_una_parte_las_anteriores_quedan_y_se_dice_cuales_faltan(self):
+    def test_incierto_no_invita_a_repetir_esa_parte(self):
         self.falla_en = 2
-        r = self.crear("pedido Aceite: Chuy 0.01, Lupe 0.02, Beto 0.03")
+        r = self.crear("pedido Aceite: Chuy 0.01, Lupe 0.01, Beto 0.01")
         self.assertIn("Chuy · $0.01 · https://pay.example/PL1", r.texto)
-        self.assertIn("Faltan", r.texto)
-        self.assertIn("Lupe", r.texto.split("Faltan")[1])
-        self.assertIn("Beto", r.texto.split("Faltan")[1])
+        self.assertIn("Lupe: en duda, no lo vuelvas a pedir hasta revisarlo", r.texto)
+        faltan = r.texto.split("Faltan")[1]
+        self.assertIn("Beto", faltan)
+        self.assertNotIn("Lupe", faltan)
         self.assertEqual(len(self.llamadas), 2)  # no reintenta ni sigue
         self.assertEqual(self.conn.execute("select count(*) from partes").fetchone()[0], 1)
+
+    def test_error_de_pey_a_media_secuencia_deja_faltar_esa_parte(self):
+        self.rechaza_en = 2
+        r = self.crear("pedido Aceite: Chuy 0.01, Lupe 0.01, Beto 0.01")
+        self.assertIn("Chuy · $0.01 · https://pay.example/PL1", r.texto)
+        faltan = r.texto.split("Faltan")[1]
+        self.assertIn("Lupe", faltan)
+        self.assertIn("Beto", faltan)
+        self.assertEqual(len(self.llamadas), 2)
+        self.assertEqual(self.conn.execute("select count(*) from partes").fetchone()[0], 1)
+
+    def test_pregon_de_parte_pagada_no_suena_a_venta(self):
+        self.crear()
+        self.pagar_parte("Chuy", "tx-ab12")
+        t = self.conn.execute("select texto from pregones").fetchone()[0]
+        self.assertEqual(t, "Pagó Chuy su parte del pedido: $0.01. Referencia AB12")
+
+    def test_texto_del_corte_muestra_encargos(self):
+        self.crear()
+        self.pagar_parte("Chuy", "t1")
+        t = texto_corte(corte(self.conn, HOY))
+        self.assertIn("Encargos de vecinos · no son ventas: $0.01", t)
+
+    def test_entregado_sin_pagar(self):
+        self.crear()
+        self.agente.responder("entregado Chuy")
+        self.assertIn("Chuy · entregado, sin pagar", self.agente.responder("pedido").texto)
+
+    def test_nombres_invalidos(self):
+        for t in ("pedido Aceite: $ 0.01", "pedido Aceite: : 0.01, Lupe 0.01"):
+            self.assertNotIn("confirmar", self.agente.responder(t).texto, t)
 
     def test_estado_y_entregado(self):
         self.assertIn("No hay pedidos", self.agente.responder("pedido").texto)
@@ -101,13 +136,13 @@ class PedidoTests(unittest.TestCase):
         self.assertIn("Chuy · entregado", self.agente.responder("pedido").texto)
         self.assertIn("No encontré", self.agente.responder("entregado Pepe").texto)
 
-    def test_entregado_marca_el_pedido_mas_reciente_con_ese_vecino(self):
+    def test_entregado_marca_el_pedido_mas_antiguo_sin_entregar_de_ese_vecino(self):
         self.crear()
         self.crear("pedido Frijol: Chuy 0.01")
         self.agente.responder("entregado Chuy")
         filas = self.conn.execute("select p.descripcion, e.entregado from partes e"
-                                  " join pedidos p on p.id=e.pedido_id order by p.id").fetchall()
-        self.assertEqual([tuple(f) for f in filas], [("Aceite 3 cajas", 0), ("Aceite 3 cajas", 0), ("Frijol", 1)])
+                                  " join pedidos p on p.id=e.pedido_id order by p.id, e.rowid").fetchall()
+        self.assertEqual([tuple(f) for f in filas], [("Aceite 3 cajas", 1), ("Aceite 3 cajas", 0), ("Frijol", 0)])
 
 
 if __name__ == "__main__":

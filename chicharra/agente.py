@@ -387,9 +387,12 @@ class Agente:
             op_id, url, error = self._crear_link(
                 {"tipo": "link", "cents": cents, "concepto": concepto, "origen": "pedido"}, dueno, chat)
             if error:
-                faltan = ", ".join(v for v, _ in datos["partes"][i:])
-                return Resultado("\n".join(lineas + [f"{error} Faltan: {faltan}. No reintento solo; "
-                                                     "pídelos de nuevo cuando se resuelva."]))
+                duda = error == INCIERTO  # el link pudo crearse en pey: no se invita a repetirlo
+                if duda:
+                    lineas.append(f"{vecino}: en duda, no lo vuelvas a pedir hasta revisarlo. {error}")
+                faltan = ", ".join(v for v, _ in datos["partes"][i + duda:])
+                cierre = f" Faltan: {faltan}. No reintento solo; pídelos de nuevo cuando se resuelva." if faltan else ""
+                return Resultado("\n".join(lineas + ([] if duda else [error])) + cierre)
             pedido.agregar_parte(self.conn, pid, vecino, cents, op_id)
             lineas.append(f"{vecino} · ${pesos(cents)} · {url}")
         return Resultado("Pedido listo. Reenvía a cada vecino su link:\n" + "\n".join(lineas))

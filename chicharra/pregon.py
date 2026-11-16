@@ -16,6 +16,8 @@ def _monto(valor) -> str:
 
 def pregon(pago: dict) -> str:
     ref = str(pago.get("transaction_id") or "")[-4:].upper()
+    if pago.get("origen") == "pedido":
+        return f"Pagó {pago.get('vecino') or 'un vecino'} su parte del pedido: ${_monto(pago.get('amount'))}. Referencia {ref}"
     partes = [f"¡Cayeron {_monto(pago.get('amount'))}, marchanta!"]
     if pago.get("origen") == "carton" and pago.get("carton"):
         partes.append(f"{pago['carton']}.")
@@ -27,8 +29,10 @@ def pregon(pago: dict) -> str:
 
 def _fila(conn, transaction_id):
     return conn.execute(
-        "select p.transaction_id, p.amount, p.origen, p.retirado, c.nombre as carton"
+        "select p.transaction_id, p.amount, p.origen, p.retirado, c.nombre as carton, e.vecino"
         " from pagos p left join cartones c on c.op_id = p.carton_op"
+        " left join operaciones o on o.num_ref = p.num_ref"
+        " left join partes e on e.op_id = o.op_id"
         " where p.transaction_id=?", (transaction_id,)).fetchone()
 
 

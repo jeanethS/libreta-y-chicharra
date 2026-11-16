@@ -100,8 +100,7 @@ def abrir(path: str) -> sqlite3.Connection:
     conn.execute("create table if not exists pedidos (id integer primary key autoincrement,"
                  " descripcion text not null, created_at text not null)")
     conn.execute("create table if not exists partes (pedido_id integer not null, vecino text not null,"
-                 " cents integer not null, op_id text not null, estado text not null,"
-                 " entregado int default 0)")
+                 " cents integer not null, op_id text not null, entregado int default 0)")
     _columnas_pagos(conn)
     cols = {f["name"] for f in conn.execute("pragma table_info(operaciones)")}
     for col in ("origen", "payment_link_id"):
