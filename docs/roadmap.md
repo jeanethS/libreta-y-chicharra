@@ -100,9 +100,9 @@ Entre puestos: pedido repartido
 
 ## Estado y brechas al 16 de noviembre
 
-El código de las fases 0 a 2 ya está: cobro por QR y push, cartones, bocina, libreta con efectivo y corte, canasta, cuadrar, link de pago, pedido repartido, guía y aviso de privacidad. La suite pasa completa. Lo que sigue son brechas contra lo que este documento y las reglas del hackatón piden. No se ha hecho todavía ningún cobro real.
+El código de las fases 0 a 2 ya está: cobro por QR y push, cartones, bocina, libreta con efectivo y corte, canasta, cuadrar, link de pago, pedido repartido, guía y aviso de privacidad. La validación es local; el aviso de privacidad sigue en borrador. Lo que sigue son brechas contra lo que este documento y las reglas del hackatón piden. No se ha hecho todavía ningún cobro real.
 
-Quedan sin construir de las fases: el teclado tipo calculadora y la ruta de varios puestos en un solo despliegue.
+El teclado está implementado en `/calculadora`, protegido por `MENSAJE_TOKEN` y el código de confirmación. Sigue pendiente la ruta de varios puestos en un solo despliegue. El piloto mantiene una instancia por puesto.
 
 ### A. Antes de probar con usuarios
 
@@ -114,17 +114,17 @@ Sin esto, una prueba con un puesto real puede perder un pago, contarlo doble o q
 | Cuenta de pey activa y tope real | El tope por defecto es de $0.01 y la cuenta tarda hasta 5 días hábiles | Cuenta en `ACTIVE` y `PEY_MAX_AMOUNT` en el tope del piloto ($500 propuesto) |
 | Un cobro real de punta a punta por cada tipo | Nada se ha probado contra pey en producción | Un pago real de cartón, canasta, push y link se crea, se paga, suena y aparece una sola vez en el corte |
 | El id de `cuadrar` contra el del webhook | `cuadrar` asume que el id del listado de pey es el `transactionId` del webhook. Si no lo es y la fecha de pago tampoco coincide, cada `cuadrar` duplica los pagos de cartón | Con un pago real se comparan los dos ids y `docs/pey-api.md` deja de tenerlo como pendiente |
-| Estado de cada transacción del link | `registrar_link` cuenta cualquier transacción que traiga `transactionId`. Si pey lista ahí intentos rechazados de tarjeta, se pregonarían como pago | Se conoce la forma real del webhook y solo cuentan las transacciones pagadas, con test |
-| Recuperar un link cuyo webhook se perdió | `cuadrar` solo revisa cartones. En paga por alguien, un pago que no suena deja al comprador parado en el puesto | `cuadrar` también consulta los links pendientes, o el dueño tiene un comando para revisar uno |
-| `cuadrar` solo y con medida | Hoy lo pide el dueño a mano y cada vez vuelve a bajar todas las páginas de todos los cartones, también los retirados | Corre cada pocos minutos sin pasar los límites del API y solo trae lo nuevo |
-| Destrabar un cobro incierto desde el chat | Un cobro en duda bloquea canasta, link y pedido hasta que alguien corre un comando en el servidor. Los cartones siguen cobrando | El dueño o el operador lo resuelve desde WhatsApp, o `cuadrar` lo cierra al consultar pey |
-| La bocina no se duerme | La página no pide mantener la pantalla encendida. Si el celular se apaga, deja de consultar y un pago real no suena | La pantalla sigue encendida, y sin conexión lo dice a pantalla completa y con un tono |
-| Frases como las dice la gente | Los comandos son texto exacto: "apunta 50 en efectivo" no se entiende, el cartón pide el signo de pesos y un monto dictado en palabras falla | Las frases de producto.md y de los wireframes funcionan por texto y por nota de voz |
-| Libreta completa | Faltan "borra el último", el total de la semana y el medidor del mes. Además el efectivo pide código y producto.md dice que no | Los tres existen y se decide si el efectivo lleva código; el documento que pierda se corrige |
-| Textos de prueba fuera | Cada confirmación dice "La prueba mueve dinero real" y el tope se llama "tope de prueba" | El copy habla de cobros reales del puesto |
-| Fecha de pago en los links | El pago por link no guarda `datePaid`. Uno que llega tarde cae en otro día y a nombre de quien atiende en ese momento | El link usa la fecha de pago de pey, igual que el QR |
-| Segundo pago a una canasta | Si alguien paga dos veces el mismo QR de canasta, el segundo se guarda donde nadie lo ve | El dueño recibe aviso de un pago que no se contó |
-| Guarda de monto en el link, con test | Quitar la validación de monto mayor a cero no rompe ningún test | Un test falla si se quita |
+| Estado de cada transacción del link | Parcial: se rechazan estados explícitos distintos de PAID; sin estado por transacción solo se acepta un sobre paid/partial | Pruebas locales en test_payment_gaps.py. Falta confirmar el esquema real de pey; el fallback no prueba que cada intento haya sido pagado |
+| Recuperar un link cuyo webhook se perdió | Implementado localmente en el mantenimiento: consulta links propios pendientes y reutiliza registrar_link sin duplicar | test_mantenimiento.py pasa. Falta verificar la respuesta real de GET /payment-link/{id} y el sonido en el puesto |
+| `cuadrar` solo y con medida | Parcial: el servidor ejecuta una consulta por ciclo de 300 segundos, alterna operaciones y conserva el cursor de cada QR | Hay pruebas de paginación, cursor vencido y omisión de canastas pagadas. Falta validar límites y orden del API; al terminar un QR se vuelve a recorrer para detectar pagos nuevos |
+| Destrabar un cobro incierto desde el chat | Implementado: inciertos y resolver <id> como fallida o creada, con código ligado al cambio. Creada exige un id de pey ya asociado | test_command_gaps.py pasa. Una creación incierta sin id conserva el bloqueo hasta que el operador la aclare; nunca se reintenta el POST a ciegas |
+| La bocina no se duerme | Implementado: Wake Lock al activar y volver a pantalla; aviso visible y tono al perder acceso o conexión | Escenarios de navegador simulados en test_bocina_gaps.py. Pendiente probar Wake Lock, audio y Bluetooth en el celular real |
+| Frases como las dice la gente | Implementado para las frases de la libreta, cartones sin $, link de y montos enteros dictados de 0 a 999 | test_command_gaps.py pasa y se conserva el flujo de transcripción. Pendiente probar notas de voz reales y frases nuevas del piloto |
+| Libreta completa | Implementados borrar el último efectivo con confirmación, total semanal y medidor mensual del dinero registrado | test_libreta_gaps.py y test_command_gaps.py pasan. Se conserva el código para efectivo; producto.md lo refleja. El medidor no consulta saldo bancario ni un límite legal de cuenta |
+| Textos de prueba fuera | Las confirmaciones y errores hablan del cobro y su tope permitido | Pruebas de copy pasan. Se mantiene el máximo real de $0.01; cambiar el texto no habilita montos mayores |
+| Fecha de pago en los links | Implementado: se guarda datePaid por transacción y se usa para el día y la persona que atendía | Regresión de pago tardío y atribución histórica en test_payment_gaps.py |
+| Segundo pago a una canasta | Implementado: queda en eventos sin sumar a ventas y avisa una sola vez por bocina y WhatsApp del dueño | Pruebas de replay en test_payment_gaps.py y test_servidor_gaps.py; modo discreto conserva la advertencia |
+| Guarda de monto en el link, con test | Cubiertos cero, negativo, formato inválido y exceso del tope; no salen solicitudes inválidas | Regresión en test_pey_nuevo.py; el guard de base cero del webhook sigue cubierto por test_link.py |
 
 ### B. Antes del piloto en tianguis
 
@@ -134,10 +134,10 @@ Sin esto, una prueba con un puesto real puede perder un pago, contarlo doble o q
 | Contracargo en pagos con tarjeta | El link acepta tarjeta, quien paga está lejos y la mercancía se entrega al momento. Es el escenario de una tarjeta robada, y "pey no revierte pagos" se escribió pensando en CoDi | pey dice quién responde por una disputa. Mientras no conteste, paga por alguien se ofrece solo con CoDi |
 | Comisión de tarjeta | No sabemos si la paga el puesto | Confirmado con pey antes de ofrecer tarjeta |
 | Un despliegue por puesto | El bot atiende a un solo dueño. De tres a cinco puestos son de tres a cinco instancias y números de WhatsApp | Decidido: varias instancias para el piloto, o varios puestos en una sola si pey acepta la ruta 3.8 |
-| Contador del piloto | El criterio de impacto pide números: puestos activos, pagos, monto, porcentaje CoDi contra efectivo, cobros que no se completaron | Un comando o página saca esas cifras por puesto y por jornada |
+| Contador del piloto | Implementado localmente: métricas por jornada con pagos, monto, CoDi, efectivo e incompletos, por instancia | Pruebas en test_libreta_gaps.py. Faltan datos del piloto; una instancia no representa varios puestos |
 | Clientes que repiten | El registro no guarda nada que identifique a quien paga, así que no se puede contar quién vuelve | Se revisa qué trae el webhook de pey y, si alcanza, se guarda un identificador que no sea dato personal, conforme al aviso de privacidad |
-| Totales fuera de la pantalla | En un lugar con cobro de piso, un contador de ventas a la vista expone al puesto | La bocina muestra solo el último pago. Los totales van al chat privado. Modo discreto para montos grandes |
-| Respaldo de datos | pey puede suspender una cuenta sin aviso y no entrega respaldos | Exportación diaria de pagos y libreta |
+| Totales fuera de la pantalla | Implementado: la bocina muestra el último evento y ofrece modo discreto sin monto ni referencia | Escenarios de UI en test_bocina_gaps.py. Los totales se consultan por el canal privado del dueño |
+| Respaldo de datos | Implementado: snapshot SQLite diario en data/respaldos, con archivo 0600 y carpeta 0700 | test_mantenimiento.py restaura el respaldo y verifica permisos. Falta definir una copia externa y probar restauración en el despliegue |
 | Invita al negocio, sin puntos | Es la única palanca del lado de quien compra: el cliente lleva la invitación al puesto que todavía no cobra así | Un link o QR que el cliente enseña y que lleva al alta. Se cuenta cuántos puestos llegan por ahí |
 | "Aquí se paga sin efectivo" | Quien compra solo deja el efectivo en casa si sabe que varios puestos aceptan | Letrero o página con los puestos del tianguis que cobran con CoDi |
 
@@ -147,19 +147,19 @@ Postulación el 10 de diciembre y entrega el 12, las dos a las 23:59 de CDMX.
 
 | Brecha | Estado | Listo cuando |
 | --- | --- | --- |
-| Demo pública por enlace | Falta. El bot solo le contesta al dueño configurado, así que un juez no puede probarlo | Una página o un acceso de prueba con credenciales deja a un juez hacer un cobro completo |
+| Demo pública por enlace | Parcial: calculadora privada disponible con clave, sin credenciales en el código | Faltan URL HTTPS, credenciales entregadas por canal privado y un cobro real de punta a punta |
 | Video de 3 minutos | Falta | Grabado con cobros reales en un puesto, del mensaje de cobro a la bocina |
-| Nombre y descripción, 500 palabras | Falta | Escrito, con el uso del API de pey |
-| Instrucciones de prueba, 1000 palabras | Parcial: el README lista comandos | Pasos para un juez, con las credenciales de prueba |
-| Declaración de componentes previos y de terceros | Parcial: el README declara Varísimo | Suma OpenRouter, Kapso o Meta y cualquier otro servicio usado |
+| Nombre y descripción, 500 palabras | Borrador en descripcion.md, dentro del máximo | Revisar y usar en la postulación; no afirma validación del piloto |
+| Instrucciones de prueba, 1000 palabras | Pasos en pruebas.md, dentro del máximo | Operador comparte URL y credenciales por canal privado; falta ejecutarlos en el despliegue |
+| Declaración de componentes previos y de terceros | Documentada en componentes.md | Incluye Varísimo, pey, Meta o Kapso y OpenRouter; confirmar proveedor y modelo usados en la entrega |
 | Lista de integrantes | Abierta: somos 12 y el máximo es 5 | Equipo definido antes del 10 de diciembre |
 | Métricas y testimonios | Nada todavía | Salen del piloto y del contador |
 
 ### Orden de ataque
 
 1. Desplegar, activar la cuenta y hacer un cobro real de cada tipo. Con eso se cierran las dos dudas del API (id de `cuadrar` y forma del webhook del link).
-2. Bocina que no se duerme, `cuadrar` solo y cobro incierto desde el chat. Son las tres que dejan mudo un pago real.
-3. Frases, libreta y textos. Con esto ya se puede sentar a un vendedor frente al bot.
+2. Probar en el celular la bocina, el mantenimiento y los comandos de operación incierta. El código tiene cobertura local; falta validación del flujo real.
+3. Probar las frases, la libreta y la calculadora con un vendedor, sin subir todavía el tope de cobro.
 4. Primera prueba con un puesto, con alguien del equipo en sitio.
 5. Contador del piloto y acceso para jueces, mientras corren las jornadas.
 
