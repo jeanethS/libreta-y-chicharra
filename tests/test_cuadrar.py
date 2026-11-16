@@ -104,5 +104,19 @@ class CuadrarTests(Base):
         self.assertEqual(corte(self.conn, HOY)["digital"], 0)
         self.assertEqual(cartones(self.conn)[0]["ventas_hoy"], 0)
 
+    def test_mismo_pago_con_otro_id_no_se_duplica(self):
+        # sin sandbox no sabemos si el id del listado es el transactionId del webhook
+        qr = self.crear_carton("Gorras", "0.01")
+        registrar_pago(self.conn, {"type": "codi.qr.payment_received", "codiQrId": qr,
+                                   "transactionId": "wh1", "amount": 0.01, "datePaid": 1700000000})
+        self.falso.por_qr[qr] = [
+            {"id": "lst1", "status": "PAID", "amount": "0.010", "datePaid": 1700000000},
+            {"id": "lst2", "status": "PAID", "amount": 0.01, "datePaid": 1700000100},
+        ]
+        with self.assertLogs("chicharra", "WARNING"):
+            self.assertEqual(cuadrar(self.conn, self.falso), 1)
+        ids = {f[0] for f in self.conn.execute("select transaction_id from pagos")}
+        self.assertEqual(ids, {"wh1", "lst2"})
+
 if __name__ == "__main__":
     unittest.main()

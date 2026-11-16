@@ -134,3 +134,7 @@ Webhook `payment_link.status_updated`: `paymentLinkId`, `status`, `clientReferen
 `POST /bank-account` y `GET /bank-account/{id}`, con los mismos campos de la sección de arriba: `alias`, `name`, `clabe`, `entity` (`PERSON` o `BUSINESS`). La consulta devuelve `codiStatus`.
 
 `/payment-link/update` y `/payment-link/{id}` existen y este repo no los usa.
+
+## Por verificar en sandbox
+
+- `GET /transaction/codi/qr/{id}`: no está confirmado que el `id` de cada pago del listado sea el mismo `transactionId` que llega en el webhook `codi.qr.payment_received`. `cuadrar` asume que sí, y por si no, omite un pago del listado cuando el cartón ya tiene uno con la misma `datePaid` y el mismo monto bajo otro id (lo deja en el log). Dos pagos legítimos del mismo monto en el mismo segundo al mismo cartón se contarían como uno.

@@ -1,10 +1,13 @@
 """Libreta del puesto: quién atiende, efectivo apuntado y corte del día."""
 
+import logging
 from decimal import Decimal, InvalidOperation
 from datetime import date, datetime, timezone
 
 from chicharra.pey import PeyError, centavos, pesos
 from chicharra.registro import _CANDADO, atendiendo, dia_cdmx, dia_pago, registrar_pago
+
+log = logging.getLogger("chicharra")
 
 __all__ = ["atiende", "atendiendo", "apuntar_efectivo", "corte", "texto_corte", "hoy", "cuadrar"]
 
@@ -34,13 +37,13 @@ def cuadrar(conn, pey, fallos: list | None = None, sin: list | None = None) -> i
     No pregona lo recuperado. `fallos` junta los QR que pey no respondió y `sin` los cartones sin QR id.
     """
     with _CANDADO:
-        filas = [f["codi_qr_id"] for f in conn.execute(
-            "select o.codi_qr_id from cartones c left join operaciones o on o.op_id=c.op_id")]
-    qrs = [q for q in filas if q]
+        filas = [(f["codi_qr_id"], f["op_id"]) for f in conn.execute(
+            "select o.codi_qr_id, c.op_id from cartones c left join operaciones o on o.op_id=c.op_id")]
+    qrs = [(q, op) for q, op in filas if q]
     if sin is not None:
-        sin += [q for q in filas if not q]
+        sin += [q for q, _ in filas if not q]
     nuevos = 0
-    for qr in qrs:
+    for qr, carton_op in qrs:
         try:
             pagos = pey.pagos_qr(qr)
         except PeyError:
@@ -54,12 +57,40 @@ def cuadrar(conn, pey, fallos: list | None = None, sin: list | None = None) -> i
                 monto = str(Decimal(str(p.get("amount"))).quantize(Decimal("0.01")))
             except InvalidOperation:
                 continue
+            if _ya_entro_con_otro_id(conn, carton_op, p["id"], p.get("datePaid"), monto):
+                log.warning("cuadrar: pago de pey ya registrado con otro id, se omite (%s)", str(p["id"])[:8])
+                continue
             evento = {"type": "codi.qr.payment_received", "codiQrId": qr, "transactionId": p["id"],
                       "amount": monto, "datePaid": p.get("datePaid")}
             if p.get("metadata"):
                 evento["metadata"] = p["metadata"]
             nuevos += registrar_pago(conn, evento, pregonar=False)
     return nuevos
+
+
+def _ya_entro_con_otro_id(conn, carton_op, tid, date_paid, monto) -> bool:
+    """Mismo cartón, misma fecha de pago y mismo monto con otro transaction id.
+
+    Sin sandbox no está confirmado que el id del listado de QR sea el transactionId del
+    webhook (docs/pey-api.md, "Por verificar en sandbox"); si no lo es, esto evita contar doble.
+    """
+    if date_paid is None:
+        return False
+    cents = _cents(monto)
+    if cents is None:
+        return False
+    with _CANDADO:
+        filas = conn.execute(
+            "select amount from pagos where carton_op=? and date_paid=? and transaction_id<>?",
+            (carton_op, date_paid, str(tid))).fetchall()
+    return any(_cents(f["amount"]) == cents for f in filas)
+
+
+def _cents(valor) -> int | None:
+    try:
+        return centavos(Decimal(str(valor)).quantize(Decimal("0.01")))
+    except (InvalidOperation, ValueError):
+        return None
 
 
 def corte(conn, dia: date) -> dict:
