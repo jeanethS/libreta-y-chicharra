@@ -1,0 +1,988 @@
+<!doctype html>
+<!--
+  Open Design · OD Next handheld shell — platform-neutral phone (restrained camera dot and symmetric side keys — use when the brief names no platform).
+  Presentation shell for a phone-app prototype: keep the handset markup and
+  CSS, put the product inside the APP CONTENT slot (`.phone-content`). The
+  shell sets no typography, palette, spacing, or navigation for the app.
+  Derived from the Open Design mobile-app template (Apache-2.0).
+-->
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Libreta y Chicharra · App · Wireframe</title>
+  <style>
+/* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry.
+   Put this @layer first; product CSS outside the layer wins ordinary layout rules.
+   Native hidden and closed-dialog states take precedence over component display rules. */
+@layer od-layout {
+  [hidden]:not([hidden="until-found" i]) { display: none !important; }
+  dialog:not([open]) { display: none !important; }
+
+  :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+
+  /* containers */
+  .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+  .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+  .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+  .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+  .od-fill    { flex: 1 1 0; min-width: 0; }
+  .od-fixed   { flex: none; }
+  .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+
+  /* stacked information: each piece is its own line — never sibling inline spans */
+  .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+  :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+  .od-tile { display: grid; grid-template-rows: auto 1fr; }
+  :where(.od-tile) > :where(*) { display: block; }
+
+  /* media keeps its intrinsic ratio by default; never a distorted or cropped
+     cover by accident. height:auto lets the ratio win over an <img height="…">
+     attribute. Cropping to a uniform box is an explicit opt-in: set --od-ratio
+     AND add .od-media-cover together (per the core rule, only where a crop is
+     deliberate — tile thumbs, decorative fills — never on full-frame content). */
+  .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+  .od-media-cover { object-fit: cover; }
+
+  /* functional inline SVG icons opt into bounded geometry; content SVGs keep their own */
+  .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+
+  /* data text only — authored copy is rewritten to its budget instead */
+  .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .od-clamp-2 { -webkit-line-clamp: 2; }
+  .od-clamp-3 { -webkit-line-clamp: 3; }
+  .od-lines-2 { min-height: calc(2 * 1.4em); }   /* block-level reservation for a shared baseline */
+  .od-nowrap  { white-space: nowrap; }           /* 数字+单位 · 价格+起 · 日期+星期 */
+  .od-keep    { word-break: keep-all; overflow-wrap: anywhere; } /* CJK labels break at spaces / <wbr> first */
+
+  /* screen skeleton (optional): bars take their own space, the middle scrolls — no padding guessed for chrome */
+  .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+
+  /* horizontal rail: the next item peeks at the edge; trailing room survives overflow */
+  .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+  .od-rail::-webkit-scrollbar { display: none; }
+  :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+  :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+
+  .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+  .od-touch  { min-width: 44px; min-height: 44px; }
+}
+:root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+/* /OD-LAYOUT-PRIMITIVES v1 */
+
+    /* Native hidden remains authoritative over component flex/grid styles. */
+    [hidden]:not([hidden="until-found" i]) { display: none !important; }
+
+    :root {
+      --phone-screen-width: 390px;
+      --phone-screen-height: 844px;
+      --phone-bezel: 10px;
+      --phone-outer-radius: 52px;
+      --phone-screen-radius: 42px;
+      --phone-safe-top: 50px;
+      --phone-safe-bottom: 29px;
+      --phone-system-fg: #17181a;
+      --phone-screen-bg: #f8f8f9;
+      --phone-stage-bg: #eaebee;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(255,255,255,.94), transparent 35%),
+        var(--phone-stage-bg, #eaebee);
+      color: #191a1d;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .phone-frame {
+      position: relative;
+      width: calc(var(--phone-screen-width, 390px) + var(--phone-bezel, 10px) * 2);
+      height: calc(var(--phone-screen-height, 844px) + var(--phone-bezel, 10px) * 2);
+      padding: var(--phone-bezel, 10px);
+      border-radius: var(--phone-outer-radius, 52px);
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.2), transparent 17%),
+        linear-gradient(160deg, #3f4146 0%, #202227 48%, #0b0c0f 100%);
+      box-shadow:
+        inset 0 0 0 1px rgba(255,255,255,.13),
+        inset 0 0 0 2px rgba(0,0,0,.85),
+        0 32px 68px -20px rgba(10,12,16,.52),
+        0 10px 24px -10px rgba(10,12,16,.32);
+      isolation: isolate;
+    }
+
+    .phone-frame::before,
+    .phone-frame::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 96px;
+      bottom: 96px;
+      width: 2px;
+      background: linear-gradient(to bottom, transparent, rgba(255,255,255,.13) 16%, transparent 30%, transparent 72%, rgba(255,255,255,.07) 88%, transparent);
+    }
+    .phone-frame::before { left: 0; }
+    .phone-frame::after { right: 0; }
+
+    .hardware-button {
+      position: absolute;
+      width: 4px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #08090b, #2a2d33 60%, #08090b);
+      box-shadow: inset 0 1px rgba(255,255,255,.08);
+    }
+    .hardware-button.volume { left: -3px; top: 222px; height: 86px; }
+    .hardware-button.power { right: -3px; top: 270px; height: 82px; }
+
+    .phone-screen {
+      position: relative;
+      width: var(--phone-screen-width, 390px);
+      height: var(--phone-screen-height, 844px);
+      overflow: hidden;
+      border-radius: var(--phone-screen-radius, 42px);
+      background: var(--phone-screen-bg, #f8f8f9);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+    }
+
+    .phone-content {
+      position: absolute;
+      inset: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-top: var(--phone-safe-top, 50px);
+      padding-bottom: var(--phone-safe-bottom, 29px);
+      background: var(--phone-screen-bg, #f8f8f9);
+    }
+    .phone-content::-webkit-scrollbar { display: none; }
+
+    .camera-dot {
+      position: absolute;
+      z-index: 20;
+      top: 13px;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 35%, #344154 0 12%, #0a0c10 34%, #000 76%);
+      box-shadow: 0 0 0 1px rgba(255,255,255,.06);
+      pointer-events: none;
+    }
+
+    .status-bar {
+      position: absolute;
+      z-index: 15;
+      inset: 0 0 auto;
+      height: var(--phone-safe-top, 50px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+      align-items: start;
+      padding: 14px 20px 0;
+      color: var(--phone-system-fg, #17181a);
+      opacity: .8;
+      pointer-events: none;
+    }
+    .status-time {
+      justify-self: start;
+      display: flex;
+      align-items: center;
+      height: 15px;
+      font-size: 14px;
+      font-weight: 560;
+      line-height: 1;
+      letter-spacing: .01em;
+    }
+    .status-cutout-zone { width: 56px; }
+    .status-icons {
+      justify-self: end;
+      display: inline-flex;
+      align-items: center;
+      height: 15px;
+      gap: 6px;
+    }
+    .status-icons svg {
+      display: block;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.35;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .status-icons .connectivity { width: 15px; height: 12px; }
+    .status-icons .wifi { width: 15px; height: 12px; }
+    .status-icons .battery { width: 19px; height: 11px; }
+
+    .gesture-indicator {
+      position: absolute;
+      z-index: 20;
+      left: 50%;
+      bottom: 8px;
+      width: 96px;
+      height: 4px;
+      transform: translateX(-50%);
+      border-radius: 99px;
+      background: var(--phone-system-fg, #17181a);
+      opacity: .86;
+      pointer-events: none;
+    }
+
+    /* Preview-only content. Replace it without inheriting the style. */
+    .sample-app { min-height: 100%; padding: 18px 20px 34px; background: #f8f8f9; }
+    .sample-app .eyebrow { margin: 0 0 6px; color: #6b6e75; font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+    .sample-app h1 { margin: 0; font-size: 29px; line-height: 1.14; letter-spacing: -.025em; }
+    .sample-app p { margin: 10px 0 25px; color: #666a72; line-height: 1.5; }
+    .sample-card { padding: 18px; border: 1px solid #e2e3e6; border-radius: 18px; background: #fff; box-shadow: 0 7px 20px rgba(20,22,28,.05); }
+    .sample-card + .sample-card { margin-top: 12px; }
+
+    /* Presentation scaling: keep the whole handset visible on short viewports. */
+    @media (max-height: 927px) { .phone-frame { zoom: 0.9; } }
+    @media (max-height: 840px) { .phone-frame { zoom: 0.82; } }
+    @media (max-height: 771px) { .phone-frame { zoom: 0.74; } }
+    @media (max-height: 702px) { .phone-frame { zoom: 0.66; } }
+    /* Narrow viewports: the handset chrome collapses and the screen fills the
+       viewport, so the app behaves like a real phone page instead of
+       scrolling sideways. */
+    @media (max-width: 480px) {
+      body { padding: 0; display: block; }
+      .phone-frame { width: 100%; height: 100dvh; padding: 0; border-radius: 0; background: none; box-shadow: none; zoom: 1; }
+      .phone-frame::before, .phone-frame::after, .hardware-button { display: none; }
+      .phone-screen { width: 100%; height: 100%; border-radius: 0; }
+    }
+  </style>
+  <style data-od-inline-asset="wireframe.css">:root {
+  --ink: #152b46;
+  --muted: #596b80;
+  --line: #dce5f0;
+  --paper: #ffffff;
+  --wash: #f3f6fb;
+  --shade: #e8eef7;
+  --brand: #0866e8;
+  --brand-hover: #0754bf;
+  --brand-soft: #eaf2ff;
+  --success: #166b4c;
+  --success-soft: #e5f6ed;
+  --warning: #805009;
+  --warning-soft: #fff4dc;
+  --danger: #a02c3b;
+  --danger-soft: #fff0f2;
+  --shadow: 0 4px 16px #152b4608;
+  --radius: 12px;
+  --space: 8px;
+  --body: "Avenir Next", "Trebuchet MS", sans-serif;
+  --display: "Avenir Next", "Trebuchet MS", sans-serif;
+  --mono: "Courier New", monospace;
+  --phone-screen-bg: var(--brand);
+  --phone-system-fg: var(--paper);
+}
+.phone-content { background: var(--brand); overflow: hidden; }
+#product { height: 100%; color: var(--ink); font: 16px/1.5 var(--body); font-variant-numeric: tabular-nums; }
+.app { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; background: var(--wash); }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+button { color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); min-height: 48px; padding: 12px 16px; }
+button:hover { border-color: var(--ink); background: var(--wash); }
+button:disabled { cursor: not-allowed; color: var(--muted); border-style: dashed; background: var(--shade); }
+button.primary { color: var(--paper); background: var(--brand); border: 2px solid var(--brand); font-weight: 700; box-shadow: var(--shadow); }
+button.primary:hover { color: var(--paper); background: var(--brand-hover); border-color: var(--brand-hover); }
+button.primary:disabled { color: var(--muted); background: var(--shade); border-color: var(--line); box-shadow: none; }
+button.text { border: 0; border-radius: 0; padding: 8px 0; background: transparent; text-decoration: underline; text-underline-offset: 4px; text-align: left; }
+a { color: var(--brand); text-underline-offset: 4px; }
+p, h1, h2, h3 { margin: 0; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.2; overflow-wrap: break-word; text-wrap: balance; }
+h1 { font-size: 28px; font-weight: 700; letter-spacing: -.8px; }
+h2 { font-size: 24px; letter-spacing: -.7px; }
+h3 { font-size: 18px; }
+small, .small { font-size: 14px; line-height: 1.5; }
+.muted { color: var(--muted); }
+.eyebrow { font: 700 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: 1.2px; }
+.brand { font-size: 18px; font-weight: 700; letter-spacing: -.5px; }
+.app-header { padding: 8px 24px 20px; border-bottom: 0; background: var(--brand); color: var(--paper); }
+.header-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.header-line button { min-width: 44px; padding: 8px 12px; border-radius: 12px; color: var(--paper); background: transparent; border-color: var(--paper); font-size: 14px; }
+.header-line button:hover { background: var(--brand-hover); }
+.header-line button:focus-visible { outline-color: var(--paper); }
+.demo-label { font: 10px/1.5 var(--mono); border: 1px solid currentColor; border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
+.connection { padding-top: 8px; color: var(--paper); font: 11px/1.5 var(--body); }
+.connection.offline { color: var(--paper); font-weight: 700; text-decoration: underline; }
+.scroll-area { padding: 24px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; background: var(--wash); }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.stack-tight { display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.row > * { min-width: 0; }
+.section-head { margin-bottom: 0; }
+.section-head .eyebrow { margin-bottom: 8px; color: var(--brand); }
+.section-head p { margin-top: 8px; color: var(--muted); }
+.bottom-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px 8px 12px; border-top: 1px solid var(--line); background: var(--paper); }
+.bottom-nav button { border: 0; border-radius: 12px; color: var(--muted); font-size: 12px; padding: 8px 4px; min-height: 56px; display: grid; gap: 4px; justify-items: center; align-content: center; }
+.bottom-nav button[aria-current="page"] { background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+.bottom-nav .od-icon { --od-icon-size: 24px; }
+.field { display: grid; gap: 8px; }
+.field label { font-size: 14px; font-weight: 700; }
+input, textarea, select { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--paper); color: var(--ink); min-width: 0; }
+textarea { resize: vertical; }
+.amount-entry { border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: var(--paper); box-shadow: var(--shadow); }
+.amount-entry label { display: block; color: var(--muted); font-size: 14px; }
+.amount-input { display: flex; align-items: baseline; gap: 8px; }
+.amount-input span { font-size: 28px; color: var(--brand); }
+.amount-input input { border: 0; border-radius: 0; padding: 0; font-size: clamp(40px, 11vw, 52px); font-weight: 600; letter-spacing: -2px; min-height: 72px; color: var(--brand); }
+.amount-input small { align-self: center; font: 12px/1.5 var(--mono); }
+.keypad { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.keypad button { min-height: 58px; border-color: var(--line); background: var(--paper); border-radius: 12px; font-size: 24px; padding: 4px; font-weight: 500; box-shadow: var(--shadow); }
+.keypad button:hover { color: var(--brand); background: var(--brand-soft); border-color: var(--brand); }
+.keypad button[data-key="delete"] { font-size: 13px; }
+.notice { border: 1px solid var(--line); padding: 16px; border-radius: 12px; background: var(--paper); }
+.notice p + p { margin-top: 8px; }
+.notice.strong { color: var(--warning); border: 1px solid var(--warning); background: var(--warning-soft); }
+.error { color: var(--danger); border: 1px solid var(--danger); border-radius: 12px; padding: 12px; margin-bottom: 16px; background: var(--danger-soft); }
+.summary-strip { border: 1px solid var(--line); border-radius: 16px; padding: 16px; background: var(--paper); }
+.summary-strip .label { font-size: 13px; color: var(--muted); }
+.summary-strip strong { font-size: 22px; letter-spacing: -.5px; }
+.status { display: inline-block; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; font: 11px/1.5 var(--mono); white-space: nowrap; }
+.status.paid { background: var(--success-soft); color: var(--success); border-color: var(--success); }
+.status.pending { color: var(--brand); background: var(--brand-soft); border-color: var(--brand); border-style: dashed; }
+.status.issue { color: var(--warning); background: var(--warning-soft); border-color: var(--warning); }
+.payment-row { width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 8px; background: var(--paper); }
+.payment-row + .payment-row { margin-top: 8px; }
+.payment-row:hover { background: var(--wash); }
+.payment-row .amount { font-size: 22px; font-weight: 700; letter-spacing: -.6px; white-space: nowrap; }
+.payment-row .ref { font: 12px/1.5 var(--mono); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters button { border-radius: 8px; min-height: 44px; padding: 8px 12px; font-size: 13px; }
+.filters button[aria-pressed="true"] { color: var(--brand); border-color: var(--brand); background: var(--brand-soft); font-weight: 700; }
+.big-amount { font-size: clamp(40px,12vw,52px); font-weight: 700; letter-spacing: -2px; line-height: 1.2; white-space: nowrap; }
+.total-block { padding: 24px; border-radius: 16px; background: var(--brand); color: var(--paper); }
+.total-block p, .total-block .muted { color: var(--paper); }
+.total-block .big-amount { margin-top: 8px; color: var(--paper); font-size: clamp(32px, 9vw, 44px); }
+.definition { margin: 0; display: grid; gap: 12px; }
+.definition > div { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
+.definition dt { color: var(--muted); }
+.definition dd { margin: 0; font-weight: 700; text-align: right; }
+.qr { display: grid; place-items: center; width: 184px; aspect-ratio: 1; margin: 8px auto; border: 2px solid var(--ink); background: repeating-linear-gradient(45deg, var(--paper), var(--paper) 12px, var(--shade) 12px, var(--shade) 13px); }
+.qr > div { padding: 16px; border: 2px solid var(--ink); background: var(--paper); font: 700 20px/1.3 var(--mono); text-align: center; }
+.qr small { display: block; font-size: 11px; font-weight: 400; margin-top: 8px; }
+.pregon { border: 2px solid var(--success); border-radius: 12px; padding: 16px; background: var(--success-soft); color: var(--success); font-weight: 700; font-size: 18px; line-height: 1.3; }
+.pregon small { display: block; margin-top: 8px; font-weight: 400; font-size: 12px; }
+.carton { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--paper); display: grid; gap: 12px; }
+.carton-top { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 12px; align-items: center; }
+.carton .qr { width: 96px; margin: 0; border-width: 1px; }
+.carton .qr > div { padding: 4px; font-size: 9px; border-width: 1px; }
+.carton .qr small { font-size: 8px; margin-top: 2px; }
+.carton .price { font-size: 28px; font-weight: 700; letter-spacing: -.8px; color: var(--brand); }
+.sheet { border: 3px dashed var(--ink); border-radius: 8px; padding: 20px; background: var(--paper); text-align: center; }
+.sheet .big-amount { margin: 8px 0; }
+.client-view { text-align: center; }
+.client-view .big-amount { margin: 16px 0; }
+.back { display: block; margin: -8px 0 16px; }
+.rule { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+.code { font: 700 28px/1.3 var(--mono); letter-spacing: 8px; margin: 8px 0; }
+.step-index { color: var(--brand); background: var(--brand-soft); border: 1px solid var(--line); border-radius: 12px; display: grid; place-items: center; width: 40px; height: 40px; flex: none; font: 16px/1 var(--mono); }
+.step { display: flex; gap: 16px; align-items: flex-start; }
+.step h3 { margin-bottom: 4px; }
+details { border-top: 1px solid var(--line); padding-top: 12px; }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 4px; font-size: 13px; }
+details > .stack { padding: 12px 0; }
+.toast { font-size: 13px; margin: 8px 24px 0; border: 1px solid var(--ink); padding: 8px 12px; background: var(--wash); }
+.chat-header { padding: 8px 16px 12px; border-bottom: 1px solid var(--ink); }
+.avatar { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--ink); border-radius: 8px; font: 700 15px/1 var(--mono); flex: none; background: var(--wash); }
+.chat-header .row { gap: 12px; justify-content: flex-start; }
+.chat-header .name { font-size: 16px; font-weight: 700; }
+.chat-header .small { font-size: 11px; }
+.chat-header a { margin-left: auto; font-size: 12px; }
+.chat-scroll { padding: 16px; display: flex; flex-direction: column; gap: 16px; background: var(--wash); overflow-y: auto; }
+.chat-day { align-self: center; font: 10px/1.5 var(--mono); padding: 4px 8px; border: 1px solid var(--line); background: var(--paper); }
+.bubble { max-width: 94%; padding: 16px; border: 1px solid var(--line); border-radius: 0 12px 12px 12px; background: var(--paper); overflow-wrap: anywhere; }
+.bubble.out { align-self: flex-end; border-radius: 12px 0 12px 12px; background: var(--brand-soft); border-color: var(--line); }
+.bubble p { white-space: pre-line; }
+.bubble strong { display: block; margin-bottom: 8px; }
+.bubble time { display: block; text-align: right; font: 10px/1.5 var(--mono); color: var(--muted); margin-top: 8px; }
+.bubble .chat-actions { display: grid; gap: 8px; margin-top: 12px; }
+.bubble button { font-size: 13px; min-height: 44px; padding: 8px; }
+.bubble .qr { width: 160px; }
+.composer { padding: 12px 16px; background: var(--paper); border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.composer label { font: 11px/1.5 var(--mono); color: var(--muted); }
+.compose-row { display: flex; gap: 8px; }
+.compose-row input { flex: 1; min-width: 0; font-size: 16px; }
+.compose-row button { padding: 8px 12px; font-size: 13px; }
+.quick-actions { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.quick-actions button { font-size: 12px; min-height: 44px; padding: 8px 4px; border-radius: 8px; }
+.chat-footer { font: 10px/1.5 var(--mono); color: var(--muted); }
+.count-line { display: flex; align-items: baseline; gap: 8px; }
+.count-line strong { font-size: 40px; line-height: 1; letter-spacing: -1px; }
+.receipt-mark { color: var(--success); background: var(--success-soft); border: 1px solid var(--success); border-radius: 12px; padding: 16px; font: 700 20px/1.3 var(--body); text-align: center; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
+@media (max-width: 374px) { .scroll-area { padding: 16px; } .app-header { padding-inline: 16px; } .chat-header { padding-inline: 12px; } }
+</style>
+</head>
+<body>
+  <div class="phone-frame" data-phone-shell data-platform="neutral">
+    <span class="hardware-button volume" aria-hidden="true"></span>
+    <span class="hardware-button power" aria-hidden="true"></span>
+
+    <section class="phone-screen" data-phone-screen>
+      <main class="phone-content" data-phone-content>
+        <!-- APP CONTENT START -->
+        <div id="product" aria-label="Libreta y Chicharra"></div>
+        <!-- APP CONTENT END -->
+      </main>
+
+      <div class="status-bar" aria-hidden="true">
+        <span class="status-time">9:41</span>
+        <span class="status-cutout-zone"></span>
+        <span class="status-icons">
+          <svg class="connectivity" viewBox="0 0 15 12"><path d="M1.5 10.5v-2m4 2v-4.5m4 4.5v-7m4 7v-9"/></svg>
+          <svg class="wifi" viewBox="0 0 16 12"><path d="M1.5 4.7a9.2 9.2 0 0 1 13 0M4.2 7.3a5.4 5.4 0 0 1 7.6 0M6.9 10a1.55 1.55 0 0 1 2.2 0"/></svg>
+          <svg class="battery" viewBox="0 0 20 11"><rect x=".75" y="1.25" width="16.5" height="8.5" rx="2"/><path d="M18.5 4v3M3.2 3.4h10.4v4.2H3.2z" fill="currentColor" stroke="none"/></svg>
+        </span>
+      </div>
+      <div class="camera-dot" aria-hidden="true"></div>
+      <div class="gesture-indicator" aria-hidden="true"></div>
+    </section>
+  </div>
+  <script>(() => {
+  "use strict";
+  const key = "libreta-chicharra-wireframe-v2";
+  const STAFF = ["Mari", "Toño"];
+  const initial = () => ({
+    setup: false, online: true, uncertain: null, paused: false, next: 44, staff: "Mari", seq: 5,
+    payments: [
+      { ref: "043", amount: 8750, label: "Playeras y gorra", state: "pending", created: "12:17", payments: [], cashId: null, who: "Mari" },
+      { ref: "042", amount: 8750, label: "Blusa y falda", state: "pending", created: "12:16", payments: [], cashId: null, who: "Toño" },
+      { ref: "041", amount: 12000, label: "Compra de ejemplo", state: "paid", created: "12:10", payments: [{ id: "demo-041-1", amount: 12000, time: "12:11" }], cashId: null, who: "Mari" }
+    ],
+    cash: [
+      { id: "cash-1", amount: 5000, label: "Venta en efectivo", time: "11:40", grouped: false, who: "Mari" },
+      { id: "cash-2", amount: 8000, label: "Venta en efectivo", time: "11:45", grouped: false, who: "Toño" },
+      { id: "cash-3", amount: 3500, label: "Venta en efectivo", time: "11:52", grouped: false, who: "Mari" }
+    ],
+    adjustments: [], revision: 0,
+    cartones: [
+      { id: "c1", name: "Playeras 3 x $100", amount: 10000 },
+      { id: "c2", name: "Gorras $50", amount: 5000 },
+      { id: "c3", name: "Calcetines 3 pares $50", amount: 5000 },
+      { id: "c4", name: "Todo a $20", amount: 2000 }
+    ],
+    sales: [
+      { id: "s1", cartonId: "c1", amount: 10000, time: "11:30", ref: "4F2A", who: "Mari" },
+      { id: "s2", cartonId: "c4", amount: 2000, time: "11:48", ref: "B07C", who: "Toño" },
+      { id: "s3", cartonId: "c4", amount: 2000, time: "11:55", ref: "5D91", who: "Toño" },
+      { id: "s4", cartonId: "c2", amount: 5000, time: "12:02", ref: "A3E8", who: "Mari" }
+    ],
+    orders: [
+      { id: "e1", who: "Chuy", item: "Aceite, su parte (1/3)", amount: 80000, state: "asked" },
+      { id: "e2", who: "Lupe", item: "Aceite, su parte (1/3)", amount: 80000, state: "asked" }
+    ]
+  });
+  const heal = saved => saved && saved.cartones && saved.sales && saved.orders ? saved : initial();
+  const orderFlow = ["asked", "sent", "paid", "done", "received"];
+  const orderStatus = order => ({ asked: "Por cobrar", sent: "Cobro enviado", paid: "Pagó · por entregar", done: "Entregado · falta que confirme", received: "Recibido" })[order.state];
+  let state = initial();
+  let persistent = true;
+  const listeners = new Set();
+  try { const saved = localStorage.getItem(key); if (saved) state = heal(JSON.parse(saved)); } catch { persistent = false; }
+  const notify = () => listeners.forEach(fn => fn());
+  const save = () => {
+    state.revision += 1;
+    try { localStorage.setItem(key, JSON.stringify(state)); } catch { persistent = false; }
+    notify();
+  };
+  window.addEventListener("storage", event => {
+    if (event.key !== key || !event.newValue) return;
+    try { state = heal(JSON.parse(event.newValue)); notify(); } catch { /* Keep the current local session if saved data is unreadable. */ }
+  });
+  const money = cents => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(cents / 100);
+  const short = cents => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
+  const parse = value => {
+    const text = String(value).trim().replace(/^\$\s*/, "").replace(",", ".");
+    if (!/^\d{1,7}(\.\d{1,2})?$/.test(text)) return null;
+    const [whole, fraction = ""] = text.split(".");
+    const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+    return cents > 0 ? cents : null;
+  };
+  const clock = () => new Intl.DateTimeFormat("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Mexico_City" }).format(new Date());
+  const escape = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+  const status = payment => payment.cashId && payment.payments.length ? "Por resolver" : payment.payments.length > 1 ? "Por resolver" : payment.state === "paid" ? "Recibido" : payment.cashId ? "Efectivo · QR pendiente" : "Pendiente";
+  const sum = list => list.reduce((total, amount) => total + amount, 0);
+  const carton = id => state.cartones.find(item => item.id === id);
+  const hex = () => Math.floor(Math.random() * 65536).toString(16).toUpperCase().padStart(4, "0");
+  window.LC = {
+    get state() { return state; },
+    get persistent() { return persistent; },
+    STAFF, money, short, parse, clock, escape, status, orderStatus, carton,
+    subscribe(fn) { listeners.add(fn); },
+    update(fn) { fn(state); save(); },
+    totals() {
+      const cartones = sum(state.sales.map(sale => sale.amount));
+      return {
+        cash: sum(state.cash.map(cash => cash.amount)),
+        cartones,
+        digital: cartones + sum(state.payments.map(payment => sum(payment.payments.map(tx => tx.amount)))),
+        pending: sum(state.payments.filter(payment => payment.state === "pending").map(payment => payment.amount)),
+        issues: state.payments.filter(payment => status(payment) === "Por resolver").length,
+        orders: sum(state.orders.filter(order => orderFlow.indexOf(order.state) >= 2).map(order => order.amount))
+      };
+    },
+    perCarton() {
+      return state.cartones.map(item => {
+        const sales = state.sales.filter(sale => sale.cartonId === item.id);
+        return { carton: item, count: sales.length, total: sum(sales.map(sale => sale.amount)) };
+      });
+    },
+    perStaff() {
+      const out = {};
+      STAFF.forEach(name => { out[name] = { count: 0, total: 0 }; });
+      const add = (who, amount) => { const row = (out[who || "Sin asignar"] ||= { count: 0, total: 0 }); row.count += 1; row.total += amount; };
+      state.cash.forEach(cash => { if (cash.amount > 0) add(cash.who, cash.amount); });
+      state.sales.forEach(sale => add(sale.who, sale.amount));
+      state.payments.forEach(payment => payment.payments.forEach(tx => add(payment.who, tx.amount)));
+      return out;
+    },
+    setStaff(name) { if (!STAFF.includes(name)) return false; state.staff = name; save(); return true; },
+    addCarton(name, amount) {
+      const clean = String(name).trim().slice(0, 40);
+      if (!clean || !Number.isInteger(amount) || amount <= 0 || amount > 50000) return null;
+      const item = { id: `c${state.seq++}`, name: clean, amount };
+      state.cartones.push(item);
+      save();
+      return item;
+    },
+    cartonSale(id) {
+      const item = carton(id);
+      if (!state.online || !item) return null;
+      const sale = { id: `s${state.seq++}`, cartonId: id, amount: item.amount, time: clock(), ref: hex(), who: state.staff };
+      state.sales.unshift(sale);
+      save();
+      return sale;
+    },
+    pregon(sale) {
+      const item = carton(sale.cartonId);
+      return `¡Cayeron ${short(sale.amount)}, marchanta! ${item ? item.name : "Cartón"} · ref ${sale.ref}`;
+    },
+    create(amount, label, uncertain = false) {
+      if (!state.online) return { error: "Sin conexión. No se creó un cobro. Reconecta antes de continuar." };
+      if (state.uncertain) return { error: "Primero recupera la solicitud incierta. No crearemos otra." };
+      if (state.paused) return { error: "Los cobros nuevos están pausados. Los anteriores siguen en seguimiento." };
+      if (!Number.isInteger(amount) || amount <= 0 || amount > 50000) return { error: "En esta simulación el monto debe ser mayor a $0 y hasta $500.00." };
+      const payment = { ref: String(state.next++).padStart(3, "0"), amount, label: label || "Sin etiqueta", state: "pending", created: clock(), payments: [], cashId: null, who: state.staff };
+      if (uncertain) state.uncertain = payment;
+      else state.payments.unshift(payment);
+      save();
+      return { payment, uncertain };
+    },
+    recover() {
+      if (!state.online || !state.uncertain) return null;
+      const payment = state.uncertain;
+      if (!state.payments.some(item => item.ref === payment.ref)) state.payments.unshift(payment);
+      state.uncertain = null;
+      save();
+      return payment;
+    },
+    pay(ref, extra = false) {
+      const payment = state.payments.find(item => item.ref === ref);
+      if (!state.online || !payment) return null;
+      const txId = `demo-${ref}-${extra ? payment.payments.length + 1 : 1}`;
+      if (payment.payments.some(tx => tx.id === txId)) return { payment, duplicate: true };
+      payment.payments.push({ id: txId, amount: payment.amount, time: clock() });
+      payment.state = "paid";
+      save();
+      return { payment, duplicate: false };
+    },
+    cash(entries, grouped = false, ref = null) {
+      if (!state.online) return false;
+      const payment = ref ? state.payments.find(item => item.ref === ref) : null;
+      if (ref && (!payment || payment.cashId)) return false;
+      const batch = Date.now().toString(36);
+      entries.forEach((amount, index) => {
+        const id = `${batch}-${index}`;
+        state.cash.unshift({ id, amount, label: ref ? `Efectivo de venta ${ref}` : grouped ? "Apunte agrupado · cantidad de ventas desconocida" : "Venta en efectivo", time: clock(), grouped, ref, who: state.staff });
+        if (payment) payment.cashId = id;
+      });
+      save();
+      return true;
+    },
+    order(id, next) {
+      const order = state.orders.find(item => item.id === id);
+      if (!state.online || !order || orderFlow.indexOf(next) !== orderFlow.indexOf(order.state) + 1) return false;
+      order.state = next;
+      save();
+      return true;
+    },
+    correct(id, amount, reason) {
+      if (!state.online) return false;
+      const cash = state.cash.find(item => item.id === id);
+      if (!cash || cash.ref || !Number.isInteger(amount) || amount < 0 || !reason.trim()) return false;
+      state.adjustments.push({ id, before: cash.amount, after: amount, reason, time: clock() });
+      cash.amount = amount;
+      cash.corrected = true;
+      save();
+      return true;
+    }
+  };
+})();
+</script>
+  <script>(() => {
+  "use strict";
+  const S = window.LC;
+  const E = S.escape;
+  const root = document.getElementById("product");
+  let page = "charge", filter = "all", ref = null;
+  let draft = { amount: "87.50", label: "" }, draftCode = null, cashDraft = [], grouped = false, cashRef = null, editId = null;
+  let error = "", message = "", uncertainNext = false, orderId = null, pregon = "", cartonId = null, cartonDraft = { name: "", price: "" };
+  const btn = (text, action, style = "", attrs = "") => `<button type="button" class="${style}" data-action="${action}" ${attrs}>${text}</button>`;
+  const navIcon = target => {
+    const paths = {
+      charge: '<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><rect x="8" y="8" width="8" height="8" rx="2"/>',
+      progress: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      cartones: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h5"/><rect x="13" y="14" width="4" height="4"/>',
+      book: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-10h5m-5 4h5"/>'
+    };
+    return `<svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[target]}</svg>`;
+  };
+  const staffPicker = () => `<div class="stack-tight" role="group" aria-label="Atiende hoy"><span class="small"><strong>Atiende hoy</strong></span><div class="filters">${S.STAFF.map(name => `<button type="button" data-staff="${E(name)}" aria-pressed="${S.state.staff === name}">${E(name)}</button>`).join("")}</div></div>`;
+  const ROUTE = "mar Col. Roma · sáb Portales";
+  const back = (target = "charge") => btn("Volver", `go:${target}`, "text back");
+  const field = (id, label, value = "", attrs = "") => `<div class="field"><label for="${id}">${label}</label><input id="${id}" value="${E(value)}" ${attrs}></div>`;
+  const qr = () => '<div class="qr" role="img" aria-label="Marcador de QR de prueba, no cobrable"><div>QR DE PRUEBA<small>NO COBRABLE</small></div></div>';
+  const status = payment => `<span class="status ${S.status(payment) === "Recibido" ? "paid" : S.status(payment) === "Por resolver" ? "issue" : "pending"}">${S.status(payment)}</span>`;
+  const head = (num, title, subtitle = "") => `<div class="section-head"><p class="eyebrow">${num} / Libreta y Chicharra</p><h1 tabindex="-1">${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ""}</div>`;
+  function paymentRow(payment) {
+    return `<button type="button" class="payment-row" data-action="detail:${payment.ref}"><span class="row"><span class="ref">VENTA ${payment.ref}</span>${status(payment)}</span><span class="row"><span class="amount">${S.money(payment.amount)}</span><span class="small muted">${E(payment.created)}</span></span><span class="small muted">${E(payment.label)} · Ver detalle</span></button>`;
+  }
+  function charge() {
+    const latest = S.state.payments.find(payment => payment.payments.length);
+    return `${head("01", "Canasta o regateo.", "Varios artículos o un precio acordado. Para un solo cartón, el cliente paga solo.")}
+      ${!S.state.setup ? `<div class="notice"><p class="small"><strong>Un negocio, una misma libreta.</strong><br>Estás en un puesto de ejemplo.</p>${btn("Ver primer uso y vinculación", "go:setup", "text")}</div>` : ""}
+      ${S.state.uncertain ? `<div class="notice strong"><h3>Un cobro por recuperar</h3><p class="small">No sabemos si se creó. Recupera antes de cobrar de nuevo.</p>${btn("Revisar solicitud", "go:uncertain", "text")}</div>` : ""}
+      ${staffPicker()}
+      <div class="amount-entry"><label for="amount">Monto a cobrar</label><div class="amount-input"><span>$</span><input id="amount" inputmode="decimal" aria-describedby="amount-help" value="${E(draft.amount)}" autocomplete="off"><small>MXN</small></div></div>
+      <p id="amount-help" class="small muted">Incluye centavos. Límite de prueba: $500.00.</p>
+      <div class="keypad" aria-label="Teclado de monto">${["1","2","3","4","5","6","7","8","9",".","0","delete"].map(key => `<button type="button" data-key="${key}" aria-label="${key === "delete" ? "Borrar último dígito" : key}">${key === "delete" ? "Borrar" : key}</button>`).join("")}</div>
+      ${field("label", "Etiqueta (opcional)", draft.label, 'maxlength="60" placeholder="Ej. blusa y juguete"')}
+      ${btn("Revisar cobro", "review", "primary", (!S.state.online || S.state.paused || S.state.uncertain) ? "disabled" : "")}
+      <p class="small muted">Aún no se crea ninguna solicitud.</p>
+      ${latest ? `<div class="summary-strip stack-tight"><div class="row"><span class="label">Último recibido de ejemplo</span><span class="status paid">Recibido</span></div><div class="row"><strong>${S.money(latest.amount)}</strong><span class="small">Venta ${latest.ref} · ${latest.payments[0].time}</span></div>${btn("Ver los cobros en curso", "go:progress", "text")}</div>` : ""}`;
+  }
+  function review() {
+    return `${back()}${head("01", "Revisa el cobro.", "Este paso todavía es un borrador.")}
+      <p class="big-amount">${S.money(S.parse(draft.amount) || 0)}</p>
+      <dl class="definition"><div><dt>Atiende</dt><dd>${E(S.state.staff)}</dd></div><div><dt>Recibe</dt><dd>Ropa Mari<br>Puesto de ejemplo</dd></div><div><dt>Etiqueta</dt><dd>${E(draft.label || "Sin etiqueta")}</dd></div><div><dt>Medio</dt><dd>CoDi · QR por venta</dd></div></dl>
+      <div class="notice"><p class="small">El dinero iría directamente a la cuenta propia del comerciante. Esta práctica no mueve dinero.</p></div>
+      ${btn("Continuar a autorización", "authorize", "primary")}${btn("Corregir monto", "go:charge")}
+      <p class="small muted">La referencia se asigna al crear la solicitud. Consultarla después no genera otro cobro.</p>`;
+  }
+  function authorization() {
+    return `${back("review")}${head("01", "Autoriza este cobro.", "Un código de un solo uso, para este monto.")}
+      <p class="big-amount">${S.money(S.parse(draft.amount))}</p>
+      <div class="notice"><p class="eyebrow">Código solo de demostración</p><p class="code">${draftCode}</p><p class="small">Escríbelo abajo. No es un NIP ni un código de tu banco.</p></div>
+      ${field("code", "Código de autorización", "", 'inputmode="numeric" maxlength="4" autocomplete="off"')}
+      ${btn("Autorizar y crear QR de prueba", "create", "primary")}
+      <p class="small muted">Corregir el monto invalida este código. La verificación real de identidad y entrega del código queda por definir.</p>
+      <details><summary>Simular una respuesta incierta</summary><div class="stack"><p class="small">La siguiente creación perderá su respuesta. No podrás repetirla hasta recuperarla.</p><label class="small"><input id="uncertain-next" type="checkbox" ${uncertainNext ? "checked" : ""} style="width:auto;min-height:auto"> Perder respuesta al crear</label></div></details>`;
+  }
+  function progress() {
+    const list = S.state.payments.filter(payment => filter === "all" || (filter === "pending" ? payment.state === "pending" : filter === "paid" ? S.status(payment) === "Recibido" : S.status(payment) === "Por resolver"));
+    return `${head("02", "Cada cobro, en su lugar.", "El mismo monto no significa la misma venta.")}
+      ${S.state.uncertain ? btn("Recuperar cobro incierto", "go:uncertain", "primary") : ""}
+      <div class="filters">${[["all","Todos"],["pending","Pendientes"],["paid","Recibidos"],["issue","Por resolver"]].map(([value, label]) => `<button type="button" data-filter="${value}" aria-pressed="${filter === value}">${label}</button>`).join("")}</div>
+      <div>${list.length ? list.map(paymentRow).join("") : '<div class="notice"><p>No hay cobros en este estado.</p><p class="small">Puedes ver todos o iniciar otra venta.</p></div>'}</div>
+      <p class="small muted">Solo un pago confirmado se cuenta como recibido. No basta una captura del cliente.</p>
+      ${btn("Cobrar otra venta", "new", "primary")}`;
+  }
+  function detail(client = false) {
+    const payment = S.state.payments.find(item => item.ref === ref);
+    if (!payment) return `${back("progress")}<p>Selecciona una solicitud en En curso.</p>`;
+    const issue = S.status(payment) === "Por resolver";
+    if (client) return `<div class="client-view stack">${btn("Salir de vista para el cliente", "go:detail", "text")}${head("QR", "Ropa Mari", "mar Col. Roma · sáb Portales")}<p class="eyebrow">Venta ${payment.ref}</p><p class="big-amount">${S.money(payment.amount)}</p>${payment.state === "pending" ? qr() : '<div class="receipt-mark">PAGO SIMULADO<br>RECIBIDO</div>'}${status(payment)}<p class="small">${payment.state === "pending" ? "En un cobro real, escanea con la app de tu banco y revisa el monto y destinatario." : `Referencia ${payment.ref} · ${payment.payments[0].time}`}</p><p class="small muted">SIMULACIÓN · No se puede pagar este QR.</p>${!S.state.online ? '<div class="notice">Sin conexión. La información está desactualizada; no acredita un pago nuevo.</div>' : ""}</div>`;
+    return `${back("progress")}<div class="row"><p class="eyebrow">Venta ${payment.ref}</p>${status(payment)}</div><h1 tabindex="-1">${S.money(payment.amount)}</h1><p>${E(payment.label)}</p>
+      ${issue ? '<div class="notice strong"><h3>Posible cobro doble</h3><p class="small">Conservamos todos los movimientos. No es otra venta ni se devuelve dinero automáticamente.</p></div>' : ""}
+      ${payment.state === "pending" ? `${qr()}${btn("Mostrar al cliente", "go:client", "primary")}<p class="small muted">La vista para el cliente oculta ingresos y otras ventas.</p>` : `<div class="receipt-mark">Recibiste ${S.money(payment.payments.reduce((sum, tx) => sum + tx.amount, 0))}<br><small>En pagos digitales de ejemplo</small></div>`}
+      <dl class="definition"><div><dt>Atendió</dt><dd>${E(payment.who || "Sin asignar")}</dd></div><div><dt>Solicitud creada</dt><dd>${payment.created}</dd></div><div><dt>Referencia</dt><dd>${payment.ref}</dd></div><div><dt>Estado actualizado</dt><dd>${S.state.online ? "Ahora · simulado" : "Sin conexión"}</dd></div></dl>
+      ${payment.payments.map(tx => `<div class="notice"><p class="small"><strong>Movimiento digital · ${E(tx.id)}</strong><br>${S.money(tx.amount)} · ${tx.time}<br>Confirmación de prueba, no pago real.</p></div>`).join("")}
+      ${payment.cashId ? '<div class="notice"><p class="small">Esta venta también tiene efectivo registrado. El QR no se considera cancelado.</p></div>' : payment.state === "pending" ? btn("El cliente pagó en efectivo", `cash-ref:${payment.ref}`) : ""}
+      ${payment.state === "pending" ? btn("¿El monto era incorrecto?", "go:issued", "text") : ""}
+      <details><summary>Eventos de esta simulación</summary><div class="stack"><p class="small">Estos botones representan eventos del proveedor. No se permite marcar un pago real manualmente.</p>${btn(payment.payments.length ? "Repetir el mismo aviso" : "Simular confirmación de pago", `pay:${payment.ref}`, "", !S.state.online ? "disabled" : "")}${payment.payments.length ? btn("Simular otro pago para este QR", `extra:${payment.ref}`, "", !S.state.online ? "disabled" : "") : ""}</div></details>`;
+  }
+  const byCarton = () => { const rows = S.perCarton().filter(row => row.count); return rows.length ? `<dl class="definition">${rows.map(row => `<div><dt>${E(row.carton.name)} · ${row.count}</dt><dd>${S.money(row.total)}</dd></div>`).join("")}</dl>` : '<p class="small muted">Sin ventas por cartón todavía.</p>'; };
+  const byStaff = () => `<dl class="definition">${Object.entries(S.perStaff()).map(([name, row]) => `<div><dt>${E(name)} · ${row.count} movimientos</dt><dd>${S.money(row.total)}</dd></div>`).join("")}</dl>`;
+  const saleRow = sale => { const item = S.carton(sale.cartonId); return `<div class="payment-row"><span class="row"><strong>${S.money(sale.amount)}</strong><span class="status paid">Cartón</span></span><span class="small">${E(item ? item.name : "Cartón")}</span><span class="small muted">${sale.time} · ref ${E(sale.ref)} · Atendió ${E(sale.who)}</span></div>`; };
+  function notebook() {
+    const totals = S.totals();
+    return `${head("03", "Tu libreta de hoy.", "Domingo 15 nov · Jornada de ejemplo")}
+      <div class="total-block od-stat"><span class="small">Dinero registrado como recibido</span><span class="big-amount">${S.money(totals.cash + totals.digital)}</span><span class="small muted">No es ganancia ni saldo bancario.</span></div>
+      <dl class="definition"><div><dt>Efectivo registrado</dt><dd>${S.money(totals.cash)}</dd></div><div><dt>Digital confirmado</dt><dd>${S.money(totals.digital)}</dd></div><div><dt>Pendiente · fuera del total</dt><dd>${S.money(totals.pending)}</dd></div></dl>
+      <h2>Por cartón</h2>${byCarton()}
+      ${totals.issues ? `<div class="notice strong"><p>${totals.issues} caso(s) por resolver.</p><p class="small">El recibido incluye movimientos posiblemente dobles. No lo confundas con ventas.</p>${btn("Revisar casos", "issues", "text")}</div>` : ""}
+      ${btn("Apuntar efectivo", "cash-new", "primary")}${btn("Ver corte del día", "go:cut")}${btn("Pedido repartido entre vecinos", "go:orders")}
+      <h2>Movimientos</h2>
+      <div>${S.state.cash.map(cash => `<button type="button" class="payment-row" data-action="edit:${E(cash.id)}"><span class="row"><strong>${S.money(cash.amount)}</strong><span class="status">Efectivo</span></span><span class="small">${E(cash.label)}</span><span class="small muted">${cash.time}${cash.who ? ` · Atendió ${E(cash.who)}` : ""}${cash.corrected ? " · Corregido" : ""} · Ver apunte</span></button>`).join("")}${S.state.sales.map(saleRow).join("")}${S.state.payments.filter(payment => payment.payments.length).map(paymentRow).join("")}</div>`;
+  }
+  function cashEntry() {
+    return `${back(cashRef ? "detail" : "book")}${head("03", cashRef ? `Efectivo de venta ${cashRef}` : "Apunta el efectivo.", "Primero revisamos. Después se guarda.")}
+      ${cashRef ? '<div class="notice strong"><p class="small">Registrar efectivo no cancela el QR. Si llega el pago digital, se señalará un posible cobro doble.</p></div>' : ""}
+      <div class="field"><label for="cash-values">${cashRef ? "Monto recibido" : "Montos en pesos"}</label><input id="cash-values" value="${cashDraft.map(amount => (amount / 100).toFixed(2)).join("; ")}" placeholder="50; 80; 35" inputmode="text"><span class="small muted">Separa ventas con punto y coma. Usa punto para centavos.</span></div>
+      ${!cashRef ? `<div class="field"><label for="cash-kind">¿Qué recuerdas?</label><select id="cash-kind"><option value="individual" ${!grouped ? "selected" : ""}>Cada venta por separado</option><option value="grouped" ${grouped ? "selected" : ""}>Solo el total de varias ventas</option></select></div>` : ""}
+      ${btn("Revisar apuntes", "cash-review", "primary")}`;
+  }
+  function cashReview() {
+    return `${back("cash")}${head("03", "¿Así lo apuntamos?")}
+      <div class="notice"><p>${cashRef ? `Efectivo vinculado a venta ${cashRef}` : grouped ? "Un apunte agrupado" : `${cashDraft.length} ventas individuales`}</p><p class="small muted">${grouped ? "La cantidad de ventas es desconocida. No inventaremos tickets." : "Cada monto quedará como entrada independiente."}</p></div>
+      <dl class="definition">${cashDraft.map((amount, index) => `<div><dt>${grouped ? "Total agrupado" : `Apunte ${index + 1}`}</dt><dd>${S.money(amount)}</dd></div>`).join("")}</dl><hr class="rule"><div class="row"><strong>Total</strong><h2>${S.money(cashDraft.reduce((sum, amount) => sum + amount, 0))}</h2></div>
+      ${btn("Guardar en Libreta", "cash-save", "primary", !S.state.online ? "disabled" : "")}${btn("Corregir antes de guardar", "go:cash")}<p class="small muted">El efectivo no necesita código bancario.</p>`;
+  }
+  function editCash() {
+    const cash = S.state.cash.find(item => item.id === editId);
+    if (!cash) return `${back("book")}<p>Este apunte ya no está disponible.</p>`;
+    return `${back("book")}${head("03", "Revisa este apunte.")}<p class="big-amount">${S.money(cash.amount)}</p><p>${E(cash.label)}</p>
+      ${cash.ref ? '<div class="notice"><p class="small">Está vinculado a una venta con QR. Solicita ayuda para corregirlo sin ocultar un posible pago doble.</p></div>' : `${field("edit-amount", "Monto correcto", (cash.amount / 100).toFixed(2), 'inputmode="decimal"')}${field("edit-reason", "Motivo de la corrección", "", 'maxlength="120" placeholder="Ej. escribí 80 y eran 60"')}${btn("Revisar corrección", "edit-review", "primary")}${btn("Deshacer este apunte", "edit-undo")}`}
+      ${S.state.adjustments.filter(item => item.id === editId).map(item => `<div class="notice"><p class="small">Corrección ${item.time}: ${S.money(item.before)} → ${S.money(item.after)}<br>${E(item.reason)}</p></div>`).join("")}`;
+  }
+  function orders() {
+    const list = S.state.orders, paid = list.filter(order => order.state !== "asked" && order.state !== "sent");
+    const off = !S.state.online ? "disabled" : "";
+    const action = order => order.state === "asked" ? btn(`Cobrar su parte a ${E(order.who)}`, `order-charge:${order.id}`, "primary", off)
+      : order.state === "sent" ? `<details><summary>Evento de esta simulación</summary><div class="stack">${btn(`Simular pago de ${E(order.who)}`, `order-pay:${order.id}`, "", off)}</div></details>`
+      : order.state === "paid" ? btn(`Marcar entregado a ${E(order.who)}`, `order-done:${order.id}`, "primary", off)
+      : order.state === "done" ? `<details><summary>Evento de esta simulación</summary><div class="stack">${btn(`${E(order.who)} confirma que recibió`, `order-received:${order.id}`, "", off)}</div></details>` : "";
+    return `${back("book")}${head("04", "Pedido repartido.", "Ya compraste el pedido. Cada vecino paga solo su parte.")}
+      <div class="notice"><p class="eyebrow">Pedido de ejemplo</p><p><strong>Aceite, 3 cajas · ${S.money(240000)}</strong><br>Entre Mari, Chuy y Lupe. Parte de cada quien: ${S.money(80000)}.</p></div>
+      <div class="total-block"><p>Ya pagaron ${paid.length} de ${list.length}</p><p class="big-amount">${S.money(S.totals().orders)}</p><p class="small muted">Pendiente: ${list.filter(order => !paid.includes(order)).map(order => E(order.who)).join(", ") || "nadie"}</p></div>
+      ${list.map(order => `<div class="notice"><div class="row"><strong>${E(order.who)}</strong><span class="status ${order.state === "asked" || order.state === "sent" ? "pending" : "paid"}">${S.orderStatus(order)}</span></div><div class="row"><span>${E(order.item)}</span><strong>${S.money(order.amount)}</strong></div>${action(order)}</div>`).join("")}
+      <div class="notice"><p class="small"><strong>Es una venta tuya a tus vecinos. No entra al corte de ventas.</strong></p><p class="small">El cobro de cada parte lleva código de autorización. El encargo antes del viaje queda fuera hasta que pey lo autorice por escrito.</p></div>
+      ${btn("Ver Tanda sin bote (visión)", "go:tanda", "text")}`;
+  }
+  function orderAuth() {
+    const order = S.state.orders.find(item => item.id === orderId);
+    if (!order || order.state !== "asked" || !draftCode) return orders();
+    return `${back("orders")}${head("04", "Autoriza este cobro.", `Su parte a ${E(order.who)} · ${E(order.item)}`)}
+      <p class="big-amount">${S.money(order.amount)}</p>
+      <div class="notice"><p class="eyebrow">Código solo de demostración</p><p class="code">${draftCode}</p><p class="small">Escríbelo abajo. No es un NIP ni un código de tu banco.</p></div>
+      ${field("order-code", "Código de autorización", "", 'inputmode="numeric" maxlength="4" autocomplete="off"')}
+      ${btn("Autorizar y enviar cobro", "order-send", "primary")}
+      <p class="small muted">Al vecino le llegaría una solicitud CoDi en su celular. Aquí no se envía nada.</p>`;
+  }
+  function cartonCard(item) {
+    const row = S.perCarton().find(r => r.carton.id === item.id);
+    return `<div class="carton"><div class="carton-top"><div><h3>${E(item.name)}</h3><p class="price">${S.short(item.amount)}</p><p class="small muted">Monto fijo · no vence</p></div>${qr()}</div><p class="small">Ventas de hoy: <strong>${row.count}</strong> · ${S.money(row.total)}</p>${btn("Simular pago de este cartón", `carton-pay:${item.id}`, "primary", !S.state.online ? "disabled" : "")}${btn("Imprimir", `carton-print:${item.id}`)}</div>`;
+  }
+  function cartones() {
+    const total = S.totals().cartones;
+    return `${head("CARTONES", "Cartones que cobran.", "Cada cartón lleva su QR con monto fijo. El cliente paga desde su banco.")}
+      ${pregon ? `<div class="pregon" role="status">Bocina: ${E(pregon)}<small>SIMULACIÓN · Suena solo con confirmación del banco.</small></div>` : ""}
+      <div class="notice strong"><p><strong>Si no gritó, no te pagaron.</strong></p><p class="small">Un QR falso pegado encima nunca suena. La bocina dice monto y referencia, así una grabación no sirve.</p></div>
+      ${staffPicker()}
+      <div class="summary-strip stack-tight"><span class="label">Cobrado hoy por cartones</span><strong>${S.money(total)}</strong></div>
+      ${S.state.cartones.map(cartonCard).join("")}
+      ${btn("Nuevo cartón", "go:carton-new", "primary")}${btn("Vista del cliente: cómo activar CoDi", "go:guide")}
+      <p class="small muted">Para varios artículos o regateo, usa Cobrar (Canasta o regateo). QR de prueba, no cobrable.</p>`;
+  }
+  function cartonNew() {
+    return `${back("cartones")}${head("CARTONES", "Nuevo cartón.", "Nombre y precio fijo. Después lo imprimes.")}
+      ${field("carton-name", "Nombre del cartón", cartonDraft.name, 'maxlength="40" placeholder="Ej. Bufandas"')}
+      ${field("carton-price", "Precio en pesos", cartonDraft.price, 'inputmode="decimal" placeholder="Ej. 80" autocomplete="off"')}
+      ${btn("Crear cartón", "carton-create", "primary")}<p class="small muted">Límite de prueba: $500.00. El QR se genera con el monto fijo.</p>`;
+  }
+  function cartonPrint() {
+    const item = S.carton(cartonId);
+    if (!item) return `${back("cartones")}<p>Este cartón ya no está disponible.</p>`;
+    return `${back("cartones")}${head("CARTONES", "Vista de impresión.", "Así saldría el cartón en hoja.")}
+      <div class="sheet"><p class="eyebrow">Ropa Mari</p><h2>${E(item.name)}</h2><p class="big-amount">${S.short(item.amount)}</p>${qr()}<p><strong>Escanea y paga con CoDi</strong></p><p class="small">${ROUTE}</p><p class="small muted">VISTA DE IMPRESIÓN · NO COBRABLE</p></div>
+      ${btn("Imprimir (simulado)", "print-fake", "primary")}${btn("Ver guía para el cliente", "go:guide")}`;
+  }
+  const BANKS = [["BBVA", "Abre la app, busca «Pagar con QR» o «CoDi», escanea el cartón."], ["Banorte", "Entra a la sección de pagos, elige CoDi y escanea."], ["Santander", "En el menú de pagos busca «CoDi», activa tu cuenta y escanea."], ["Banamex", "Busca «CoDi» o «Cobros y pagos con QR» y escanea."]];
+  function guide() {
+    return `<div class="client-view stack">${back("cartones")}${head("CLIENTE", "Paga con CoDi.", "Ropa Mari · " + ROUTE)}
+      <div class="notice strong"><p class="small">Pasos de ejemplo, por verificar con cada banco. Los nombres de los menús cambian.</p></div>
+      ${BANKS.map(([bank, steps]) => `<details><summary>${bank}</summary><div class="stack"><p class="small">${steps}</p><p class="small muted">Revisa que el monto y el nombre Ropa Mari coincidan antes de confirmar.</p></div></details>`).join("")}
+      ${btn("Prefiero pagar en efectivo", "cash-pref")}
+      <p class="small muted">SIMULACIÓN · Ningún QR de esta demo se puede pagar.</p></div>`;
+  }
+  function tanda() {
+    return `${back("orders")}${head("VISIÓN", "Tanda sin bote.", "Idea para más adelante.")}
+      <div class="notice strong"><p class="eyebrow">Visión · no disponible</p><p><strong>Visión. No disponible: depende de que pey lo autorice por escrito.</strong></p></div>
+      <div class="notice"><p>Cada integrante paga directo a quien tiene el turno. Nadie junta ni guarda el dinero.</p><p class="small muted">Aquí solo se muestra la idea. No se puede crear ni cobrar una tanda.</p></div>`;
+  }
+  let correction = null;
+  function cut() {
+    const totals = S.totals();
+    const individual = S.state.cash.filter(cash => !cash.grouped && cash.amount > 0).length;
+    const groupedCount = S.state.cash.filter(cash => cash.grouped && cash.amount > 0).length;
+    const transactions = S.state.payments.reduce((sum, payment) => sum + payment.payments.length, 0);
+    return `${back("book")}${head("CORTE", "Lo registrado hoy.", "15 de noviembre de 2026 · Ejemplo")}
+      <div class="total-block"><p>Dinero recibido registrado</p><p class="big-amount">${S.money(totals.cash + totals.digital)}</p></div>
+      <dl class="definition"><div><dt>Efectivo</dt><dd>${S.money(totals.cash)}</dd></div><div><dt>Digital confirmado (incluye cartones)</dt><dd>${S.money(totals.digital)}</dd></div><div><dt>Solicitudes pendientes</dt><dd>${S.money(totals.pending)}</dd></div><div><dt>Creación incierta</dt><dd>${S.state.uncertain ? "1 por recuperar" : "Ninguna"}</dd></div><div><dt>Casos por resolver</dt><dd>${totals.issues}</dd></div><div><dt>Pedido repartido · aparte, no suma</dt><dd>${S.money(totals.orders)}</dd></div></dl>
+      <h2>Por cartón</h2>${byCarton()}
+      <h2>Por persona</h2>${byStaff()}
+      <div class="notice"><p class="small">${individual} apuntes individuales de efectivo.<br>${groupedCount} apuntes agrupados, sin conteo de ventas.<br>${transactions} transacciones digitales.</p></div>
+      <p class="small">Pendientes e inciertos no se suman al recibido. Si hay pagos dobles, el recibido no equivale a ventas.</p>
+      <div class="notice"><p class="eyebrow">Por definir</p><p class="small">Horario de cierre, zona horaria definitiva y tratamiento de pagos tardíos. Este corte es una consulta, no bloquea ni cierra registros.</p></div>`;
+  }
+  function setup() {
+    return `${back()}${head("INICIO", "Tu puesto, tu dinero.", "WhatsApp es la entrada principal. La app es opcional.")}
+      <div class="step"><span class="step-index">1</span><div><h3>Imprime tus cartones</h3><p class="small muted">Cada cartón de precio lleva un QR CoDi con monto fijo que no vence. El cliente escanea y paga desde su banco. Tú no tocas el celular.</p></div></div>
+      <div class="step"><span class="step-index">2</span><div><h3>Escucha la bocina</h3><p class="small muted">Si el pago cayó, grita monto y referencia. Si no gritó, no te pagaron.</p></div></div>
+      <div class="step"><span class="step-index">3</span><div><h3>Canasta o regateo</h3><p class="small muted">Para varios artículos, cobras el total con código de autorización. Todo cae en Libreta, con efectivo y digital en el mismo negocio.</p></div></div>
+      <div class="step"><span class="step-index">4</span><div><h3>Usa tu propia cuenta</h3><p class="small muted">Cada comerciante necesita su propia cuenta y credenciales. Nunca pedimos el NIP del cliente.</p></div></div>
+      <div class="notice"><p class="eyebrow">Antes de operar · pendiente</p><p class="small">Confirmar alta y verificación, comisiones, límites y permiso de pey y WhatsApp para este modelo.</p></div>
+      ${btn("Ver cuenta receptora de ejemplo", "go:account", "primary")}<a href="whatsapp.html">Abrir el recorrido de WhatsApp</a>`;
+  }
+  function account() {
+    return `${back("setup")}${head("INICIO", "Mismo negocio, dos entradas.")}
+      <dl class="definition"><div><dt>Negocio de ejemplo</dt><dd>Ropa Mari</dd></div><div><dt>Cuenta receptora</dt><dd>Cuenta del comerciante<br>Sin vincular</dd></div><div><dt>Identidad real</dt><dd>No verificada</dd></div></dl>
+      <div class="notice strong"><p>No introduzcas datos bancarios reales.</p><p class="small">La vinculación, la autenticación y la recuperación de acceso son pasos pendientes de definición. Aquí solo se representa la relación entre canales.</p></div>
+      ${btn("Usar negocio de demostración", "setup-complete", "primary")}`;
+  }
+  function help() {
+    return `${back()}${head("AYUDA", "Sin adivinar pagos.")}
+      <div class="notice"><p class="small">Una captura o un audio grabado no acredita dinero. Solo cuenta lo que la bocina anuncia con monto y referencia tras la confirmación del banco. Aquí todo es simulado.</p></div>
+      ${btn(S.state.online ? "Simular pérdida de conexión" : "Restablecer conexión de prueba", "toggle-online")}
+      ${btn(S.state.paused ? "Reanudar cobros nuevos" : "Pausar cobros nuevos", "toggle-pause")}
+      <p class="small muted">Pausar no cancela ni detiene el seguimiento de cobros existentes.</p>
+      <a href="whatsapp.html">Ir al mismo negocio en WhatsApp</a>
+      <details><summary>Privacidad, audio y recuperación</summary><div class="stack"><p class="small">La vista del cliente oculta la libreta. No se muestran cuentas ni datos bancarios de compradores.</p><p class="small">Las confirmaciones visuales y la bocina siempre llevan monto, hora y referencia. El audio en segundo plano depende de la plataforma y no se promete. En esta simulación la bocina es solo un aviso en pantalla.</p><p class="small">Pérdida de teléfono, cambio de número, revocación de sesiones y verificación alternativa siguen por definir. La ayuda real nunca debe pedir secretos bancarios.</p></div></details>
+      <p class="small muted">${S.persistent ? "Los ejemplos se comparten entre estas páginas en el mismo navegador." : "Este visor bloquea el almacenamiento. Los ejemplos solo duran en esta página y no se sincronizan entre canales."}</p>`;
+  }
+  const pages = {
+    charge, review, authorization, cartones, "carton-new": cartonNew, "carton-print": cartonPrint, guide, tanda, progress, detail: () => detail(false), client: () => detail(true), book: notebook, orders, "order-auth": orderAuth, cash: cashEntry, "cash-review": cashReview, edit: editCash, cut, setup, account, help,
+    uncertain: () => `${back("progress")}${head("ESTADO", "Estamos revisando.", "No sabemos si se creó la solicitud.")}<div class="notice strong"><p>No repitas el cobro.</p><p class="small">Los cobros nuevos están bloqueados. Los identificados siguen en seguimiento.</p></div>${btn("Recuperar solicitud existente", "recover", "primary", !S.state.online ? "disabled" : "")}<p class="small muted">La prueba recupera la misma solicitud. No genera otro QR ni autoriza otro monto.</p>`,
+    issued: () => `${back("detail")}${head("AYUDA", "El QR ya fue emitido.")}<p>No podemos cambiar su monto en silencio.</p><div class="notice"><p class="small">La cancelación, el vencimiento y el reemplazo seguros deben confirmarse con pey. No se presentan como capacidades disponibles.</p></div><p class="small">Conserva la referencia ${E(ref)} y pide ayuda antes de emitir otro cobro. Si cobras efectivo, el QR original podría seguir aceptando dinero.</p>${btn("Volver al cobro", "go:detail", "primary")}`,
+    "edit-review": () => `${back("edit")}${head("03", "Confirma la corrección.")}<dl class="definition"><div><dt>Antes</dt><dd>${S.money(correction.before)}</dd></div><div><dt>Después</dt><dd>${S.money(correction.amount)}</dd></div></dl><p>${E(correction.reason)}</p><p class="small muted">El historial conserva el monto anterior. Esto no devuelve dinero.</p>${btn("Confirmar corrección", "edit-save", "primary")}`
+  };
+  function render(focus = false) {
+    const navPage = ["cartones","carton-new","carton-print","guide"].includes(page) ? "cartones" : ["book","cash","cash-review","edit","edit-review","cut","orders","order-auth","tanda"].includes(page) ? "book" : ["progress","detail","client","uncertain","issued"].includes(page) ? "progress" : "charge";
+    root.innerHTML = `<div class="app"><header class="app-header"><div class="header-line"><div class="od-field"><span class="eyebrow">Ropa y juguetes · precio fijo</span><span class="brand">Libreta y Chicharra</span></div>${btn("Ayuda", "go:help")}</div><div class="row"><p class="connection ${!S.state.online ? "offline" : ""}">${S.state.online ? "● En línea · prueba local" : "○ Sin conexión · datos anteriores"}</p><span class="demo-label">SIMULACIÓN</span></div>${S.state.paused ? '<p class="small">Cobros nuevos pausados</p>' : ""}</header><section class="scroll-area" aria-label="Pantalla de la app">${error ? `<div class="error" role="alert">${E(error)}</div>` : ""}${message ? `<div class="notice small" role="status">${E(message)}</div>` : ""}<div class="stack">${(pages[page] || charge)()}</div></section><nav class="bottom-nav" aria-label="Navegación principal">${[["charge","Cobrar"],["cartones","Cartones"],["progress","En curso"],["book","Libreta"]].map(([target,label]) => `<button type="button" data-action="go:${target}" ${navPage === target ? 'aria-current="page"' : ""}>${navIcon(target)}<span>${label}</span></button>`).join("")}</nav></div>`;
+    if (focus) root.querySelector("h1")?.focus({ preventScroll: true });
+  }
+  function go(target) { page = target; error = ""; message = ""; pregon = ""; render(true); }
+  function fail(text) { error = text; render(); }
+  root.addEventListener("input", event => {
+    if (event.target.id === "amount") draft.amount = event.target.value;
+    if (event.target.id === "label") draft.label = event.target.value;
+  });
+  root.addEventListener("change", event => {
+    if (event.target.id === "uncertain-next") uncertainNext = event.target.checked;
+  });
+  root.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.target.tagName !== "INPUT") return;
+    const action = { amount: "review", label: "review", code: "create", "order-code": "order-send", "cash-values": "cash-review", "edit-reason": "edit-review", "carton-price": "carton-create" }[event.target.id];
+    if (action) { event.preventDefault(); root.querySelector(`[data-action="${action}"]`)?.click(); }
+  });
+  root.addEventListener("click", event => {
+    const key = event.target.closest("[data-key]");
+    if (key) {
+      const input = root.querySelector("#amount");
+      const next = key.dataset.key === "delete" ? draft.amount.slice(0,-1) : draft.amount + key.dataset.key;
+      if (key.dataset.key !== "delete" && !/^\d{0,7}(\.\d{0,2})?$/.test(next)) return;
+      draft.amount = next;
+      input.value = draft.amount;
+      return;
+    }
+    const staff = event.target.closest("[data-staff]");
+    if (staff) { S.setStaff(staff.dataset.staff); return; }
+    const chip = event.target.closest("[data-filter]");
+    if (chip) { filter = chip.dataset.filter; render(); return; }
+    const target = event.target.closest("[data-action]");
+    if (!target) return;
+    const [action, arg] = target.dataset.action.split(":");
+    if (action === "go") { if ((page === "authorization" && arg !== "authorization") || page === "order-auth") draftCode = null; go(arg); }
+    if (action === "new") { draft = { amount: "", label: "" }; draftCode = null; go("charge"); }
+    if (action === "review") {
+      const amount = S.parse(draft.amount);
+      if (!amount || amount > 50000) return fail("Escribe un monto mayor a $0 y de hasta $500.00, con máximo dos decimales.");
+      if (!S.state.online || S.state.uncertain || S.state.paused) return fail("No se puede crear un cobro nuevo. Revisa la conexión, la pausa o el estado incierto.");
+      go("review");
+    }
+    if (action === "authorize") { draftCode = String(Math.floor(1000 + Math.random() * 9000)); go("authorization"); }
+    if (action === "create") {
+      if (!draftCode || root.querySelector("#code").value.trim() !== draftCode) return fail("El código no coincide. Escribe los cuatro dígitos de la demostración.");
+      const result = S.create(S.parse(draft.amount), draft.label, uncertainNext);
+      if (result.error) return fail(result.error);
+      draftCode = null; uncertainNext = false; ref = result.payment.ref;
+      go(result.uncertain ? "uncertain" : "detail");
+    }
+    if (action === "carton-pay") {
+      const sale = S.cartonSale(arg);
+      if (!sale) return fail("Sin conexión. No se anuncia un pago nuevo.");
+      pregon = S.pregon(sale); message = `Registrado en Libreta: ${S.money(sale.amount)} · ref ${sale.ref} · ${sale.time} · Atendió ${sale.who}`; error = ""; render();
+    }
+    if (action === "carton-print") { cartonId = arg; go("carton-print"); }
+    if (action === "print-fake") { message = "Simulación: aquí se abriría la impresión."; render(); }
+    if (action === "cash-pref") { message = "Sin problema. Págale en efectivo a quien te atiende."; error = ""; render(); }
+    if (action === "carton-create") {
+      cartonDraft = { name: root.querySelector("#carton-name").value, price: root.querySelector("#carton-price").value };
+      const item = S.addCarton(cartonDraft.name, S.parse(cartonDraft.price));
+      if (!item) return fail("Escribe un nombre y un precio mayor a $0 y de hasta $500.00.");
+      cartonDraft = { name: "", price: "" }; cartonId = item.id; go("carton-print"); message = "Cartón creado. Revisa la vista de impresión."; render();
+    }
+    if (action === "order-charge") { orderId = arg; draftCode = String(Math.floor(1000 + Math.random() * 9000)); go("order-auth"); }
+    if (action === "order-send") {
+      if (!draftCode || root.querySelector("#order-code").value.trim() !== draftCode) return fail("El código no coincide. Escribe los cuatro dígitos de la demostración.");
+      if (!S.order(orderId, "sent")) return fail("No se envió el cobro. Revisa la conexión o el estado del encargo.");
+      draftCode = null; page = "orders"; message = "Cobro enviado. Su parte sigue pendiente hasta que el vecino pague."; error = ""; render(true);
+    }
+    if (action === "order-pay" || action === "order-done" || action === "order-received") {
+      const next = { "order-pay": "paid", "order-done": "done", "order-received": "received" }[action];
+      if (!S.order(arg, next)) return fail("No se actualizó el pedido. Revisa la conexión.");
+      message = { paid: "Pago simulado de su parte recibido.", done: "Entregado. Falta que el vecino confirme.", received: "El vecino confirmó que recibió." }[next]; error = ""; render();
+    }
+    if (action === "detail") { ref = arg; go("detail"); }
+    if (action === "recover") { const payment = S.recover(); if (payment) { ref = payment.ref; go("detail"); } }
+    if (action === "pay" || action === "extra") {
+      const result = S.pay(arg, action === "extra");
+      if (!result) return fail("Sin conexión. No se anuncia un pago nuevo.");
+      message = result.duplicate ? "Aviso repetido: no se creó otro movimiento." : `Pago simulado recibido: ${S.money(result.payment.amount)} · Venta ${arg} · ${result.payment.payments.at(-1).time}`;
+      error = ""; render();
+    }
+    if (action === "cash-new" || action === "cash-ref") {
+      cashRef = action === "cash-ref" ? arg : null; grouped = false;
+      cashDraft = cashRef ? [S.state.payments.find(payment => payment.ref === arg).amount] : [];
+      go("cash");
+    }
+    if (action === "cash-review") {
+      const parts = root.querySelector("#cash-values").value.split(";").map(value => value.trim());
+      const entries = parts.map(S.parse);
+      grouped = root.querySelector("#cash-kind")?.value === "grouped";
+      if (!entries.length || entries.some(amount => !amount) || (grouped && entries.length !== 1) || (cashRef && entries.length !== 1)) return fail("Escribe montos positivos separados por punto y coma. Para un apunte agrupado, escribe solo el total.");
+      if (cashRef && entries[0] !== S.state.payments.find(payment => payment.ref === cashRef).amount) return fail("El monto no coincide con esta venta. No lo guardaremos como pago completo.");
+      cashDraft = entries; go("cash-review");
+    }
+    if (action === "cash-save") {
+      if (!S.cash(cashDraft, grouped, cashRef)) return fail("No se guardó. Revisa la conexión o si la venta ya tiene efectivo.");
+      cashDraft = []; cashRef = null; page = "book"; message = "Efectivo guardado una sola vez en Libreta."; error = ""; render(true);
+    }
+    if (action === "edit") { editId = arg; go("edit"); }
+    if (action === "edit-review" || action === "edit-undo") {
+      const cash = S.state.cash.find(item => item.id === editId);
+      const amount = action === "edit-undo" ? 0 : S.parse(root.querySelector("#edit-amount").value);
+      const reason = action === "edit-undo" ? "Apunte deshecho por el comerciante" : root.querySelector("#edit-reason").value.trim();
+      if (amount === null || !reason) return fail("Escribe un monto positivo y el motivo. Para quitar el importe, usa Deshacer.");
+      correction = { before: cash.amount, amount, reason }; go("edit-review");
+    }
+    if (action === "edit-save") {
+      if (!S.correct(editId, correction.amount, correction.reason)) return fail("No se corrigió el apunte. Revisa la conexión.");
+      page = "book"; message = "Corrección guardada con su historial."; error = ""; render(true);
+    }
+    if (action === "issues") { filter = "issue"; go("progress"); }
+    if (action === "setup-complete") { S.update(state => { state.setup = true; }); go("charge"); }
+    if (action === "toggle-online") S.update(state => { state.online = !state.online; });
+    if (action === "toggle-pause") S.update(state => { state.paused = !state.paused; });
+  });
+  S.subscribe(() => render());
+  render();
+})();
+</script>
+</body>
+</html>

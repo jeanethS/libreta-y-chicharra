@@ -1,0 +1,148 @@
+# Roadmap de Libreta y Chicharra
+
+Actualizado: 16 de noviembre de 2026
+
+Este roadmap ordena las features de [producto.md](./producto.md) y de la sesión de ideas del equipo. El orden sale de la tabla "Cada feature contra la rúbrica" de ese documento, con prioridad a las ideas de Jean, que son la base del producto. Las ideas de otros entran cuando suben score y caben en el mismo flujo.
+
+El piloto es un puesto de **precio fijo** (ropa, juguetes, "todo a $20"). Con precio fijo cada cartón tiene un solo monto y el demo es más limpio que con venta por kilo.
+
+**Owner** es quien propuso la idea y la defiende en las decisiones. Quién la construye se define cuando el equipo se reparta: las reglas permiten hasta 5 personas por equipo y somos 12.
+
+## El producto en una imagen
+
+```
+Cartón de precio con QR impreso ("Playeras 3 x $100")
+   └─ QR de pey con monto fijo que no vence
+        └─ el cliente escanea y paga en la app de su banco
+              └─ webhook confirma
+                    ├─ bocina: "¡Cayeron 100, marchanta! Playeras · ref 4F2A"
+                    ├─ libreta: el pago queda en ese cartón; corte por cartón y por quien atendió
+                    └─ concepto del cobro: nombre del puesto y su ruta de días
+
+Canasta mixta o regateo: el dueño dicta "cobra 250", autoriza con su código y sale un QR o push
+Paga por alguien: el dueño manda un link de pago y lo paga otra persona desde su casa
+Entre puestos: pedido repartido
+```
+
+**Por qué es del tianguis y no de cualquier comercio:**
+
+- **El cartón ya es la interfaz.** El tianguis anuncia precios en cartones escritos con plumón. No pedimos catálogo ni inventario: cada cartón es un producto, y la libreta sabe qué se vendió.
+- **El pregón.** El aviso suena como tianguis, no como banco. Lleva monto y referencia, así que una grabación no sirve para engañar.
+- **"Si no gritó, no te pagaron."** Un QR falso pegado encima del cartón cobra a otra cuenta y nunca suena. La bocina es la defensa contra el QR adulterado.
+- **El tianguis se mueve.** El concepto del cobro trae la ruta del puesto ("mar Col. Roma · sáb Portales"). El cliente la ve en su movimiento del banco y sabe dónde volver a encontrarlo. Es la tarjetita de Palomita sin app nueva.
+
+**Cómo lo permite pey:** `POST /codi/qr` acepta un monto fijo y `expiration: 0`, que hace que el QR no venza (`docs/pey-api.md` de Varísimo). El pago lo inicia el cliente al escanear, así que no hay push no solicitado ni teléfonos que pedir.
+
+**Base reutilizada:** Varísimo (repo `codi-informal`, hackatón del 7 y 8 nov) ya tiene el bot de WhatsApp, push, QR, webhook firmado, registro sin CLABE, nota de voz y foto de ticket. Se declara como trabajo previo en la entrega.
+
+## Fases
+
+### Fase 0. Núcleo y consultas a pey (16 al 22 nov)
+
+| Feature | Owner | Score | Listo cuando |
+| --- | --- | --- | --- |
+| Cobro QR y push con webhook firmado, desde Varísimo | Jean | 8.2 | Un cobro real en producción se crea, se paga y se confirma una sola vez |
+| Código de confirmación del dueño | Jean | parte del cobro | Ningún cobro sale sin código |
+| Libreta registra CoDi sola | Jean | 6.0 | Cada pago confirmado aparece una vez, aunque el webhook se repita |
+| Consultas a pey por escrito | Jean | | Respuesta sobre: ruta para varios puestos (proveedor tecnológico 3.8 o contrato de plataforma 5.4), si un puesto informal califica como integrador, pedido repartido entre puestos, y si un QR de monto fijo con `expiration: 0` se puede imprimir y usar por semanas |
+| Alta de la CLABE del piloto en pey | Jean | | Cuenta en `ACTIVE` (webhook `bank.account.updated`). El alta tarda hasta 5 días hábiles, por eso va primero |
+| Corte cuadrado contra pey | Jean | parte de la libreta | Si se pierde un webhook, el pago aparece al consultar `GET /transaction/codi/qr/{id}` |
+| Aviso de privacidad propio | Jean | | Publicado antes del primer cobro real. Los términos nos hacen responsables de los datos del pagador (9.1, 9.2) |
+
+### Fase 1. MVP para el demo (23 al 29 nov)
+
+| Feature | Owner | Score | Listo cuando |
+| --- | --- | --- | --- |
+| Cartones que cobran | Jean | 9.0 | El dueño pide "hazme un cartón de 3 por 100", lo imprime y lo pega. Cada pago escaneado entra a la libreta bajo ese cartón (`numRef` del cartón, quien atendió en `metadata`). pey no cancela QR: si el cartón se da de baja o cambia de precio, sus pagos se marcan como "cartón retirado" |
+| Pregón por bocina o altavoz | Jean, con el comentario de Adrián Balderas | 5.2 | El pago se anuncia con monto, cartón y referencia en una bocina Bluetooth común |
+| Ruta del puesto en el concepto | Jean, con la idea de Diana Delgadillo | | El concepto del QR trae nombre y días del puesto. Verificar cuánto texto muestra cada banco |
+| Canasta mixta o regateo | Jean | parte del cobro | "cobra 250" con código del dueño, QR en pantalla o push, como en Varísimo |
+| Libreta con efectivo y corte | Jean | 6.0 | El dueño apunta efectivo, corrige y pide el corte del día, con total por cartón |
+| Teclado tipo calculadora del vendedor | Jean y Adrián Balderas | 5.2 | El dueño cobra la canasta en la app sin escribir frases |
+
+### Fase 2. Piloto (30 nov al 6 dic)
+
+| Feature | Owner | Score | Listo cuando |
+| --- | --- | --- | --- |
+| Compras entre puestos, como pedido repartido | Jean | 9.5 | Un puesto que ya pagó un pedido le cobra su parte a cada vecino con un link de pago que le manda por WhatsApp, como venta propia, y los dos marcan entregado. No se piden números para push. El encargo antes del viaje queda fuera hasta que pey lo autorice por escrito |
+| Guía para activar CoDi | Mauro Morales | 7.5 | Un cliente sin CoDi activo llega a pagar con la guía de su banco |
+| Link de pago como respaldo | Jean | parte del cobro | "¿No tienes CoDi?": el dueño manda un link de pago de pey que acepta CoDi, tarjeta, Apple Pay y Google Pay. La guía sigue como primera opción. Antes de mostrarlo, confirmar con pey quién paga la comisión de tarjeta (`fee` en `amountBreakdown`) |
+| Paga por alguien | Jean | 8.7 | El dueño pide "link de 180", autoriza con su código y manda el link por WhatsApp. Otra persona lo paga a distancia, la bocina pregona y el pago entra a la libreta una sola vez. Usa el mismo link de pago y el webhook `payment_link.status_updated`; se construye junto con el respaldo |
+| Etiquetas por empleado | Jean | 3.7 | El dueño marca quién atiende hoy y el corte separa ventas por persona, también las de cartón |
+
+### Fase 3. Solo pitch
+
+| Feature | Owner | Score | Por qué no se construye |
+| --- | --- | --- | --- |
+| Tanda sin bote | Jean | 9.5 | Los términos de pey prohíben cobrar a favor de cuentas de terceros sin autorización (3.3) y la captación de recursos no autorizada (Anexo C.1). Además cada integrante tendría que ser integrador con actividad empresarial. Se presenta como visión si pey no la autoriza por escrito |
+
+### Después del hackatón
+
+| Feature | Owner | Score |
+| --- | --- | --- |
+| Apartado con anticipo | Dylan Martínez y Joahan Morales | 7.7 |
+| Tarjetita del vendedor | Diana Delgadillo | 7.2 |
+| Pantalla en celular reciclado | Fernando Vargas | 6.2 |
+| Pagos a proveedores y empleados | Adrián Balderas | 6.2 |
+| Pantalla e-ink | Fernando Vargas, con la terminal de Cristopher Molina | 5.3 |
+| Gastos y pronósticos | Dylan Martínez y Jean | 3.2 |
+
+### Fuera de este proyecto
+
+| Feature | Owner | Por qué |
+| --- | --- | --- |
+| Máquinas de monedas | Joahan Morales | Score alto (9.2) pero no es del tianguis. Puede ser otro equipo con ElvIA |
+| Cobro sin red | Joahan Morales | Roza crédito |
+| Mapa de puestos vigentes | Joahan Morales y Dylan Martínez | Necesita muchos puestos para tener sentido |
+| Inventario por voz y regateo | Joahan Morales | Casi no mueve la rúbrica |
+| Alta por asociación civil | Eduardo Guzmán | Estrategia de adopción en paralelo, no feature |
+| Contenido y entrevistas | Eduardo Guzmán | Corre en paralelo desde la fase 1. Produce las métricas y testimonios del criterio de impacto |
+
+## Por qué este orden
+
+- La tanda tiene el score más alto, pero los términos de pey la dejan en riesgo muy alto. Pasa a visión del pitch.
+- La libreta, la bocina y el teclado puntúan bajo y entran al MVP. Son baratos y sostienen el uso diario. Sin la bocina, los cartones pierden su gracia y su defensa: el vendedor no se entera del pago sin sacar el teléfono.
+- Los cartones reemplazan al QR impreso con calculadora. Usan una capacidad nativa de pey, no necesitan página propia ni teléfono del cliente, y bajan el riesgo de los términos de medio-alto a bajo.
+- Las máquinas de monedas salen aunque puntúan alto. No son del tianguis y diluyen el video de 3 minutos.
+
+## El video de 3 minutos
+
+1. El cliente escoge playeras y escanea el cartón "3 x $100".
+2. Paga en la app de su banco. El dueño sigue atendiendo.
+3. La bocina grita "¡Cayeron 100, marchanta! Playeras".
+4. Alguien pega un QR falso encima de otro cartón: el pago no suena. "Si no gritó, no te pagaron."
+5. El dueño pide el corte por WhatsApp: total por cartón y efectivo apuntado.
+6. Cierre de 30 segundos: un puesto que ya compró aceite le cobra su parte a un vecino por CoDi.
+
+## Riesgo según los términos del API de pey
+
+Lectura de los [términos del API](https://dev.pey.mx/legal/terminos-api), versión del 13 de octubre de 2026. No es opinión legal. No leímos todavía la documentación ni el aviso de privacidad de pey, a los que los términos remiten.
+
+| Feature o tema | Riesgo | Qué dicen los términos | Qué hacemos | Owner |
+| --- | --- | --- | --- | --- |
+| Quién puede cobrar | Alto para el piloto | El integrador es persona moral o persona física con actividad empresarial, con cuenta destino propia (1.2, 3.2, Anexo A). No mencionan cuentas solo con CURP | Preguntar a pey. Si los puestos no califican, el piloto usa la cuenta de alguien del equipo como puesto | Jean |
+| Varios puestos en un solo producto | Medio-alto | Dos rutas: cada puesto es integrador y nosotros proveedor tecnológico informado a pey (3.8), o contrato de plataforma (5.4, Anexo C.2). Cuenta concentradora prohibida siempre | Ruta 3.8 para el hackatón. Cada puesto con sus credenciales; avisar a pey quiénes somos | Jean |
+| Compras entre puestos | Alto en encargo, medio en pedido repartido | Prohibido actuar como dispersor para otros negocios (5.2 d) y cobrar a favor de cuentas de terceros (3.3) | Solo pedido repartido, presentado como venta propia de quien compró. Encargo antes del viaje espera respuesta escrita | Jean |
+| Tanda | Muy alto | 3.3 y captación no autorizada (Anexo C.1) | Solo pitch | Jean |
+| Cartones con QR fijo | Bajo | El cobro es una solicitud que el cliente acepta al escanear (2.2). Prohibido engañar sobre beneficiario o monto (5.2 b) | Nombre del puesto en el cartón y en el concepto. La bocina delata un QR falso. Sin teléfonos del cliente | Jean |
+| Link de pago | Bajo | Lo abre el cliente; no se usa su teléfono | Solo con monto de una venta o de una parte del pedido | Jean |
+| Paga por alguien | Bajo | Lo abre quien paga; no hay push ni teléfono guardado. pey no revierte pagos (2.7, 5.3) | Un link por venta, dentro del tope. Se entrega cuando suena la bocina. El producto no promete devoluciones | Jean |
+| Canasta por push | Medio | Push no solicitado prohibido (5.2 c); consentimiento para usar teléfonos (9.2) | Push solo si el cliente da su número en el momento. Por defecto, QR en pantalla | Jean |
+| Cobro sin red | Medio | El cobro es solo una solicitud que el pagador puede rechazar (2.2). Crédito no autorizado prohibido (Anexo C.1) | Fuera del proyecto | Joahan Morales |
+| Bot de WhatsApp y agente | Medio | No se mencionan. Todo lo que pase con las credenciales es del integrador (3.4). Cobros masivos prohibidos (5.2 c) | Ningún cobro sin código del dueño. El agente nunca genera cobros solo | Jean |
+| App que genera cobros | Medio | Pide prevenir ejecución en equipos con permisos alterados, revisión de seguridad y verificación de integridad (5.5) | Preferir web; revisar si 5.5 aplica a una web | por asignar |
+| Devoluciones y apartado | Medio | pey no revierte pagos; el integrador devuelve desde su cuenta y responde ante el pagador (2.7, 5.3) | El producto no promete devoluciones. El apartado espera a después del hackatón | Dylan Martínez |
+| Suspensión o cierre de cuenta | Medio | pey puede suspender sin aviso por riesgo (7.1) y al cerrar no entrega respaldos (7.5 d) | Exportar pagos y libreta periódicamente | por asignar |
+
+Lo bueno: el acceso básico cuesta $0 y pey se compromete a no cobrar un porcentaje sobre los montos (6.1, Anexo B).
+
+## Riesgos que mueven el roadmap
+
+| Riesgo | Efecto | Owner |
+| --- | --- | --- |
+| Los puestos no califican como integradores | El piloto usa la cuenta de alguien del equipo como puesto | Jean |
+| pey no acepta el pedido repartido | La fase 2 queda sin compras; el cierre del video cambia a la guía para activar CoDi | Jean |
+| pey no permite usar el mismo QR fijo por semanas | El dueño reimprime cartones; el bot avisa cuándo | Jean |
+| La comisión de tarjeta la paga el puesto | El link de pago queda solo para pedido repartido y el respaldo se limita a CoDi. Paga por alguien sigue, pero solo con CoDi | Jean |
+| Un banco no muestra la ruta en el concepto | La ruta va impresa en el cartón | Jean |
+| Acceso lento a la API de WhatsApp | La app sostiene el demo mientras llega el canal | por asignar |
