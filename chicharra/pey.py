@@ -4,6 +4,7 @@ import http.client
 import json
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from decimal import Decimal
 
@@ -123,6 +124,39 @@ class Pey:
         self._cuenta(cuerpo)
         return self._llamar("POST", "/codi/qr", cuerpo)
 
+    def link(self, *, amount, referencia: str, success_url: str, back_url: str, metadata: dict | None = None) -> dict:
+        monto = self._tope(amount)
+        for url in (success_url, back_url):
+            if not str(url).startswith("https://"):
+                raise PeyError(400, "las urls del link tienen que ser https")
+        # sin hasTip: el link no ofrece propina
+        cuerpo = {
+            "amount": float(monto),
+            "successUrl": success_url,
+            "backUrl": back_url,
+            "clientReferenceId": referencia,
+        }
+        self._metadata(cuerpo, metadata)
+        return self._llamar("POST", "/payment-link/create", cuerpo)
+
+    def pagos_qr(self, qr_id: str) -> list[dict]:
+        base = f"/transaction/codi/qr/{qr_id}"
+        pagos, token = [], None
+        while True:
+            ruta = base + (f"?nextToken={urllib.parse.quote(token, safe='')}" if token else "")
+            pagina = self._llamar("GET", ruta)
+            pagos += pagina.get("data") or []
+            token = pagina.get("nextToken")
+            if not token:
+                return pagos
+
+    def alta_cuenta(self, *, alias, name, clabe, entity) -> dict:
+        if not re.fullmatch(r"[0-9]{18}", str(clabe)):
+            raise PeyError(400, "la CLABE tiene que ser de 18 dígitos")
+        if entity not in ("PERSON", "BUSINESS"):
+            raise PeyError(400, "entity tiene que ser PERSON o BUSINESS")
+        return self._llamar("POST", "/bank-account", {"alias": alias, "name": name, "clabe": clabe, "entity": entity})
+
     def _tope(self, amount) -> Decimal:
         try:
             cents = centavos(amount)
@@ -153,8 +187,8 @@ class Pey:
             limpia[nombre] = valor
         cuerpo["metadata"] = limpia
 
-    def _llamar(self, method: str, path: str, cuerpo: dict) -> dict:
-        crudo = json.dumps(cuerpo).encode()
+    def _llamar(self, method: str, path: str, cuerpo: dict | None = None) -> dict:
+        crudo = None if cuerpo is None else json.dumps(cuerpo).encode()
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
@@ -183,7 +217,7 @@ class Pey:
             raise PeyIncierto("la respuesta de pey vino cortada") from None
 
 
-def _http(url: str, method: str, crudo: bytes, headers: dict) -> tuple[int, bytes]:
+def _http(url: str, method: str, crudo: bytes | None, headers: dict) -> tuple[int, bytes]:
     request = urllib.request.Request(url, data=crudo, headers=headers, method=method)
     try:
         with urllib.request.urlopen(request, timeout=30) as respuesta:
