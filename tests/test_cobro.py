@@ -605,5 +605,46 @@ class BloqueoGlobalTests(Base):
         self.assertEqual(len(self.llamadas), 1)
 
 
+class RespuestaRaraTests(Base):
+    """pey responde 2xx con algo que no es un objeto: la operación no se queda en 'creando'."""
+
+    def _rara(self, method, path, crudo, headers):
+        self.llamadas.append((path, json.loads(crudo)))
+        return 200, b"[]"
+
+    def _confirmar(self, ag, texto):
+        return ag.responder(f"confirmar {self.codigo(ag.responder(texto, dueno='d', chat='c'))}",
+                            dueno="d", chat="c")
+
+    def test_push_qr_link_y_pedido_quedan_inciertos(self):
+        from chicharra.agente import INCIERTO
+        from chicharra.registro import resolver
+        self.pey.transport = self._rara
+        casos = (f"cobra 0.01 al {TEL}", "manda el qr", "cobra 0.01", "link 0.01",
+                 "pedido Aceite: Chuy 0.01")
+        for texto in casos:
+            ag = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj,
+                        public_url="https://chicharra.test")
+            with self.assertLogs("chicharra", "ERROR"):
+                r = self._confirmar(ag, texto)
+            self.assertIn(INCIERTO, r.texto, texto)
+            fila = self.conn.execute("select op_id, estado from operaciones order by rowid desc").fetchone()
+            self.assertEqual(fila["estado"], "incierto", texto)
+            self.assertTrue(resolver(self.conn, fila["op_id"], "fallida"))
+
+    def test_creando_viejo_se_ve_y_se_resuelve(self):
+        from datetime import datetime, timedelta, timezone
+        from chicharra.registro import inciertos, resolver
+        op = crear_operacion(self.conn, "d", "c", "push", 1, "x")
+        self.assertEqual(inciertos(self.conn), [])  # recién creada: sigue en curso
+        self.assertFalse(resolver(self.conn, op["op_id"], "fallida"))
+        viejo = (datetime.now(timezone.utc) - timedelta(minutes=11)).isoformat()
+        self.conn.execute("update operaciones set created_at=?", (viejo,))
+        self.conn.commit()
+        self.assertEqual([o["op_id"] for o in inciertos(self.conn)], [op["op_id"]])
+        self.assertTrue(resolver(self.conn, op["op_id"], "fallida"))
+        self.assertIsNotNone(crear_operacion(self.conn, "d", "c", "push", 1, "x"))
+
+
 if __name__ == "__main__":
     unittest.main()

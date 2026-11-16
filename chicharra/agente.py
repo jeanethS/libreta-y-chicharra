@@ -1,6 +1,7 @@
 """El bot. WhatsApp y la nota de voz llegan aquí como texto y piden el mismo cobro."""
 
 import base64
+import logging
 import os
 import re
 import time
@@ -11,6 +12,8 @@ from chicharra import libreta, pedido
 from chicharra.pey import PeyError, PeyIncierto, centavos, pesos, telefono_mx, tope_centavos
 from chicharra.registro import (aviso, cartones, crear_operacion, listar, marcar_operacion,
                                 carton_activo, retirar_carton, tiene_incierto)
+
+log = logging.getLogger("chicharra")
 
 AYUDA = (
     "Soy Varísimo, el bot de cobros. Escríbeme, por ejemplo: cobra 0.01 al 5512345678. "
@@ -194,6 +197,12 @@ class Agente:
             self.conn.commit()
         return op
 
+    def _en_duda(self, op) -> str:
+        """Algo inesperado entre pey y el registro: la operación no se queda en 'creando'."""
+        log.exception("operación %s sin cerrar, queda incierta", op["op_id"])
+        marcar_operacion(self.conn, op["op_id"], "incierto")
+        return INCIERTO
+
     def _ejecutar_push(self, datos, dueno, chat) -> Resultado:
         op = self._crear(datos, dueno, chat)
         if op is None:
@@ -206,14 +215,16 @@ class Agente:
                 metadata={"canal": "whatsapp", "puesto": "puesto"},
                 num_ref=op["num_ref"],
             )
+            pagados = marcar_operacion(self.conn, op["op_id"], "creada",
+                                       transaction_id=respuesta.get("transactionId"))
         except PeyIncierto:
             marcar_operacion(self.conn, op["op_id"], "incierto")
             return Resultado(INCIERTO)
         except PeyError as exc:
             marcar_operacion(self.conn, op["op_id"], "fallida")
             return Resultado(f"pey no pudo cobrar: {exc.message}")
-        pagados = marcar_operacion(self.conn, op["op_id"], "creada",
-                                   transaction_id=respuesta.get("transactionId"))
+        except Exception:
+            return Resultado(self._en_duda(op))
         folio = respuesta.get("codiId") or respuesta.get("transactionId") or ""
         texto = (
             f"Le mandé el cobro de ${pesos(datos['cents'])} al {datos['telefono']}. "
@@ -260,15 +271,17 @@ class Agente:
                 metadata={"canal": "whatsapp", "puesto": "puesto"},
                 num_ref=op["num_ref"],
             )
+            carton = (datos["nombre"], datos["cents"]) if datos["tipo"] == "carton" else None
+            pagados = marcar_operacion(self.conn, op["op_id"], "creada", qr_id=respuesta.get("id"),
+                                       carton=carton)
         except PeyIncierto:
             marcar_operacion(self.conn, op["op_id"], "incierto")
             return Resultado(INCIERTO)
         except PeyError as exc:
             marcar_operacion(self.conn, op["op_id"], "fallida")
             return Resultado(f"pey no pudo armar el QR: {exc.message}")
-        carton = (datos["nombre"], datos["cents"]) if datos["tipo"] == "carton" else None
-        pagados = marcar_operacion(self.conn, op["op_id"], "creada", qr_id=respuesta.get("id"),
-                                   carton=carton)
+        except Exception:
+            return Resultado(self._en_duda(op))
         if carton:
             texto = (f"Cartón {datos['nombre']} por ${pesos(datos['cents'])}. "
                      "Imprímelo y pégalo en tu cartón. Si no gritó, no te pagaron.")
@@ -319,13 +332,15 @@ class Agente:
                 success_url=self.public_url + "/gracias",
                 back_url=self.public_url + "/gracias",
             )
+            marcar_operacion(self.conn, op["op_id"], "creada", link_id=respuesta.get("id"))
         except PeyIncierto:
             marcar_operacion(self.conn, op["op_id"], "incierto")
             return None, None, INCIERTO
         except PeyError as exc:
             marcar_operacion(self.conn, op["op_id"], "fallida")
             return None, None, f"pey no pudo armar el link: {exc.message}"
-        marcar_operacion(self.conn, op["op_id"], "creada", link_id=respuesta.get("id"))
+        except Exception:
+            return None, None, self._en_duda(op)
         return op["op_id"], respuesta.get("url"), None
 
     def _ejecutar_link(self, datos, dueno, chat) -> Resultado:

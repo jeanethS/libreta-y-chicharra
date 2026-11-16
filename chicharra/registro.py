@@ -475,24 +475,33 @@ def _texto(valor) -> str | None:
     return str(valor)
 
 
+_EN_DUDA = "(estado='incierto' or (estado='creando' and created_at < ?))"
+
+
+def _limite_creando() -> str:
+    """Una operación 'creando' de más de 10 minutos ya no está en curso: quedó atorada."""
+    return (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+
+
 def inciertos(conn) -> list[dict]:
-    """Operaciones que quedaron en duda y bloquean cobros nuevos de su dueño."""
+    """Operaciones que quedaron en duda (o atoradas creando) y bloquean cobros nuevos."""
     with _CANDADO:
         filas = conn.execute(
             "select op_id, tipo, amount_cents, created_at from operaciones"
-            " where estado='incierto' order by created_at"
+            f" where {_EN_DUDA} order by created_at", (_limite_creando(),)
         ).fetchall()
     return [dict(f) for f in filas]
 
 
 def resolver(conn, op_id, estado) -> bool:
     """El operador cierra un incierto después de revisarlo en pey: 'fallida' si no se creó,
-    'creada' si sí. Solo toca operaciones inciertas."""
+    'creada' si sí. Solo toca operaciones inciertas o atoradas creando."""
     if estado not in ("fallida", "creada"):
         return False
     with _CANDADO:
         cur = conn.execute(
-            "update operaciones set estado=? where op_id=? and estado='incierto'", (estado, op_id)
+            f"update operaciones set estado=? where op_id=? and {_EN_DUDA}",
+            (estado, op_id, _limite_creando()),
         )
         conn.commit()
     return cur.rowcount == 1
