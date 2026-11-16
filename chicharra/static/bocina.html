@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bocina del puesto</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #fff8e7; color: #222; }
+  button { width: 100%; font-size: 1.6rem; padding: 24px; border: 0; border-radius: 12px; background: #c0392b; color: #fff; }
+  button.on { background: #2e7d32; }
+  #estado { margin: 12px 0; font-size: 1rem; }
+  li { font-size: 1.2rem; padding: 8px 0; border-bottom: 1px solid #ddd; list-style: none; }
+  ul { padding: 0; }
+</style>
+</head>
+<body>
+<button id="activar">Activar bocina</button>
+<p id="estado">Apagada. Toca el botón para que hable.</p>
+<ul id="lista"></ul>
+<script>
+(function () {
+  var token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+  var ultimo = null, activa = false;
+  var btn = document.getElementById("activar");
+  var estado = document.getElementById("estado");
+  var lista = document.getElementById("lista");
+
+  function decir(texto) {
+    var u = new SpeechSynthesisUtterance(texto);
+    u.lang = "es-MX";
+    speechSynthesis.speak(u);
+  }
+
+  btn.onclick = function () {
+    activa = true;
+    btn.textContent = "Bocina activa";
+    btn.className = "on";
+    estado.textContent = "Escuchando pagos.";
+    decir("Bocina lista");
+  };
+
+  function revisar() {
+    fetch("/bocina/eventos?desde=" + (ultimo === null ? 0 : ultimo), {
+      headers: { Authorization: "Bearer " + token }
+    }).then(function (r) {
+      if (!r.ok) { throw new Error(r.status); }
+      return r.json();
+    }).then(function (d) {
+      if (ultimo === null) { ultimo = d.ultimo; return; }  // primera carga: no repite pagos viejos
+      if (d.ultimo < ultimo) { ultimo = d.ultimo; }  // el servidor se reinició con otra base
+      d.pregones.forEach(function (p) {
+        ultimo = p.id;
+        var li = document.createElement("li");
+        li.textContent = p.texto;
+        lista.insertBefore(li, lista.firstChild);
+        while (lista.children.length > 10) { lista.removeChild(lista.lastChild); }
+        if (activa) { decir(p.texto); }
+      });
+    }).catch(function (e) {
+      estado.textContent = "Sin conexión o token inválido (" + e.message + "). Reintentando.";
+    });
+  }
+  revisar();
+  setInterval(revisar, 2000);
+})();
+</script>
+</body>
+</html>

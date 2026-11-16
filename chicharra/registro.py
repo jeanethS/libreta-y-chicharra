@@ -1,12 +1,15 @@
 """Registro local de pagos. No guarda CLABEs ni el cuerpo crudo del webhook."""
 
+import logging
 import secrets
 import sqlite3
 import threading
 from datetime import datetime, timezone
 
+from chicharra import pregon
 from chicharra.pey import centavos
 
+log = logging.getLogger("chicharra")
 _CANDADO = threading.RLock()
 
 
@@ -68,6 +71,10 @@ def abrir(path: str) -> sqlite3.Connection:
     conn.execute(
         "create table if not exists cartones (op_id text primary key, nombre text,"
         " cents integer, retirado_at text)"
+    )
+    conn.execute(
+        "create table if not exists pregones (id integer primary key autoincrement,"
+        " texto text not null, created_at text not null)"
     )
     _columnas_pagos(conn)
     if "origen" not in {f["name"] for f in conn.execute("pragma table_info(operaciones)")}:
@@ -288,6 +295,15 @@ def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id) -> b
         webhook_id=webhook_id,
         extra=extra,
     )
+    if nuevo:
+        try:  # el pregón nunca tumba el registro del pago
+            conn.execute("savepoint pregon")
+            pregon.guardar(conn, transaction_id)
+            conn.execute("release pregon")
+        except Exception:
+            log.exception("pregón no guardado")
+            conn.execute("rollback to pregon")
+            conn.execute("release pregon")
     conn.execute("delete from eventos where transaction_id=?", (transaction_id,))
     if nuevo and not carton:  # el QR de un cartón sigue aceptando pagos
         conn.execute("update operaciones set estado=? where op_id=?", ("pagado", op_id))
