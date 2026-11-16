@@ -107,5 +107,12 @@ class LibretaTests(Base):
         self.assertEqual(corte(self.conn, ayer)["digital"], 10000)
         self.assertEqual(corte(self.conn, HOY)["digital"], 0)
 
+    def test_efectivo_de_otro_dia_no_entra_al_corte_de_hoy(self):
+        apuntar_efectivo(self.conn, [5000], "Mari")
+        self.conn.execute("update efectivo set created_at=?", ("2020-01-01T12:00:00+00:00",))
+        c = corte(self.conn, HOY)
+        self.assertEqual(c["efectivo"], 0)
+        self.assertEqual(c["por_persona"], {})
+
 if __name__ == "__main__":
     unittest.main()

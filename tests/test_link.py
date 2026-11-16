@@ -81,6 +81,13 @@ class LinkTests(Base):
         self.assertEqual(len(registrar_link(self.conn, self.evento(link_id, txs=[tx]))), 1)
         self.assertEqual(self.conn.execute("select estado from operaciones").fetchone()[0], "pagado")
 
+    def test_transaccion_con_base_cero_no_cuenta(self):
+        link_id = self.crear_link("0.01")
+        tx = {"transactionId": "t0", "amount": 0.01, "amountBreakdown": {"base": 0}}
+        self.assertEqual(registrar_link(self.conn, self.evento(link_id, "paid", [tx])), [])
+        self.assertEqual(self.conn.execute("select count(*) from pagos").fetchone()[0], 0)
+        self.assertEqual(self.conn.execute("select count(*) from eventos").fetchone()[0], 1)
+
     def test_partial_y_luego_paid_suma_el_total(self):
         self.pey.max_cents = self.agente.max_cents = 2
         link_id = self.crear_link("0.02")
