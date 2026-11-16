@@ -69,5 +69,17 @@ class CanastaTests(Base):
         self.assertEqual(self.conn.execute("select count(*) from pagos").fetchone()[0], 1)
         self.assertEqual(self.conn.execute("select transaction_id from eventos").fetchone()[0], "t2")
 
+    def test_canasta_solo_si_el_mensaje_empieza_con_cobra(self):
+        for texto in ("cobra 0.01", "cobra 0.01 pesos", "cobrame 0.01", "  Cobrar $0.01"):
+            self.assertIn("armar el QR del puesto", self.agente.responder(texto).texto, texto)
+        self.assertIn("tope", self.agente.responder("cobra 250").texto)
+        for texto in ("no le cobra 5", "ya no cobra 0.01"):
+            r = self.agente.responder(texto)
+            self.assertNotIn("confirmar", r.texto, texto)
+            self.assertNotIn("tope", r.texto, texto)
+        r = self.agente.responder("cobra 0.01 al 5512345678")
+        self.assertIn("al 5512345678", r.texto)
+        self.assertEqual(self.llamadas, [])
+
 if __name__ == "__main__":
     unittest.main()

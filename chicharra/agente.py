@@ -49,7 +49,7 @@ _COBRA = re.compile(
     r"cobra(?:r|me)?\s+\$?\s*(-?[\d.,]+)\s*(?:pesos?)?\s*(?:a|al)\s*(?:(?:n[uú]mero|cel(?:ular)?|tel[eé]fono)\s*)?([+\d][\d\s-]{8,22})",
     re.IGNORECASE,
 )
-_COBRA_CANASTA = re.compile(r"cobra(?:r|me)?\s+\$?\s*(-?[\d.,]+)\s*(?:pesos?)?\s*$", re.IGNORECASE)
+_COBRA_CANASTA = re.compile(r"^\s*cobra(?:r|me)?\s+\$?\s*(-?[\d.,]+)\s*(?:pesos?)?\s*$", re.IGNORECASE)
 _CONFIRMA = re.compile(r"confirmar\s+([0-9A-F]{6})", re.IGNORECASE)
 _LISTA = re.compile(r"qu[eé] se ha cobrado|movimientos|registro", re.IGNORECASE)
 _CARTON = re.compile(r"cart[oó]n\s+(.+?)\s+\$\s*(\d+(?:[.,]\d{1,2})?)", re.IGNORECASE)
