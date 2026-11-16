@@ -1,0 +1,80 @@
+"""Libreta del puesto: quién atiende, efectivo apuntado y corte del día."""
+
+from datetime import date, datetime, timezone
+
+from chicharra.pey import centavos, pesos
+from chicharra.registro import _CANDADO, atendiendo, dia_cdmx
+
+__all__ = ["atiende", "atendiendo", "apuntar_efectivo", "corte", "texto_corte", "hoy"]
+
+
+def hoy() -> date:
+    return dia_cdmx(datetime.now(timezone.utc).isoformat())
+
+
+def atiende(conn, nombre: str) -> None:
+    with _CANDADO:
+        conn.execute("insert or replace into ajustes (clave, valor) values ('atiende', ?)", (nombre,))
+        conn.commit()
+
+
+def apuntar_efectivo(conn, cents: list[int], atendio) -> int:
+    ahora = datetime.now(timezone.utc).isoformat()
+    with _CANDADO:
+        conn.executemany("insert into efectivo (cents, atendio, created_at) values (?,?,?)",
+                         [(c, atendio, ahora) for c in cents])
+        conn.commit()
+    return sum(cents)
+
+
+def corte(conn, dia: date) -> dict:
+    c = {"digital": 0, "efectivo": 0, "por_carton": {}, "por_persona": {}, "retirados": 0,
+         "pedidos": 0, "pendientes": 0}
+    persona = c["por_persona"]
+    with _CANDADO:
+        pagos = conn.execute(
+            "select p.amount, p.origen, p.retirado, p.atendio, p.created_at, k.nombre"
+            " from pagos p left join cartones k on k.op_id=p.carton_op").fetchall()
+        caja = conn.execute("select cents, atendio, created_at from efectivo").fetchall()
+        ops = conn.execute("select created_at from operaciones where tipo='push'"
+                           " and estado in ('creando','creada','pendiente','incierto')").fetchall()
+    for p in pagos:
+        if dia_cdmx(p["created_at"]) != dia:
+            continue
+        cents = centavos(p["amount"])
+        if p["origen"] == "pedido":
+            c["pedidos"] += cents
+        elif p["retirado"]:
+            c["retirados"] += 1
+        else:
+            c["digital"] += cents
+            quien = p["atendio"] or "Sin asignar"
+            persona[quien] = persona.get(quien, 0) + cents
+            if p["nombre"]:
+                n, t = c["por_carton"].get(p["nombre"], (0, 0))
+                c["por_carton"][p["nombre"]] = (n + 1, t + cents)
+    for e in caja:
+        if dia_cdmx(e["created_at"]) == dia:
+            c["efectivo"] += e["cents"]
+            quien = e["atendio"] or "Sin asignar"
+            persona[quien] = persona.get(quien, 0) + e["cents"]
+    c["pendientes"] = sum(dia_cdmx(o["created_at"]) == dia for o in ops)
+    return c
+
+
+def texto_corte(c: dict) -> str:
+    total = c["digital"] + c["efectivo"]
+    out = [f"Tu corte de hoy: ${pesos(total)}", "Dinero registrado como recibido.",
+           f"Digital confirmado (incluye cartones): ${pesos(c['digital'])}",
+           f"Efectivo apuntado: ${pesos(c['efectivo'])}",
+           f"Cobros pendientes: {c['pendientes']}", "", "Por cartón"]
+    out += [f"- {n} · {k}: ${pesos(t)}" for n, (k, t) in c["por_carton"].items()] \
+        or ["Sin ventas por cartón todavía."]
+    out += ["", "Por persona"]
+    out += [f"- {n}: ${pesos(t)}" for n, t in c["por_persona"].items()] or ["Sin movimientos."]
+    if c["retirados"]:
+        out += ["", f"Pagos a cartones dados de baja: {c['retirados']} (no cuentan como venta)"]
+    out += ["", f"Encargos de vecinos · no son ventas: ${pesos(c['pedidos'])}", "",
+            "Los pendientes quedan fuera del total recibido. No equivale necesariamente al total "
+            "de ventas ni incluye efectivo que no hayas apuntado."]
+    return "\n".join(out)

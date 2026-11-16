@@ -4,13 +4,31 @@ import logging
 import secrets
 import sqlite3
 import threading
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from chicharra import pregon
 from chicharra.pey import centavos
 
 log = logging.getLogger("chicharra")
 _CANDADO = threading.RLock()
+try:
+    _CDMX = ZoneInfo("America/Mexico_City")
+except ZoneInfoNotFoundError:  # sin tzdata
+    _CDMX = timezone(timedelta(hours=-6))  # CDMX sin horario de verano desde 2022
+
+
+def dia_cdmx(iso_utc: str) -> date:
+    """Día calendario en Ciudad de México de un created_at en ISO UTC."""
+    d = datetime.fromisoformat(iso_utc)
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return d.astimezone(_CDMX).date()
+
+
+def atendiendo(conn) -> str | None:
+    fila = conn.execute("select valor from ajustes where clave='atiende'").fetchone()
+    return fila["valor"] if fila else None
 
 
 def abrir(path: str) -> sqlite3.Connection:
@@ -76,6 +94,9 @@ def abrir(path: str) -> sqlite3.Connection:
         "create table if not exists pregones (id integer primary key autoincrement,"
         " texto text not null, created_at text not null)"
     )
+    conn.execute("create table if not exists efectivo (id integer primary key, cents integer not null,"
+                 " atendio text, created_at text not null)")
+    conn.execute("create table if not exists ajustes (clave text primary key, valor text)")
     _columnas_pagos(conn)
     if "origen" not in {f["name"] for f in conn.execute("pragma table_info(operaciones)")}:
         conn.execute("alter table operaciones add column origen text")
@@ -247,8 +268,8 @@ def _insertar_pago(conn, transaction_id, tipo, amount, concept, num_ref, date_pa
         """
         insert or ignore into pagos (
             transaction_id, tipo, amount, concept, num_ref, date_paid,
-            canal, puesto, webhook_id, created_at
-        ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            canal, puesto, webhook_id, created_at, atendio
+        ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             transaction_id,
@@ -261,6 +282,7 @@ def _insertar_pago(conn, transaction_id, tipo, amount, concept, num_ref, date_pa
             puesto,
             webhook_id,
             datetime.now(timezone.utc).isoformat(),
+            atendiendo(conn),
         ),
     )
     if cursor.rowcount == 1 and extra:
@@ -409,14 +431,16 @@ def resolver(conn, op_id, estado) -> bool:
 
 
 def cartones(conn) -> list[dict]:
-    """Cartones activos con sus ventas de hoy (hora local)."""
+    """Cartones activos con sus ventas de hoy (día de Ciudad de México)."""
+    hoy = dia_cdmx(datetime.now(timezone.utc).isoformat())
     with _CANDADO:
-        filas = conn.execute(
-            "select c.op_id, c.nombre, c.cents, (select count(*) from pagos p where p.carton_op=c.op_id"
-            " and date(p.created_at,'localtime')=date('now','localtime')) as ventas_hoy"
-            " from cartones c where c.retirado_at is null order by c.rowid"
-        ).fetchall()
-    return [dict(f) for f in filas]
+        filas = [dict(f) for f in conn.execute(
+            "select op_id, nombre, cents from cartones where retirado_at is null order by rowid")]
+        for f in filas:
+            f["ventas_hoy"] = sum(
+                dia_cdmx(p["created_at"]) == hoy for p in conn.execute(
+                    "select created_at from pagos where carton_op=?", (f["op_id"],)))
+    return filas
 
 
 def carton_activo(conn, nombre) -> bool:

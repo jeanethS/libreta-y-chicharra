@@ -7,6 +7,7 @@ import time
 
 from chicharra.confirmacion import Confirmaciones
 from chicharra.png import a_rgb
+from chicharra import libreta
 from chicharra.pey import PeyError, PeyIncierto, centavos, pesos, telefono_mx, tope_centavos
 from chicharra.registro import (aviso, cartones, crear_operacion, listar, marcar_operacion,
                                 carton_activo, retirar_carton, tiene_incierto)
@@ -51,6 +52,9 @@ _LISTA = re.compile(r"qu[eé] se ha cobrado|movimientos|registro", re.IGNORECASE
 _CARTON = re.compile(r"cart[oó]n\s+(.+?)\s+\$\s*(\d+(?:[.,]\d{1,2})?)", re.IGNORECASE)
 _MIS_CARTONES = re.compile(r"mis\s+cartones", re.IGNORECASE)
 _BAJA_CARTON = re.compile(r"baja\s+cart[oó]n\s+(.+)", re.IGNORECASE)
+_ATIENDE = re.compile(r"atiende\s+(.+)", re.IGNORECASE)
+_EFECTIVO = re.compile(r"efectivo\s+(.+)", re.IGNORECASE)
+_CORTE = re.compile(r"corte", re.IGNORECASE)
 _QR = re.compile(r"\bqr\b", re.IGNORECASE)
 
 AVISO_DINERO = "La prueba mueve dinero real y no se devuelve."
@@ -85,6 +89,9 @@ class Agente:
         carton = self._comando_carton(limpio, dueno, chat)
         if carton:
             return carton
+        otro = self._comando_libreta(limpio, dueno, chat)
+        if otro:
+            return otro
         if _LISTA.search(limpio):
             return Resultado(self._lista())
         cobro = _COBRA.search(limpio)
@@ -141,11 +148,16 @@ class Agente:
         )
 
     def _confirmar(self, codigo: str, dueno, chat) -> Resultado:
-        if not self.cobros_activos:
-            return Resultado(PAUSADOS)
         datos = self.confirmaciones.consumir(dueno, chat, codigo)
         if datos is None:
+            if not self.cobros_activos:
+                return Resultado(PAUSADOS)
             return Resultado("No hay un cobro por confirmar con ese código, o ya venció. Pídelo de nuevo.")
+        if datos["tipo"] == "efectivo":
+            total = libreta.apuntar_efectivo(self.conn, datos["cents"], datos["atendio"])
+            return Resultado(f"Apuntado. Efectivo de ${pesos(total)} guardado.")
+        if not self.cobros_activos:
+            return Resultado(PAUSADOS)
         sin_cobro = self._no_se_puede(datos["cents"])  # se revalida al consumir
         if sin_cobro or self.conn is None or self.pey is None:
             return Resultado(sin_cobro or SIN_REGISTRO)
@@ -290,6 +302,35 @@ class Agente:
         concepto = " · ".join(p for p in (nombre, self.puesto_nombre, self.puesto_ruta) if p)[:100]
         datos = {"tipo": "carton", "cents": cents, "concepto": concepto, "nombre": nombre}
         return self._borrador(datos, f"armar el cartón {nombre} por ${pesos(cents)} MXN", dueno, chat)
+
+    def _comando_libreta(self, limpio, dueno, chat) -> Resultado | None:
+        m = _ATIENDE.fullmatch(limpio)
+        if m:
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            nombre = m.group(1).strip()[:40].strip()
+            libreta.atiende(self.conn, nombre)
+            return Resultado(f"Atiende {nombre}. Los pagos nuevos se apuntan a su nombre.")
+        m = _EFECTIVO.fullmatch(limpio)
+        if m:
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            try:
+                cents = [centavos(x.strip().lstrip("$")) for x in m.group(1).split(";") if x.strip()]
+            except ValueError:
+                cents = []
+            if not cents or any(c <= 0 for c in cents):
+                return Resultado("No entendí el efectivo. Escribe por ejemplo: efectivo 50; 80; 35")
+            codigo = self.confirmaciones.crear(dueno, chat, {"tipo": "efectivo", "cents": cents,
+                                                          "atendio": libreta.atendiendo(self.conn)})
+            lineas = "\n".join(f"- ${pesos(c)}" for c in cents)
+            return Resultado(f"Revisa el efectivo:\n{lineas}\nTotal ${pesos(sum(cents))}. "
+                             f"Aún no está guardado. Para guardarlo responde: confirmar {codigo}.")
+        if _CORTE.fullmatch(limpio):
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            return Resultado(libreta.texto_corte(libreta.corte(self.conn, libreta.hoy())))
+        return None
 
     def _lista(self) -> str:
         if self.conn is None:
