@@ -1,5 +1,6 @@
 """Servidor del bot. Escucha a WhatsApp y a pey. Sirve /guia y /privacidad."""
 
+import hmac
 import json
 import logging
 import os
@@ -9,12 +10,12 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from chicharra import openrouter, ticket, voz
+from chicharra import openrouter, pregon, ticket, voz
 from chicharra.agente import Agente, atender
 from chicharra.firma import FirmaInvalida, verificar
 from chicharra.limites import Limites
 from chicharra.pey import Pey
-from chicharra.registro import abrir, aviso, registrar_pago
+from chicharra.registro import abrir, registrar_pago
 from chicharra.whatsapp import (
     HOSTS_KAPSO, KAPSO_API, cuerpo_imagen, cuerpo_texto, descargar_media, extraer,
     extraer_kapso, firma_kapso_valida, firma_valida, multipart_imagen,
@@ -49,6 +50,7 @@ class Config:
         self.kapso_api_key = os.environ.get("KAPSO_API_KEY", "")
         self.kapso_phone_number_id = os.environ.get("KAPSO_PHONE_NUMBER_ID", "")
         self.kapso_webhook_secret = os.environ.get("KAPSO_WEBHOOK_SECRET", "")
+        self.bocina_token = os.environ.get("BOCINA_TOKEN", "")
         self.owner_whatsapp = os.environ.get("OWNER_WHATSAPP", "")
         self.openrouter_api_key = os.environ.get("OPENROUTER_API_KEY", "")
         self.cobros_activos = os.environ.get("COBROS_ACTIVOS") != "0"
@@ -140,7 +142,27 @@ def handler(config: Config, conn, pey, limites=None):
             if ruta.path in ("/guia", "/privacidad"):
                 self._html(ESTATICO / (ruta.path[1:] + ".html"))
                 return
+            if ruta.path == "/bocina":
+                self._html(ESTATICO / "bocina.html")
+                return
+            if ruta.path == "/bocina/eventos":
+                self._bocina(ruta.query)
+                return
             self._json(404, {"error": "no existe"})
+
+        def _bocina(self, query: str):
+            if not config.bocina_token:
+                self._json(503, {"error": "bocina no configurada"})
+                return
+            dado = self.headers.get("Authorization", "")
+            if not hmac.compare_digest(dado.encode(), f"Bearer {config.bocina_token}".encode()):
+                self._json(401, {"error": "no autorizado"})
+                return
+            try:
+                ultimo = int(parse_qs(query).get("desde", ["0"])[0])
+            except ValueError:
+                ultimo = 0
+            self._json(200, pregon.desde(conn, ultimo))
 
         def do_POST(self):
             ruta = urlparse(self.path).path
@@ -314,12 +336,7 @@ def handler(config: Config, conn, pey, limites=None):
                 return
             texto = ""
             if nuevo:
-                texto = aviso(
-                    {
-                        "amount": evento.get("amount"),
-                        "concept": evento.get("concept"),
-                    }
-                )
+                texto = pregon.guardar(conn, str(evento["transactionId"]))
                 if config.owner_whatsapp:
                     self._avisar(config.owner_whatsapp, texto)
             self._json(200, {"ok": True, "nuevo": nuevo, "aviso": texto})

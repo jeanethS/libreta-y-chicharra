@@ -69,6 +69,10 @@ def abrir(path: str) -> sqlite3.Connection:
         "create table if not exists cartones (op_id text primary key, nombre text,"
         " cents integer, retirado_at text)"
     )
+    conn.execute(
+        "create table if not exists pregones (id integer primary key autoincrement,"
+        " texto text not null, created_at text not null)"
+    )
     _columnas_pagos(conn)
     conn.commit()
     return conn
