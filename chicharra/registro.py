@@ -3,13 +3,16 @@
 import secrets
 import sqlite3
 import threading
-from datetime import date, datetime, timezone
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from chicharra.pey import centavos
 
 _CANDADO = threading.RLock()
-_CDMX = ZoneInfo("America/Mexico_City")
+try:
+    _CDMX = ZoneInfo("America/Mexico_City")
+except ZoneInfoNotFoundError:  # sin tzdata
+    _CDMX = timezone(timedelta(hours=-6))  # CDMX sin horario de verano desde 2022
 
 
 def dia_cdmx(iso_utc: str) -> date:

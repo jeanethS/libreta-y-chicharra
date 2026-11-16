@@ -58,6 +58,15 @@ class LibretaTests(Base):
         self.agente.responder(f"confirmar {self.codigo(r)}")
         self.assertEqual(corte(self.conn, HOY)["efectivo"], 13000)
 
+    def test_efectivo_se_guarda_con_cobros_en_pausa(self):
+        a = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj, cobros_activos=False)
+        r = a.responder("efectivo 50; 80")
+        a.responder(f"confirmar {self.codigo(r)}")
+        self.assertEqual(corte(self.conn, HOY)["efectivo"], 13000)
+
+    def test_dia_cdmx(self):
+        self.assertEqual(dia_cdmx("2026-11-17T05:30:00+00:00"), date(2026, 11, 16))
+
     def test_comandos_atiende_y_corte(self):
         self.assertIn("Toño", self.agente.responder("atiende Toño").texto)
         self.assertEqual(atendiendo(self.conn), "Toño")

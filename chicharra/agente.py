@@ -144,14 +144,14 @@ class Agente:
         )
 
     def _confirmar(self, codigo: str, dueno, chat) -> Resultado:
-        if not self.cobros_activos:
-            return Resultado(PAUSADOS)
         datos = self.confirmaciones.consumir(dueno, chat, codigo)
         if datos is None:
             return Resultado("No hay un cobro por confirmar con ese código, o ya venció. Pídelo de nuevo.")
         if datos["tipo"] == "efectivo":
-            total = libreta.apuntar_efectivo(self.conn, datos["cents"], libreta.atendiendo(self.conn))
+            total = libreta.apuntar_efectivo(self.conn, datos["cents"], datos["atendio"])
             return Resultado(f"Apuntado. Efectivo de ${pesos(total)} guardado.")
+        if not self.cobros_activos:
+            return Resultado(PAUSADOS)
         sin_cobro = self._no_se_puede(datos["cents"])  # se revalida al consumir
         if sin_cobro or self.conn is None or self.pey is None:
             return Resultado(sin_cobro or SIN_REGISTRO)
@@ -289,8 +289,9 @@ class Agente:
         if m:
             if self.conn is None:
                 return Resultado("Todavía no hay registro.")
-            libreta.atiende(self.conn, m.group(1).strip())
-            return Resultado(f"Atiende {m.group(1).strip()}. Los pagos nuevos se apuntan a su nombre.")
+            nombre = m.group(1).strip()[:40].strip()
+            libreta.atiende(self.conn, nombre)
+            return Resultado(f"Atiende {nombre}. Los pagos nuevos se apuntan a su nombre.")
         m = _EFECTIVO.fullmatch(limpio)
         if m:
             if self.conn is None:
@@ -301,7 +302,8 @@ class Agente:
                 cents = []
             if not cents or any(c <= 0 for c in cents):
                 return Resultado("No entendí el efectivo. Escribe por ejemplo: efectivo 50; 80; 35")
-            codigo = self.confirmaciones.crear(dueno, chat, {"tipo": "efectivo", "cents": cents})
+            codigo = self.confirmaciones.crear(dueno, chat, {"tipo": "efectivo", "cents": cents,
+                                                          "atendio": libreta.atendiendo(self.conn)})
             lineas = "\n".join(f"- ${pesos(c)}" for c in cents)
             return Resultado(f"Revisa el efectivo:\n{lineas}\nTotal ${pesos(sum(cents))}. "
                              f"Aún no está guardado. Para guardarlo responde: confirmar {codigo}.")
