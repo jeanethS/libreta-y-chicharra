@@ -155,6 +155,18 @@ class Pey:
                 return pagos
             vistos.add(token)
 
+    def pagina_qr(self, qr_id: str, token: str | None = None) -> dict:
+        ruta = f"/transaction/codi/qr/{urllib.parse.quote(str(qr_id), safe='')}"
+        if token:
+            ruta += "?nextToken=" + urllib.parse.quote(token, safe="")
+        return self._llamar("GET", ruta)
+
+    def consultar_link(self, link_id: str) -> dict:
+        return self._llamar("GET", "/payment-link/" + urllib.parse.quote(str(link_id), safe=""))
+
+    def consultar_transaccion(self, transaction_id: str) -> dict:
+        return self._llamar("GET", "/transaction/" + urllib.parse.quote(str(transaction_id), safe=""))
+
     def alta_cuenta(self, *, alias, name, clabe, entity) -> dict:
         if not re.fullmatch(r"[0-9]{18}", str(clabe)):
             raise PeyError(400, "la CLABE tiene que ser de 18 dígitos")

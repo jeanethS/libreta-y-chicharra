@@ -1,0 +1,84 @@
+import importlib
+import importlib.util
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+
+from chicharra.registro import abrir, crear_operacion, marcar_operacion
+
+
+class MantenimientoTests(unittest.TestCase):
+    def setUp(self):
+        self.conn = abrir(":memory:")
+        self.addCleanup(self.conn.close)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.destino = Path(self.tmp.name) / "respaldos"
+
+    def modulo(self):
+        self.assertIsNotNone(importlib.util.find_spec("chicharra.mantenimiento"))
+        return importlib.import_module("chicharra.mantenimiento")
+
+    def test_respaldo_se_restaura_y_es_privado(self):
+        m = self.modulo()
+        self.conn.execute("insert into efectivo(cents,created_at) values(10,'2026-11-16T12:00:00+00:00')")
+        self.conn.commit()
+        ruta = m.respaldar(self.conn, self.destino)
+        with sqlite3.connect(ruta) as copia:
+            self.assertEqual(copia.execute("select cents from efectivo").fetchone()[0], 10)
+        self.assertEqual(os.stat(ruta).st_mode & 0o777, 0o600)
+        self.assertEqual(os.stat(self.destino).st_mode & 0o777, 0o700)
+
+    def test_paso_hace_una_peticion_y_reanuda_pagina_sin_duplicar(self):
+        m = self.modulo()
+        op = crear_operacion(self.conn, "local", "local", "carton", 1, "Gorras")
+        marcar_operacion(self.conn, op["op_id"], "creada", qr_id="q1", carton=("Gorras", 1))
+        llamadas = []
+
+        class Pey:
+            def pagina_qr(self, qr, token=None):
+                llamadas.append((qr, token))
+                return {"data": [{"id": "t1", "status": "PAID", "amount": 0.01}],
+                        "nextToken": "pagina2" if token is None else None}
+
+        m.paso(self.conn, Pey(), self.destino)
+        self.assertEqual(llamadas, [("q1", None)])
+        m.paso(self.conn, Pey(), self.destino)
+        self.assertEqual(llamadas, [("q1", None), ("q1", "pagina2")])
+        self.assertEqual(self.conn.execute("select count(*) from pagos").fetchone()[0], 1)
+        self.assertEqual(len(list(self.destino.glob("*.sqlite"))), 1)
+
+    def test_link_perdido_se_recupera_y_no_se_vuelve_a_consultar(self):
+        m = self.modulo()
+        op = crear_operacion(self.conn, "local", "local", "link", 1, "Venta", origen="link")
+        marcar_operacion(self.conn, op["op_id"], "creada", link_id="pl1")
+        llamadas = []
+
+        class Pey:
+            def consultar_link(self, link):
+                llamadas.append(link)
+                return {"status": "paid", "transactions": [{"transactionId": "t1", "amount": 0.01}]}
+
+        m.paso(self.conn, Pey(), self.destino)
+        m.paso(self.conn, Pey(), self.destino)
+        self.assertEqual(llamadas, ["pl1"])
+        self.assertEqual(self.conn.execute("select estado from operaciones").fetchone()[0], "pagado")
+
+    def test_error_de_pey_no_impide_el_respaldo(self):
+        m = self.modulo()
+        op = crear_operacion(self.conn, "local", "local", "carton", 1, "Gorras")
+        marcar_operacion(self.conn, op["op_id"], "creada", qr_id="q1", carton=("Gorras", 1))
+
+        class Pey:
+            def pagina_qr(self, qr, token=None):
+                raise TimeoutError("no hay red")
+
+        with self.assertLogs("chicharra", "WARNING"):
+            m.paso(self.conn, Pey(), self.destino)
+        self.assertEqual(len(list(self.destino.glob("*.sqlite"))), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
