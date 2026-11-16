@@ -646,5 +646,27 @@ class RespuestaRaraTests(Base):
         self.assertIsNotNone(crear_operacion(self.conn, "d", "c", "push", 1, "x"))
 
 
+class OrigenTests(Base):
+    def test_origen_queda_en_el_mismo_insert(self):
+        for origen in ("pedido", "canasta", None):
+            op = crear_operacion(self.conn, "d", "c", "link", 1, "x", origen=origen)
+            fila = self.conn.execute("select origen from operaciones where op_id=?", (op["op_id"],)).fetchone()
+            self.assertEqual(fila["origen"], origen)
+            self.conn.execute("update operaciones set estado='creada'")
+
+    def test_canasta_ya_trae_origen_cuando_llama_a_pey(self):
+        vistos = []
+        original = self._transport
+
+        def transporte(*args):
+            vistos.append(self.conn.execute("select origen from operaciones").fetchone()["origen"])
+            return original(*args)
+        self.pey.transport = transporte
+        ag = self.agente()
+        ag.responder(f"confirmar {self.codigo(ag.responder('cobra 0.01', dueno='d', chat='c'))}",
+                     dueno="d", chat="c")
+        self.assertEqual(vistos, ["canasta"])
+
+
 if __name__ == "__main__":
     unittest.main()

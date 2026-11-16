@@ -118,7 +118,8 @@ def _columnas_pagos(conn) -> None:
             conn.execute(f"alter table pagos add column {col} {tipo}")
 
 
-def crear_operacion(conn, dueno, chat, tipo, amount_cents, concept, bank_account_id=None) -> dict:
+def crear_operacion(conn, dueno, chat, tipo, amount_cents, concept, bank_account_id=None,
+                    origen=None) -> dict:
     """Guarda la operación en estado 'creando' ANTES de llamar a pey.
 
     Devuelve None si el dueño ya tiene una operación creando o incierta: revisar y
@@ -137,9 +138,9 @@ def crear_operacion(conn, dueno, chat, tipo, amount_cents, concept, bank_account
             try:
                 conn.execute(
                     "insert into operaciones (op_id, dueno, chat, tipo, amount_cents, concept,"
-                    " num_ref, bank_account_id, estado, created_at) values (?,?,?,?,?,?,?,?,?,?)",
+                    " num_ref, bank_account_id, estado, created_at, origen) values (?,?,?,?,?,?,?,?,?,?,?)",
                     (op_id, dueno, chat, tipo, amount_cents, concept, num_ref,
-                     bank_account_id or None, "creando", datetime.now(timezone.utc).isoformat()),
+                     bank_account_id or None, "creando", datetime.now(timezone.utc).isoformat(), origen),
                 )
             except sqlite3.IntegrityError:
                 continue

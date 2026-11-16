@@ -191,11 +191,8 @@ class Agente:
 
     def _crear(self, datos, dueno, chat):
         cuenta = getattr(self.pey, "bank_account_id", None)
-        op = crear_operacion(self.conn, dueno, chat, datos["tipo"], datos["cents"], datos["concepto"], cuenta)
-        if op and datos.get("origen"):
-            self.conn.execute("update operaciones set origen=? where op_id=?", (datos["origen"], op["op_id"]))
-            self.conn.commit()
-        return op
+        return crear_operacion(self.conn, dueno, chat, datos["tipo"], datos["cents"], datos["concepto"],
+                               cuenta, origen=datos.get("origen"))
 
     def _en_duda(self, op) -> str:
         """Algo inesperado entre pey y el registro: la operación no se queda en 'creando'."""
