@@ -140,15 +140,16 @@ class Pey:
         return self._llamar("POST", "/payment-link/create", cuerpo)
 
     def pagos_qr(self, qr_id: str) -> list[dict]:
-        base = f"/transaction/codi/qr/{qr_id}"
-        pagos, token = [], None
+        base = f"/transaction/codi/qr/{urllib.parse.quote(str(qr_id), safe='')}"
+        pagos, token, vistos = [], None, set()
         while True:
             ruta = base + (f"?nextToken={urllib.parse.quote(token, safe='')}" if token else "")
             pagina = self._llamar("GET", ruta)
             pagos += pagina.get("data") or []
             token = pagina.get("nextToken")
-            if not token:
+            if not token or token in vistos:
                 return pagos
+            vistos.add(token)
 
     def alta_cuenta(self, *, alias, name, clabe, entity) -> dict:
         if not re.fullmatch(r"[0-9]{18}", str(clabe)):
