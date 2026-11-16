@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cobrar | Libreta y Chicharra</title>
+<style>
+body{font:1.2rem system-ui;max-width:28rem;margin:2rem auto;padding:0 1rem;background:#fff8eb;color:#202018}
+input,button{font:inherit;padding:.8rem;box-sizing:border-box;width:100%;margin:.4rem 0}button{cursor:pointer}
+label{display:block;margin-top:1rem}pre{white-space:pre-wrap}img{max-width:100%}
+</style>
+<h1>Cobrar</h1>
+<p>Acceso privado del puesto. Cada cobro requiere tu código de confirmación.</p>
+<label for="token">Clave de acceso del puesto</label>
+<input id="token" type="password" autocomplete="off">
+<form id="cobro">
+  <label for="monto">Monto en pesos</label>
+  <input id="monto" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" required placeholder="0.01">
+  <button>Revisar cobro</button>
+</form>
+<form id="confirmacion" hidden>
+  <label for="codigo">Código de confirmación</label>
+  <input id="codigo" pattern="[0-9A-Fa-f]{6}" maxlength="6" autocomplete="off" required>
+  <button>Confirmar cobro</button>
+</form>
+<pre id="respuesta" role="status" aria-live="polite"></pre>
+<img id="qr" alt="QR para pagar este cobro" hidden>
+<script>
+(function () {
+  var token = document.getElementById("token"), monto = document.getElementById("monto");
+  var cobro = document.getElementById("cobro"), confirmar = document.getElementById("confirmacion");
+  var codigo = document.getElementById("codigo"), respuesta = document.getElementById("respuesta");
+  var qr = document.getElementById("qr"), enviando = false;
+  token.value = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+  async function enviar(texto) {
+    if (enviando) return;
+    if (!token.value) { respuesta.textContent = "Falta la clave de acceso del puesto."; return; }
+    enviando = true;
+    qr.hidden = true;
+    confirmar.hidden = true;
+    try {
+      var r = await fetch("/mensaje", {method: "POST", headers: {
+        "Content-Type": "application/json", Authorization: "Bearer " + token.value
+      }, body: JSON.stringify({texto: texto})});
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "No se pudo consultar. Revisa el estado antes de volver a cobrar.");
+      respuesta.textContent = d.texto;
+      confirmar.hidden = !/confirmar [0-9A-F]{6}/.test(d.texto);
+      codigo.value = "";
+      if (d.imagen) { qr.src = "data:image/png;base64," + d.imagen; qr.hidden = false; }
+      else if (d.qr_texto) respuesta.textContent += "\npey no envió imagen del QR. Usa WhatsApp para compartir el cobro.";
+    } catch (e) { respuesta.textContent = e.message; }
+    finally { enviando = false; }
+  }
+  cobro.onsubmit = function (e) { e.preventDefault(); enviar("cobra " + monto.value); };
+  confirmar.onsubmit = function (e) { e.preventDefault(); enviar("confirmar " + codigo.value); };
+})();
+</script>
+</html>

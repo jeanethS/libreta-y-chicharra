@@ -1,5 +1,6 @@
 """Servidor del bot. Escucha a WhatsApp y a pey. Sirve /guia y /privacidad."""
 
+import base64
 import hmac
 import json
 import logging
@@ -16,7 +17,7 @@ from chicharra.agente import Agente, atender
 from chicharra.firma import FirmaInvalida, verificar
 from chicharra.limites import Limites
 from chicharra.pey import Pey
-from chicharra.registro import abrir, aviso, registrar_link, registrar_pago
+from chicharra.registro import _CANDADO, abrir, aviso, registrar_link, registrar_pago
 from chicharra.whatsapp import (
     HOSTS_KAPSO, KAPSO_API, cuerpo_imagen, cuerpo_texto, descargar_media, extraer,
     extraer_kapso, firma_kapso_valida, firma_valida, multipart_imagen,
@@ -148,6 +149,9 @@ def handler(config: Config, conn, pey, limites=None):
             if ruta.path == "/bocina":
                 self._html(ESTATICO / "bocina.html")
                 return
+            if ruta.path == "/calculadora":
+                self._html(ESTATICO / "calculadora.html")
+                return
             if ruta.path == "/bocina/eventos":
                 self._bocina(ruta.query)
                 return
@@ -213,8 +217,18 @@ def handler(config: Config, conn, pey, limites=None):
             except json.JSONDecodeError:
                 self._json(400, {"error": "json inválido"})
                 return
-            resultado = atender({"tipo": "text", "texto": data.get("texto", "")}, agente)
-            self._json(200, {"texto": resultado.texto, "tiene_imagen": resultado.imagen is not None})
+            if not isinstance(data, dict) or not isinstance(data.get("texto", ""), str):
+                self._json(400, {"error": "json inválido"})
+                return
+            texto = data.get("texto", "")
+            limite = self._cupo("local", texto)
+            if limite:
+                self._json(429, {"error": limite})
+                return
+            resultado = atender({"tipo": "text", "texto": texto}, agente)
+            self._json(200, {"texto": resultado.texto, "tiene_imagen": resultado.imagen is not None,
+                             "qr_texto": resultado.qr_texto,
+                             "imagen": base64.b64encode(resultado.imagen).decode() if resultado.imagen else None})
 
         def _whatsapp(self, cuerpo: bytes):
             kapso = config.whatsapp_provider == "kapso"
@@ -355,7 +369,10 @@ def handler(config: Config, conn, pey, limites=None):
                 self._json(200, {"ok": True})
                 return
             try:
-                nuevo = registrar_pago(conn, evento, self.headers.get("webhook-id"))
+                with _CANDADO:
+                    ultimo = conn.execute("select coalesce(max(id),0) from pregones").fetchone()[0]
+                    nuevo = registrar_pago(conn, evento, self.headers.get("webhook-id"))
+                    alertas = pregon.desde(conn, ultimo)["pregones"] if not nuevo else []
             except ValueError:
                 self._json(400, {"error": "falta transactionId"})
                 return
@@ -366,8 +383,10 @@ def handler(config: Config, conn, pey, limites=None):
                 except Exception:
                     log.exception("pregón no armado")
                     texto = aviso({"amount": evento.get("amount"), "concept": evento.get("concept")})
-                if config.owner_whatsapp:
-                    self._avisar(config.owner_whatsapp, texto)
+            elif alertas:
+                texto = " ".join(a["texto"] for a in alertas)
+            if texto and config.owner_whatsapp:
+                self._avisar(config.owner_whatsapp, texto)
             self._json(200, {"ok": True, "nuevo": nuevo, "aviso": texto})
 
         def _salida(self):
