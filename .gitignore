@@ -10,3 +10,7 @@ data/
 avances/
 __pycache__/
 *.pyc
+graphify-out/
+pitch/
+*.pdf
+.superpowers/
