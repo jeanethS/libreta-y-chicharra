@@ -45,6 +45,7 @@ _COBRA = re.compile(
     r"cobra(?:r|me)?\s+\$?\s*(-?[\d.,]+)\s*(?:pesos?)?\s*(?:a|al)\s*(?:(?:n[uú]mero|cel(?:ular)?|tel[eé]fono)\s*)?([+\d][\d\s-]{8,22})",
     re.IGNORECASE,
 )
+_COBRA_CANASTA = re.compile(r"cobra(?:r|me)?\s+\$?\s*(-?[\d.,]+)\s*(?:pesos?)?\s*$", re.IGNORECASE)
 _CONFIRMA = re.compile(r"confirmar\s+([0-9A-F]{6})", re.IGNORECASE)
 _LISTA = re.compile(r"qu[eé] se ha cobrado|movimientos|registro", re.IGNORECASE)
 _CARTON = re.compile(r"cart[oó]n\s+(.+?)\s+\$\s*(\d+(?:[.,]\d{1,2})?)", re.IGNORECASE)
@@ -89,6 +90,9 @@ class Agente:
         cobro = _COBRA.search(limpio)
         if cobro:
             return self.cobrar(cobro.group(2), cobro.group(1), CONCEPTO, dueno=dueno, chat=chat)
+        canasta = _COBRA_CANASTA.search(limpio)
+        if canasta:
+            return self._qr(dueno, chat, canasta.group(1), "canasta")
         if _QR.search(limpio):
             return self._qr(dueno, chat)
         return Resultado(AYUDA)
@@ -153,7 +157,11 @@ class Agente:
 
     def _crear(self, datos, dueno, chat):
         cuenta = getattr(self.pey, "bank_account_id", None)
-        return crear_operacion(self.conn, dueno, chat, datos["tipo"], datos["cents"], datos["concepto"], cuenta)
+        op = crear_operacion(self.conn, dueno, chat, datos["tipo"], datos["cents"], datos["concepto"], cuenta)
+        if op and datos.get("origen"):
+            self.conn.execute("update operaciones set origen=? where op_id=?", (datos["origen"], op["op_id"]))
+            self.conn.commit()
+        return op
 
     def _ejecutar_push(self, datos, dueno, chat) -> Resultado:
         op = self._crear(datos, dueno, chat)
@@ -185,21 +193,30 @@ class Agente:
             texto += " " + aviso(pago)
         return Resultado(texto)
 
-    def _qr(self, dueno, chat) -> Resultado:
+    def _qr(self, dueno, chat, monto=None, origen=None) -> Resultado:
         if not self.cobros_activos:
             return Resultado(PAUSADOS)
+        if monto is None:
+            cents = self.max_cents or 0
+        else:
+            try:
+                cents = centavos(monto)
+            except ValueError:
+                return Resultado("No entendí el monto. Usa pesos con hasta dos decimales, por ejemplo 0.01.")
         if self.pey is None:
             return Resultado(
-                f"Entendí: QR del puesto por ${pesos(self.max_cents or 0)}. "
+                f"Entendí: QR del puesto por ${pesos(cents)}. "
                 "Falta PEY_API_KEY, así que no lo pedí."
             )
-        sin_cobro = self._no_se_puede(self.max_cents or 0)
+        sin_cobro = self._no_se_puede(cents)
         if sin_cobro:
             return Resultado(sin_cobro)
         if self.conn is None:
             return Resultado(SIN_REGISTRO)
-        datos = {"tipo": "qr", "cents": self.max_cents, "concepto": "Puesto"}
-        return self._borrador(datos, f"armar el QR del puesto por ${pesos(self.max_cents)} MXN", dueno, chat)
+        datos = {"tipo": "qr", "cents": cents, "concepto": "Puesto"}
+        if origen:
+            datos["origen"] = origen
+        return self._borrador(datos, f"armar el QR del puesto por ${pesos(cents)} MXN", dueno, chat)
 
     def _ejecutar_qr(self, datos, dueno, chat) -> Resultado:
         op = self._crear(datos, dueno, chat)

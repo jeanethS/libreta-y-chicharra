@@ -70,6 +70,8 @@ def abrir(path: str) -> sqlite3.Connection:
         " cents integer, retirado_at text)"
     )
     _columnas_pagos(conn)
+    if "origen" not in {f["name"] for f in conn.execute("pragma table_info(operaciones)")}:
+        conn.execute("alter table operaciones add column origen text")
     conn.commit()
     return conn
 
@@ -264,9 +266,11 @@ def _insertar_pago(conn, transaction_id, tipo, amount, concept, num_ref, date_pa
 
 def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id) -> bool:
     """Guarda el pago, quita el evento pendiente y marca la operación pagada."""
-    op = conn.execute("select tipo from operaciones where op_id=?", (op_id,)).fetchone()
+    op = conn.execute("select tipo, origen from operaciones where op_id=?", (op_id,)).fetchone()
     carton = op is not None and op["tipo"] == "carton"
     extra = None
+    if op is not None and op["origen"] == "canasta":
+        extra = {"origen": "canasta", "carton_op": None, "retirado": 0}
     if carton:
         c = conn.execute("select retirado_at from cartones where op_id=?", (op_id,)).fetchone()
         extra = {"origen": "carton", "carton_op": op_id,
