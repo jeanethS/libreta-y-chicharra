@@ -1,13 +1,15 @@
 """El bot. WhatsApp y la nota de voz llegan aquí como texto y piden el mismo cobro."""
 
 import base64
+import os
 import re
 import time
 
 from chicharra.confirmacion import Confirmaciones
 from chicharra.png import a_rgb
 from chicharra.pey import PeyError, PeyIncierto, centavos, pesos, telefono_mx, tope_centavos
-from chicharra.registro import aviso, crear_operacion, listar, marcar_operacion, tiene_incierto
+from chicharra.registro import (aviso, cartones, crear_operacion, listar, marcar_operacion,
+                                carton_activo, retirar_carton, tiene_incierto)
 
 AYUDA = (
     "Soy Varísimo, el bot de cobros. Escríbeme, por ejemplo: cobra 0.01 al 5512345678. "
@@ -45,6 +47,9 @@ _COBRA = re.compile(
 )
 _CONFIRMA = re.compile(r"confirmar\s+([0-9A-F]{6})", re.IGNORECASE)
 _LISTA = re.compile(r"qu[eé] se ha cobrado|movimientos|registro", re.IGNORECASE)
+_CARTON = re.compile(r"cart[oó]n\s+(.+?)\s+\$\s*(\d+(?:[.,]\d{1,2})?)", re.IGNORECASE)
+_MIS_CARTONES = re.compile(r"mis\s+cartones", re.IGNORECASE)
+_BAJA_CARTON = re.compile(r"baja\s+cart[oó]n\s+(.+)", re.IGNORECASE)
 _QR = re.compile(r"\bqr\b", re.IGNORECASE)
 
 AVISO_DINERO = "La prueba mueve dinero real y no se devuelve."
@@ -60,12 +65,14 @@ class Resultado:
 
 class Agente:
     def __init__(self, pey, conn, *, max_amount="0.01", reloj=time.monotonic,
-                 cobros_activos=True):
+                 cobros_activos=True, puesto_nombre=None, puesto_ruta=None):
         self.pey = pey
         self.conn = conn
         self.max_cents = tope_centavos(max_amount)  # None: cobros deshabilitados
         self.cobros_activos = cobros_activos
         self.confirmaciones = Confirmaciones(reloj)
+        self.puesto_nombre = os.environ.get("PUESTO_NOMBRE", "") if puesto_nombre is None else puesto_nombre
+        self.puesto_ruta = os.environ.get("PUESTO_RUTA", "") if puesto_ruta is None else puesto_ruta
 
     def responder(self, texto: str, dueno: str = "local", chat: str = "local") -> Resultado:
         limpio = " ".join((texto or "").split())
@@ -74,6 +81,9 @@ class Agente:
         confirma = _CONFIRMA.fullmatch(limpio)
         if confirma:
             return self._confirmar(confirma.group(1), dueno, chat)
+        carton = self._comando_carton(limpio, dueno, chat)
+        if carton:
+            return carton
         if _LISTA.search(limpio):
             return Resultado(self._lista())
         cobro = _COBRA.search(limpio)
@@ -137,7 +147,7 @@ class Agente:
             return Resultado(sin_cobro or SIN_REGISTRO)
         if tiene_incierto(self.conn, dueno):
             return Resultado(BLOQUEO_INCIERTO)
-        if datos["tipo"] == "qr":
+        if datos["tipo"] in ("qr", "carton"):
             return self._ejecutar_qr(datos, dueno, chat)
         return self._ejecutar_push(datos, dueno, chat)
 
@@ -208,7 +218,15 @@ class Agente:
         except PeyError as exc:
             marcar_operacion(self.conn, op["op_id"], "fallida")
             return Resultado(f"pey no pudo armar el QR: {exc.message}")
-        pagados = marcar_operacion(self.conn, op["op_id"], "creada", qr_id=respuesta.get("id"))
+        carton = (datos["nombre"], datos["cents"]) if datos["tipo"] == "carton" else None
+        pagados = marcar_operacion(self.conn, op["op_id"], "creada", qr_id=respuesta.get("id"),
+                                   carton=carton)
+        if carton:
+            texto = (f"Cartón {datos['nombre']} por ${pesos(datos['cents'])}. "
+                     "Imprímelo y pégalo en tu cartón. Si no gritó, no te pagaron.")
+            for pago in pagados:
+                texto += " " + aviso(pago)
+            return Resultado(texto, _png(respuesta.get("qrImage")), qr_texto=respuesta.get("qrString"))
         texto = (
             f"QR del puesto por ${pesos(datos['cents'])}. Se puede dejar pegado. "
             "Cuando alguien pague, aviso por aquí."
@@ -216,6 +234,45 @@ class Agente:
         for pago in pagados:
             texto += " " + aviso(pago)
         return Resultado(texto, _png(respuesta.get("qrImage")), qr_texto=respuesta.get("qrString"))
+
+    def _comando_carton(self, limpio, dueno, chat) -> Resultado | None:
+        if _MIS_CARTONES.fullmatch(limpio):
+            if self.conn is None:
+                return Resultado("Todavía no hay registro.")
+            filas = cartones(self.conn)
+            if not filas:
+                return Resultado("No tienes cartones activos.")
+            return Resultado("Tus cartones:\n" + "\n".join(
+                f"- {f['nombre']} ${pesos(f['cents'])}: {f['ventas_hoy']} hoy" for f in filas))
+        baja = _BAJA_CARTON.fullmatch(limpio)
+        if baja:
+            nombre = baja.group(1).strip()
+            if self.conn is not None and retirar_carton(self.conn, nombre):
+                return Resultado(f"Cartón {nombre} dado de baja. Si alguien aún lo paga, el pago se guarda marcado.")
+            return Resultado(f"No encontré un cartón activo que se llame {nombre}.")
+        m = _CARTON.fullmatch(limpio)
+        if not m:
+            return None
+        if not self.cobros_activos:
+            return Resultado(PAUSADOS)
+        try:
+            cents = centavos(m.group(2))
+        except ValueError:
+            return Resultado("No entendí el precio. Usa pesos con hasta dos decimales.")
+        nombre = m.group(1).strip()
+        sin_cobro = self._no_se_puede(cents)
+        if sin_cobro:
+            return Resultado(sin_cobro)
+        if self.pey is None:
+            return Resultado(f"Entendí: cartón {nombre} por ${pesos(cents)}. Falta PEY_API_KEY, así que no lo armé.")
+        if self.conn is None:
+            return Resultado(SIN_REGISTRO)
+        if carton_activo(self.conn, nombre):
+            return Resultado(f"Ya tienes un cartón activo que se llama {nombre}. "
+                             f"Si lo quieres rehacer, primero escribe: baja cartón {nombre}")
+        concepto = " · ".join(p for p in (nombre, self.puesto_nombre, self.puesto_ruta) if p)[:100]
+        datos = {"tipo": "carton", "cents": cents, "concepto": concepto, "nombre": nombre}
+        return self._borrador(datos, f"armar el cartón {nombre} por ${pesos(cents)} MXN", dueno, chat)
 
     def _lista(self) -> str:
         if self.conn is None:

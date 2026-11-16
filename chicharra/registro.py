@@ -65,8 +65,21 @@ def abrir(path: str) -> sqlite3.Connection:
         )
         """
     )
+    conn.execute(
+        "create table if not exists cartones (op_id text primary key, nombre text,"
+        " cents integer, retirado_at text)"
+    )
+    _columnas_pagos(conn)
     conn.commit()
     return conn
+
+
+def _columnas_pagos(conn) -> None:
+    tiene = {f["name"] for f in conn.execute("pragma table_info(pagos)")}
+    for col, tipo in (("origen", "text"), ("carton_op", "text"), ("atendio", "text"),
+                      ("retirado", "int default 0")):
+        if col not in tiene:
+            conn.execute(f"alter table pagos add column {col} {tipo}")
 
 
 def crear_operacion(conn, dueno, chat, tipo, amount_cents, concept, bank_account_id=None) -> dict:
@@ -99,7 +112,7 @@ def crear_operacion(conn, dueno, chat, tipo, amount_cents, concept, bank_account
     raise RuntimeError("no se pudo reservar la operación")
 
 
-def marcar_operacion(conn, op_id, estado, transaction_id=None, qr_id=None) -> list[dict]:
+def marcar_operacion(conn, op_id, estado, transaction_id=None, qr_id=None, carton=None) -> list[dict]:
     """Liga el id de pey a la operación y concilia los eventos pendientes de ese id.
 
     Devuelve los pagos que quedaron registrados en esta llamada.
@@ -110,6 +123,9 @@ def marcar_operacion(conn, op_id, estado, transaction_id=None, qr_id=None) -> li
             " codi_qr_id=coalesce(?, codi_qr_id) where op_id=?",
             (estado, transaction_id, qr_id, op_id),
         )
+        if carton:  # (nombre, cents): misma transacción que el 'creada'
+            conn.execute("insert or ignore into cartones (op_id, nombre, cents) values (?,?,?)",
+                         (op_id, carton[0], carton[1]))
         pagados = []
         if transaction_id:
             pagados = _reconciliar_pendientes(conn, op_id, por_qr=False, valor=str(transaction_id))
@@ -144,7 +160,8 @@ def _reconciliar_pendientes(conn, op_id, por_qr: bool, valor: str) -> list[dict]
             "codiQrId": pendiente["codi_qr_id"],
         }
         if not _monto_cuenta_ok(datos, fila):
-            conn.execute("update operaciones set estado=? where op_id=?", ("pendiente", op_id))
+            if fila["tipo"] != "carton":
+                conn.execute("update operaciones set estado=? where op_id=?", ("pendiente", op_id))
             continue
         if _recibir(conn, datos, transaction_id, op_id, pendiente["canal"], pendiente["puesto"],
                     pendiente["webhook_id"]):
@@ -216,7 +233,7 @@ def _guardar_pendiente(conn, evento, webhook_id, transaction_id) -> None:
 
 
 def _insertar_pago(conn, transaction_id, tipo, amount, concept, num_ref, date_paid,
-                   canal, puesto, webhook_id) -> bool:
+                   canal, puesto, webhook_id, extra=None) -> bool:
     cursor = conn.execute(
         """
         insert or ignore into pagos (
@@ -237,11 +254,23 @@ def _insertar_pago(conn, transaction_id, tipo, amount, concept, num_ref, date_pa
             datetime.now(timezone.utc).isoformat(),
         ),
     )
+    if cursor.rowcount == 1 and extra:
+        conn.execute(
+            "update pagos set origen=?, carton_op=?, retirado=? where transaction_id=?",
+            (extra["origen"], extra["carton_op"], extra["retirado"], transaction_id),
+        )
     return cursor.rowcount == 1
 
 
 def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id) -> bool:
     """Guarda el pago, quita el evento pendiente y marca la operación pagada."""
+    op = conn.execute("select tipo from operaciones where op_id=?", (op_id,)).fetchone()
+    carton = op is not None and op["tipo"] == "carton"
+    extra = None
+    if carton:
+        c = conn.execute("select retirado_at from cartones where op_id=?", (op_id,)).fetchone()
+        extra = {"origen": "carton", "carton_op": op_id,
+                 "retirado": 1 if c is not None and c["retirado_at"] else 0}
     nuevo = _insertar_pago(
         conn,
         transaction_id,
@@ -253,9 +282,10 @@ def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id) -> b
         canal=canal,
         puesto=puesto,
         webhook_id=webhook_id,
+        extra=extra,
     )
     conn.execute("delete from eventos where transaction_id=?", (transaction_id,))
-    if nuevo:
+    if nuevo and not carton:  # el QR de un cartón sigue aceptando pagos
         conn.execute("update operaciones set estado=? where op_id=?", ("pagado", op_id))
     return nuevo
 
@@ -270,7 +300,8 @@ def _procesar(conn, evento, webhook_id, transaction_id) -> bool:
         conn.commit()
         return False
     if not _monto_cuenta_ok(evento, fila):
-        conn.execute("update operaciones set estado=? where op_id=?", ("pendiente", fila["op_id"]))
+        if fila["tipo"] != "carton":
+            conn.execute("update operaciones set estado=? where op_id=?", ("pendiente", fila["op_id"]))
         _guardar_pendiente(conn, evento, webhook_id, transaction_id)
         conn.commit()
         return False
@@ -355,6 +386,34 @@ def resolver(conn, op_id, estado) -> bool:
         )
         conn.commit()
     return cur.rowcount == 1
+
+
+def cartones(conn) -> list[dict]:
+    """Cartones activos con sus ventas de hoy (hora local)."""
+    with _CANDADO:
+        filas = conn.execute(
+            "select c.op_id, c.nombre, c.cents, (select count(*) from pagos p where p.carton_op=c.op_id"
+            " and date(p.created_at,'localtime')=date('now','localtime')) as ventas_hoy"
+            " from cartones c where c.retirado_at is null order by c.rowid"
+        ).fetchall()
+    return [dict(f) for f in filas]
+
+
+def carton_activo(conn, nombre) -> bool:
+    with _CANDADO:
+        return conn.execute("select 1 from cartones where retirado_at is null and lower(nombre)=lower(?)",
+                            (nombre,)).fetchone() is not None
+
+
+def retirar_carton(conn, nombre) -> bool:
+    """Da de baja el cartón: su QR sigue vivo en pey, los pagos nuevos se guardan marcados."""
+    with _CANDADO:
+        cur = conn.execute(
+            "update cartones set retirado_at=? where retirado_at is null and lower(nombre)=lower(?)",
+            (datetime.now(timezone.utc).isoformat(), nombre),
+        )
+        conn.commit()
+    return cur.rowcount > 0
 
 
 if __name__ == "__main__":
