@@ -1,6 +1,7 @@
 """Idioma de la respuesta. La orden parseada no cambia, solo el texto."""
 
 import re
+import unicodedata
 
 from chicharra.agente import AYUDA
 
@@ -19,8 +20,8 @@ _MENSAJES = {
               "cobra 0.01 al 5512345678. Or ask: send the stall's qr.",
     },
     "TOPE": {
-        "es": "Ese monto pasa el tope de prueba de ${tope}. Los pagos de prueba no se devuelven.",
-        "en": "That amount is over the test limit of ${tope}. Test payments are not refunded.",
+        "es": "Ese monto pasa el máximo permitido de ${tope}. Los pagos no se devuelven.",
+        "en": "That amount exceeds the allowed limit of ${tope}. Payments are not refundable.",
     },
     "CELULAR": {
         "es": "El celular tiene que ser de 10 dígitos.",
@@ -31,6 +32,46 @@ _MENSAJES = {
         "en": "I got a voice note but I cannot transcribe it yet. Please write: cobra 0.01 al 5512345678.",
     },
 }
+
+_UNIDADES = {
+    "cero": 0, "un": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5,
+    "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10, "once": 11, "doce": 12,
+    "trece": 13, "catorce": 14, "quince": 15, "dieciseis": 16, "diecisiete": 17,
+    "dieciocho": 18, "diecinueve": 19, "veinte": 20, "veintiuno": 21, "veintidos": 22,
+    "veintitres": 23, "veinticuatro": 24, "veinticinco": 25, "veintiseis": 26,
+    "veintisiete": 27, "veintiocho": 28, "veintinueve": 29,
+}
+_DECENAS = {"treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60,
+            "setenta": 70, "ochenta": 80, "noventa": 90}
+_CENTENAS = {"cien": 100, "ciento": 100, "doscientos": 200, "trescientos": 300,
+             "cuatrocientos": 400, "quinientos": 500, "seiscientos": 600,
+             "setecientos": 700, "ochocientos": 800, "novecientos": 900}
+
+
+def monto_dictado(texto) -> str | None:
+    """Pesos enteros del 0 al 999, solo cuando todo el texto es un número en español."""
+    normal = unicodedata.normalize("NFKD", str(texto or "").lower())
+    palabras = "".join(c for c in normal if not unicodedata.combining(c)).split()
+    if palabras[-1:] in (["peso"], ["pesos"]):
+        palabras.pop()
+    if not palabras:
+        return None
+    total = 0
+    if palabras[0] in _CENTENAS:
+        if (palabras[0] == "cien" and len(palabras) != 1 or
+                palabras[0] == "ciento" and len(palabras) == 1):
+            return None
+        total = _CENTENAS[palabras.pop(0)]
+    if not palabras:
+        return str(total)
+    if len(palabras) == 1 and palabras[0] in _UNIDADES:
+        return str(total + _UNIDADES[palabras[0]])
+    if palabras[0] in _DECENAS and (
+        len(palabras) == 1 or
+        len(palabras) == 3 and palabras[1] == "y" and 0 < _UNIDADES.get(palabras[2], 0) < 10
+    ):
+        return str(total + _DECENAS[palabras[0]] + (_UNIDADES[palabras[2]] if len(palabras) == 3 else 0))
+    return None
 
 
 def detectar(texto):
