@@ -3,7 +3,7 @@ import unittest
 from chicharra.agente import Agente
 from chicharra.libreta import cuadrar
 from chicharra.pey import PeyError
-from chicharra.registro import crear_operacion, marcar_operacion, retirar_carton
+from chicharra.registro import crear_operacion, marcar_operacion, registrar_pago, retirar_carton
 from tests.test_cobro import Base
 
 
@@ -54,6 +54,32 @@ class CuadrarTests(Base):
         fallos = []
         self.assertEqual(cuadrar(self.conn, self.falso, fallos), 1)
         self.assertEqual(fallos, [q1])
+
+    def test_recuperado_no_se_pregona_pero_el_webhook_si(self):
+        qr = self.crear_carton("Gorras", "0.01")
+        self.falso.por_qr[qr] = [{"id": "t1", "status": "PAID", "amount": 0.01, "datePaid": 1}]
+        self.assertEqual(cuadrar(self.conn, self.falso), 1)
+        self.assertEqual(self.conn.execute("select count(*) from pregones").fetchone()[0], 0)
+        registrar_pago(self.conn, {"type": "codi.qr.payment_received", "codiQrId": qr,
+                                   "transactionId": "t2", "amount": 0.01})
+        self.assertEqual(self.conn.execute("select count(*) from pregones").fetchone()[0], 1)
+
+    def test_carton_sin_qr_id_no_se_esconde(self):
+        op = crear_operacion(self.conn, "local", "local", "carton", 1, "Sin")
+        marcar_operacion(self.conn, op["op_id"], "creada", carton=("Sin", 1))
+        sin = []
+        self.assertEqual(cuadrar(self.conn, self.falso, sin=sin), 0)
+        self.assertEqual(len(sin), 1)
+        ag = Agente(self.falso, self.conn, max_amount="0.01", reloj=self.reloj)
+        self.assertIn("1 cartón porque su QR no tiene id", ag.responder("cuadrar").texto)
+
+    def test_montos_float_de_pey_registran_cents_exactos(self):
+        for nombre, monto, cents in (("A", 12.5, 1250), ("B", 0.07, 7)):
+            qr = self.crear_carton(nombre, monto)
+            self.falso.por_qr[qr] = [{"id": "t" + nombre, "status": "PAID", "amount": monto}]
+        self.assertEqual(cuadrar(self.conn, self.falso), 2)
+        got = {f["amount"] for f in self.conn.execute("select amount from pagos")}
+        self.assertEqual(got, {"12.50", "0.07"})
 
     def test_comando(self):
         qr = self.crear_carton("Gorras", "0.01")

@@ -293,7 +293,7 @@ def _insertar_pago(conn, transaction_id, tipo, amount, concept, num_ref, date_pa
     return cursor.rowcount == 1
 
 
-def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id) -> bool:
+def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id, pregonar=True) -> bool:
     """Guarda el pago, quita el evento pendiente y marca la operación pagada."""
     op = conn.execute("select tipo, origen from operaciones where op_id=?", (op_id,)).fetchone()
     carton = op is not None and op["tipo"] == "carton"
@@ -317,7 +317,7 @@ def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id) -> b
         webhook_id=webhook_id,
         extra=extra,
     )
-    if nuevo:
+    if nuevo and pregonar:
         try:  # el pregón nunca tumba el registro del pago
             conn.execute("savepoint pregon")
             pregon.guardar(conn, transaction_id)
@@ -332,7 +332,7 @@ def _recibir(conn, datos, transaction_id, op_id, canal, puesto, webhook_id) -> b
     return nuevo
 
 
-def _procesar(conn, evento, webhook_id, transaction_id) -> bool:
+def _procesar(conn, evento, webhook_id, transaction_id, pregonar=True) -> bool:
     ya = conn.execute("select 1 from pagos where transaction_id=?", (transaction_id,)).fetchone()
     if ya is not None:
         return False
@@ -350,13 +350,14 @@ def _procesar(conn, evento, webhook_id, transaction_id) -> bool:
     externo = _externo(evento.get("metadata"))
     nuevo = _recibir(
         conn, evento, transaction_id, fila["op_id"],
-        _texto(externo.get("canal")), _texto(externo.get("puesto")), webhook_id,
+        _texto(externo.get("canal")), _texto(externo.get("puesto")), webhook_id, pregonar,
     )
     conn.commit()
     return nuevo
 
 
-def registrar_pago(conn: sqlite3.Connection, evento: dict, webhook_id: str | None = None) -> bool:
+def registrar_pago(conn: sqlite3.Connection, evento: dict, webhook_id: str | None = None,
+                   pregonar: bool = True) -> bool:
     """Registra solo pagos conciliados con una operación propia.
 
     Devuelve True únicamente cuando el evento concilió y era nuevo. Eventos
@@ -370,7 +371,7 @@ def registrar_pago(conn: sqlite3.Connection, evento: dict, webhook_id: str | Non
     if not transaction_id:
         raise ValueError("falta transactionId")
     with _CANDADO:
-        return _procesar(conn, evento, webhook_id, str(transaction_id))
+        return _procesar(conn, evento, webhook_id, str(transaction_id), pregonar)
 
 
 def listar(conn: sqlite3.Connection, limite: int = 10) -> list[dict]:

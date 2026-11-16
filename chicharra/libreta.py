@@ -1,5 +1,6 @@
 """Libreta del puesto: quién atiende, efectivo apuntado y corte del día."""
 
+from decimal import Decimal, InvalidOperation
 from datetime import date, datetime, timezone
 
 from chicharra.pey import PeyError, centavos, pesos
@@ -27,12 +28,17 @@ def apuntar_efectivo(conn, cents: list[int], atendio) -> int:
     return sum(cents)
 
 
-def cuadrar(conn, pey, fallos: list | None = None) -> int:
-    """Trae de pey los pagos de cada QR (también de cartones retirados) y registra los que faltaban."""
+def cuadrar(conn, pey, fallos: list | None = None, sin: list | None = None) -> int:
+    """Trae de pey los pagos de cada QR (también de cartones retirados) y registra los que faltaban.
+
+    No pregona lo recuperado. `fallos` junta los QR que pey no respondió y `sin` los cartones sin QR id.
+    """
     with _CANDADO:
-        qrs = [f["codi_qr_id"] for f in conn.execute(
-            "select o.codi_qr_id from cartones c join operaciones o on o.op_id=c.op_id"
-            " where o.codi_qr_id is not null")]
+        filas = [f["codi_qr_id"] for f in conn.execute(
+            "select o.codi_qr_id from cartones c left join operaciones o on o.op_id=c.op_id")]
+    qrs = [q for q in filas if q]
+    if sin is not None:
+        sin += [q for q in filas if not q]
     nuevos = 0
     for qr in qrs:
         try:
@@ -44,11 +50,15 @@ def cuadrar(conn, pey, fallos: list | None = None) -> int:
         for p in pagos:
             if p.get("status") != "PAID" or not p.get("id"):
                 continue
+            try:
+                monto = str(Decimal(str(p.get("amount"))).quantize(Decimal("0.01")))
+            except InvalidOperation:
+                continue
             evento = {"type": "codi.qr.payment_received", "codiQrId": qr, "transactionId": p["id"],
-                      "amount": p.get("amount"), "datePaid": p.get("datePaid")}
+                      "amount": monto, "datePaid": p.get("datePaid")}
             if p.get("metadata"):
                 evento["metadata"] = p["metadata"]
-            nuevos += registrar_pago(conn, evento)
+            nuevos += registrar_pago(conn, evento, pregonar=False)
     return nuevos
 
 

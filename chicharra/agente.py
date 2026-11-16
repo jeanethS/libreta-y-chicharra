@@ -332,11 +332,16 @@ class Agente:
             if self.conn is None:
                 return Resultado("Todavía no hay registro.")
             fallos: list = []
-            n = libreta.cuadrar(self.conn, self.pey, fallos)
-            partes = ["Todo cuadra." if not n else "Recuperé 1 pago que no había llegado." if n == 1
-                      else f"Recuperé {n} pagos que no habían llegado."]
+            sin: list = []
+            n = libreta.cuadrar(self.conn, self.pey, fallos, sin)
+            partes = ([] if not n and (fallos or sin) else
+                      ["Todo cuadra."] if not n else ["Recuperé 1 pago que no había llegado."] if n == 1
+                      else [f"Recuperé {n} pagos que no habían llegado."])
             if fallos:
                 partes.append(f"Ojo: no pude revisar {len(fallos)} QR, intenta de nuevo.")
+            if sin:
+                partes.append(f"No pude revisar {len(sin)} cartón{'es' if len(sin) > 1 else ''} "
+                              "porque su QR no tiene id.")
             return Resultado(" ".join(partes))
         if _CORTE.fullmatch(limpio):
             if self.conn is None:
