@@ -58,6 +58,7 @@ _CORTE = re.compile(r"corte", re.IGNORECASE)
 _LINK = re.compile(r"link\s+\$?\s*(-?[\d.,]+)", re.IGNORECASE)
 _GUIA = re.compile(r"gu[ií]a", re.IGNORECASE)
 NO_LINK = "El link de pago no está configurado (falta PUBLIC_URL en HTTPS)."
+NO_GUIA = "La guía no está publicada (falta PUBLIC_URL en HTTPS)."
 _QR = re.compile(r"\bqr\b", re.IGNORECASE)
 
 AVISO_DINERO = "La prueba mueve dinero real y no se devuelve."
@@ -97,7 +98,7 @@ class Agente:
         if otro:
             return otro
         if _GUIA.fullmatch(limpio):
-            return Resultado(self.public_url + "/guia" if self._https() else NO_LINK)
+            return Resultado(self.public_url + "/guia" if self._https() else NO_GUIA)
         link = _LINK.fullmatch(limpio)
         if link:
             return self._link(link.group(1), dueno, chat)

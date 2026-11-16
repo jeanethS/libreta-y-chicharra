@@ -65,17 +65,51 @@ class LinkTests(Base):
         self.assertEqual(len(registrar_link(self.conn, self.evento(link_id, "partial"))), 1)
         self.assertEqual(self.conn.execute("select estado from operaciones").fetchone()[0], "creada")
 
-    def test_link_desconocido_queda_pendiente_sin_aviso(self):
+    def test_link_desconocido_se_ignora_y_se_registra_en_log(self):
         ev = {"type": "payment_link.status_updated", "paymentLinkId": "NO-ES-NUESTRO", "status": "paid",
               "transactions": [{"transactionId": "t5", "amount": 0.01}]}
         self.assertEqual(registrar_link(self.conn, ev), [])
         self.assertIsNone(self.conn.execute("select 1 from pagos where transaction_id='t5'").fetchone())
+        with self.assertLogs("chicharra", "WARNING") as cm:
+            registrar_link(self.conn, ev)
+        self.assertIn("NO-ES-NUESTR", cm.output[0])
+
+    def test_comision_y_propina_no_rechazan_el_pago(self):
+        link_id = self.crear_link("0.01")
+        tx = {"transactionId": "t1", "paymentMethod": "CARD", "amount": 0.05,
+              "amountBreakdown": {"base": 0.01, "tip": 0.02, "fee": 0.02}}
+        self.assertEqual(len(registrar_link(self.conn, self.evento(link_id, txs=[tx]))), 1)
+        self.assertEqual(self.conn.execute("select estado from operaciones").fetchone()[0], "pagado")
+
+    def test_partial_y_luego_paid_suma_el_total(self):
+        self.pey.max_cents = self.agente.max_cents = 2
+        link_id = self.crear_link("0.02")
+        a = {"transactionId": "t1", "amount": 0.01}
+        b = {"transactionId": "t2", "amount": 0.01}
+        self.assertEqual(len(registrar_link(self.conn, self.evento(link_id, "partial", [a]))), 1)
+        self.assertEqual(self.conn.execute("select estado from operaciones").fetchone()[0], "creada")
+        self.assertEqual(len(registrar_link(self.conn, self.evento(link_id, "paid", [a, b]))), 1)
+        self.assertEqual(self.conn.execute("select count(*) from pagos").fetchone()[0], 2)
+        self.assertEqual(self.conn.execute("select estado from operaciones").fetchone()[0], "pagado")
+
+    def test_transaccion_que_excede_el_total_no_cuenta_y_deja_rastro(self):
+        link_id = self.crear_link("0.01")
+        ev = self.evento(link_id, txs=[{"transactionId": "t1", "amount": 0.01},
+                                       {"transactionId": "t2", "amount": 0.01}])
+        self.assertEqual(len(registrar_link(self.conn, ev)), 1)
+        self.assertIsNone(self.conn.execute("select 1 from pagos where transaction_id='t2'").fetchone())
+        e = self.conn.execute("select * from eventos where transaction_id='t2'").fetchone()
+        self.assertEqual(e["amount"], "0.01")
+        self.assertIn("rechazado", e["concept"])
 
     def test_monto_distinto_no_cuenta(self):
         link_id = self.crear_link("0.01")
         ev = self.evento(link_id, txs=[{"transactionId": "t2", "amount": 5}])
         self.assertEqual(registrar_link(self.conn, ev), [])
         self.assertIsNone(self.conn.execute("select 1 from pagos").fetchone())
+        self.assertEqual(self.conn.execute("select estado from operaciones").fetchone()[0], "pendiente")
+        self.assertEqual(self.conn.execute("select amount from eventos where transaction_id='t2'").fetchone()[0], "5")
+        registrar_link(self.conn, self.evento(link_id, "partial", []))  # un evento posterior no lo deshace
         self.assertEqual(self.conn.execute("select estado from operaciones").fetchone()[0], "pendiente")
 
     def test_sin_public_url_https_no_llama_a_pey(self):
@@ -108,7 +142,7 @@ class LinkTests(Base):
     def test_guia(self):
         self.assertIn(PUBLICA + "/guia", self.agente.responder("guía").texto)
         self.agente.public_url = ""
-        self.assertIn("no está configurado", self.agente.responder("guia").texto)
+        self.assertIn("La guía no está publicada", self.agente.responder("guia").texto)
 
 
 class ServidorTests(unittest.TestCase):
