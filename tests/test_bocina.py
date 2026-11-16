@@ -3,11 +3,12 @@ import os
 import tempfile
 import threading
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 
 from chicharra.pregon import pregon
-from chicharra.registro import abrir
+from chicharra.registro import abrir, marcar_operacion
 from chicharra.server import Config, servir
 from tests.test_esqueleto import SECRETO, firmar  # noqa: F401
 
@@ -28,6 +29,8 @@ class PregonTest(unittest.TestCase):
         self.assertEqual(pregon({"amount": "100.00", "transaction_id": "tx-4f2a"}),
                          "¡Cayeron 100, marchanta! Referencia 4F2A")
         self.assertIn("Cayeron 0.01,", pregon({"amount": "0.01", "transaction_id": "abcd"}))
+        self.assertIn("un pago", pregon({"amount": "NaN", "transaction_id": "abcd"}))
+        self.assertIn("un pago", pregon({"amount": "abc", "transaction_id": "abcd"}))
 
 
 class BocinaTest(unittest.TestCase):
@@ -100,6 +103,47 @@ class BocinaTest(unittest.TestCase):
         self.assertEqual([p["texto"] for p in datos["pregones"]], [esperado])
 
 
+    def pagar(self, tx="01JX4F2A"):
+        evento = {"type": "codi.qr.payment_received", "amount": 100, "codiQrId": "qr1",
+                  "transactionId": tx, "metadata": {}}
+        crudo = json.dumps(evento).encode()
+        req = urllib.request.Request(self.base + "/webhooks/pey", data=crudo,
+                                     headers={**firmar(crudo), "Content-Type": "application/json"})
+        return json.load(urllib.request.urlopen(req))
+
+    def carton(self):
+        conn = abrir(self.config.registro_path)
+        conn.execute("insert into operaciones (op_id, dueno, chat, tipo, amount_cents, concept, estado,"
+                     " created_at) values ('op1','d','c','carton',10000,'x','pendiente','t')")
+        conn.commit()
+        return conn
+
+    def test_pregon_que_falla_no_pierde_pago_ni_aviso(self):
+        self.carton().close()
+        conn = abrir(self.config.registro_path)
+        conn.execute("update operaciones set codi_qr_id='qr1' where op_id='op1'")
+        conn.commit()
+        with mock.patch("chicharra.pregon.pregon", side_effect=RuntimeError("x")):
+            cuerpo = self.pagar()
+        self.assertTrue(cuerpo["nuevo"])
+        self.assertIn("100", cuerpo["aviso"])
+        self.assertEqual(conn.execute("select count(*) from pagos").fetchone()[0], 1)
+
+    def test_pago_conciliado_despues_crea_un_solo_pregon(self):
+        conn = self.carton()
+        self.assertFalse(self.pagar()["nuevo"])  # llega antes de ligar el QR
+        self.assertEqual(self.get("/bocina/eventos?desde=0", TOKEN)[0], 200)
+        marcar_operacion(conn, "op1", "creada", qr_id="qr1", carton=("Gorras", 10000))
+        textos = lambda: [p["texto"] for p in json.loads(
+            self.get("/bocina/eventos?desde=0", TOKEN)[1])["pregones"]]
+        self.assertEqual(textos(), ["¡Cayeron 100, marchanta! Gorras. Referencia 4F2A"])
+        self.assertFalse(self.pagar()["nuevo"])  # repetido
+        self.assertEqual(len(textos()), 1)
+
+    def test_desde_basura_es_200(self):
+        self.assertEqual(self.get("/bocina/eventos?desde=abc", TOKEN)[0], 200)
+
+
 class BocinaSinTokenTest(BocinaTest):
     token = ""
 
@@ -113,6 +157,9 @@ class BocinaSinTokenTest(BocinaTest):
     test_eventos_sin_token_401_y_desde_filtra = None
     test_webhook_de_carton_llega_a_la_bocina_con_el_nombre = None
     test_pagina = None
+    test_pregon_que_falla_no_pierde_pago_ni_aviso = None
+    test_pago_conciliado_despues_crea_un_solo_pregon = None
+    test_desde_basura_es_200 = None
 
 
 if __name__ == "__main__":

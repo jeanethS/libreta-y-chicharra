@@ -15,7 +15,7 @@ from chicharra.agente import Agente, atender
 from chicharra.firma import FirmaInvalida, verificar
 from chicharra.limites import Limites
 from chicharra.pey import Pey
-from chicharra.registro import abrir, registrar_pago
+from chicharra.registro import abrir, aviso, registrar_pago
 from chicharra.whatsapp import (
     HOSTS_KAPSO, KAPSO_API, cuerpo_imagen, cuerpo_texto, descargar_media, extraer,
     extraer_kapso, firma_kapso_valida, firma_valida, multipart_imagen,
@@ -336,7 +336,11 @@ def handler(config: Config, conn, pey, limites=None):
                 return
             texto = ""
             if nuevo:
-                texto = pregon.guardar(conn, str(evento["transactionId"]))
+                try:
+                    texto = pregon.texto_de(conn, str(evento["transactionId"]))
+                except Exception:
+                    log.exception("pregón no armado")
+                    texto = aviso({"amount": evento.get("amount"), "concept": evento.get("concept")})
                 if config.owner_whatsapp:
                     self._avisar(config.owner_whatsapp, texto)
             self._json(200, {"ok": True, "nuevo": nuevo, "aviso": texto})

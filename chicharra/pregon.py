@@ -3,14 +3,14 @@
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
-from chicharra import registro
-
 
 def _monto(valor) -> str:
     try:
         d = Decimal(str(valor))
-    except InvalidOperation:
-        return str(valor)
+    except (InvalidOperation, ValueError, OverflowError):
+        return "un pago"
+    if not d.is_finite():
+        return "un pago"
     return str(int(d)) if d == d.to_integral_value() else f"{d:f}"
 
 
@@ -25,21 +25,28 @@ def pregon(pago: dict) -> str:
     return f"{texto} Referencia {ref}"
 
 
+def _fila(conn, transaction_id):
+    return conn.execute(
+        "select p.transaction_id, p.amount, p.origen, p.retirado, c.nombre as carton"
+        " from pagos p left join cartones c on c.op_id = p.carton_op"
+        " where p.transaction_id=?", (transaction_id,)).fetchone()
+
+
+def texto_de(conn, transaction_id: str) -> str:
+    """Pregón de un pago ya registrado."""
+    return pregon(dict(_fila(conn, transaction_id)))
+
+
 def guardar(conn, transaction_id: str) -> str:
-    """Arma el pregón del pago ya registrado y lo deja en `pregones`."""
-    with registro._CANDADO:
-        fila = conn.execute(
-            "select p.transaction_id, p.amount, p.origen, p.retirado, c.nombre as carton"
-            " from pagos p left join cartones c on c.op_id = p.carton_op"
-            " where p.transaction_id=?", (transaction_id,)).fetchone()
-        texto = pregon(dict(fila))
-        conn.execute("insert into pregones (texto, created_at) values (?, ?)",
-                     (texto, datetime.now(timezone.utc).isoformat()))
-        conn.commit()
+    """Deja el pregón del pago recién insertado en `pregones`; el commit es del llamador."""
+    texto = texto_de(conn, transaction_id)
+    conn.execute("insert into pregones (texto, created_at) values (?, ?)",
+                 (texto, datetime.now(timezone.utc).isoformat()))
     return texto
 
 
 def desde(conn, ultimo: int) -> dict:
+    from chicharra import registro
     with registro._CANDADO:
         filas = conn.execute("select id, texto from pregones where id > ? order by id limit 50",
                              (ultimo,)).fetchall()

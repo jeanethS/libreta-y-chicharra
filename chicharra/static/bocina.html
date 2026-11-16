@@ -47,6 +47,7 @@
       return r.json();
     }).then(function (d) {
       if (ultimo === null) { ultimo = d.ultimo; return; }  // primera carga: no repite pagos viejos
+      if (d.ultimo < ultimo) { ultimo = d.ultimo; }  // el servidor se reinició con otra base
       d.pregones.forEach(function (p) {
         ultimo = p.id;
         var li = document.createElement("li");
