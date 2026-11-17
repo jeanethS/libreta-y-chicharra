@@ -110,8 +110,8 @@ Sin esto, una prueba con un puesto real puede perder un pago, contarlo doble o q
 
 | Brecha | Por qué importa | Listo cuando |
 | --- | --- | --- |
-| Despliegue con URL pública en HTTPS | Parcial: corre en Render, plan gratuito, en https://libreta-y-chicharra.onrender.com, con los secretos en Doppler (`libreta-y-chicharra/prd`). Responden `/health`, la guía, la bocina y la calculadora, y los webhooks rechazan llamadas sin firma | Falta apuntar los webhooks de pey y de Kapso a esa URL y leer los logs de arranque |
-| Plan con disco | El plan gratuito se duerme a los 15 minutos sin uso y cada reinicio o despliegue borra la libreta, los cartones y los respaldos. Sirve para la prueba de humo, no para un puesto | Servicio en un plan con disco persistente, con `REGISTRO_PATH` y `LIMITES_PATH` dentro del disco |
+| Despliegue con URL pública en HTTPS | Parcial: corre en el VPS en un contenedor con la base en disco, detrás de Caddy, en https://chicharra.169.58.159.184.sslip.io. Los secretos vienen de Doppler (`libreta-y-chicharra/prd`). Responden `/health`, la guía, la bocina y la calculadora, y los webhooks rechazan llamadas sin firma | Falta apuntar los webhooks de pey y de Kapso a esa URL |
+| Actualizar el código en el VPS | El despliegue no se actualiza solo al mergear a main | Un paso documentado o automático que copia main al VPS y reinicia el contenedor |
 | Número de WhatsApp propio | El bot usa el número y la cuenta de Kapso de Varísimo. Un número solo apunta a un webhook, así que los dos proyectos no pueden convivir | Chip dedicado sin WhatsApp personal activo, cuenta de Kapso del proyecto y sus tres variables (`KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_WEBHOOK_SECRET`) en Doppler |
 | Cuenta de pey activa y tope real | Nadie del equipo ha confirmado que inició el alta. El despliegue usa la llave del hackatón anterior, ligada a una cuenta de prueba de pey: sirve para cobros de $0.01, que no se devuelven, y el dinero no llega al equipo. El alta tarda hasta 5 días hábiles | Decidido quién pone su CLABE, alta iniciada en portal.pey.mx, cuenta en `ACTIVE`, `PEY_BANK_ACCOUNT_ID` configurado y `PEY_MAX_AMOUNT` en el tope del piloto ($500 propuesto) |
 | Permiso para usar la cuenta de prueba | Las CLABEs preautorizadas se dieron para el evento del 7 y 8 de noviembre. No sabemos si valen para este hackatón | pey o los organizadores lo confirman por escrito, o se deja de usar en cuanto la cuenta propia esté activa |
@@ -150,7 +150,7 @@ Postulación el 10 de diciembre y entrega el 12, las dos a las 23:59 de CDMX.
 
 | Brecha | Estado | Listo cuando |
 | --- | --- | --- |
-| Demo pública por enlace | Parcial: calculadora privada disponible con clave, sin credenciales en el código | Ya hay URL HTTPS en Render. Faltan un plan que no se duerma, credenciales entregadas por canal privado y un cobro real de punta a punta |
+| Demo pública por enlace | Parcial: calculadora privada disponible con clave, sin credenciales en el código | Ya hay URL HTTPS en el VPS. Faltan credenciales entregadas por canal privado y un cobro real de punta a punta |
 | Video de 3 minutos | Falta | Grabado con cobros reales en un puesto, del mensaje de cobro a la bocina |
 | Nombre y descripción, 500 palabras | Borrador en descripcion.md, dentro del máximo | Revisar y usar en la postulación; no afirma validación del piloto |
 | Instrucciones de prueba, 1000 palabras | Pasos en pruebas.md, dentro del máximo | Operador comparte URL y credenciales por canal privado; falta ejecutarlos en el despliegue |
