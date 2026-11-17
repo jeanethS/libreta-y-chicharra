@@ -110,8 +110,11 @@ Sin esto, una prueba con un puesto real puede perder un pago, contarlo doble o q
 
 | Brecha | Por qué importa | Listo cuando |
 | --- | --- | --- |
-| Despliegue con URL pública en HTTPS | Los webhooks de pey y de WhatsApp, el link de pago y la guía la necesitan. Hoy solo corre en local | El bot responde en un dominio propio con `PUBLIC_URL`, `BOCINA_TOKEN` y los secretos de webhook configurados |
-| Cuenta de pey activa y tope real | El tope por defecto es de $0.01 y la cuenta tarda hasta 5 días hábiles | Cuenta en `ACTIVE` y `PEY_MAX_AMOUNT` en el tope del piloto ($500 propuesto) |
+| Despliegue con URL pública en HTTPS | Parcial: corre en el VPS en un contenedor con la base en disco, detrás de Caddy, en https://chicharra.169.58.159.184.sslip.io. Los secretos vienen de Doppler (`libreta-y-chicharra/prd`). Responden `/health`, la guía, la bocina y la calculadora, y los webhooks rechazan llamadas sin firma | Falta apuntar los webhooks de pey y de Kapso a esa URL |
+| Actualizar el código en el VPS | El despliegue no se actualiza solo al mergear a main | Un paso documentado o automático que copia main al VPS y reinicia el contenedor |
+| Número de WhatsApp propio | El bot usa el número y la cuenta de Kapso de Varísimo. Un número solo apunta a un webhook, así que los dos proyectos no pueden convivir | Chip dedicado sin WhatsApp personal activo, cuenta de Kapso del proyecto y sus tres variables (`KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_WEBHOOK_SECRET`) en Doppler |
+| Cuenta de pey activa y tope real | Nadie del equipo ha confirmado que inició el alta. El despliegue usa la llave del hackatón anterior, ligada a una cuenta de prueba de pey: sirve para cobros de $0.01, que no se devuelven, y el dinero no llega al equipo. El alta tarda hasta 5 días hábiles | Decidido quién pone su CLABE, alta iniciada en portal.pey.mx, cuenta en `ACTIVE`, `PEY_BANK_ACCOUNT_ID` configurado y `PEY_MAX_AMOUNT` en el tope del piloto ($500 propuesto) |
+| Permiso para usar la cuenta de prueba | Las CLABEs preautorizadas se dieron para el evento del 7 y 8 de noviembre. No sabemos si valen para este hackatón | pey o los organizadores lo confirman por escrito, o se deja de usar en cuanto la cuenta propia esté activa |
 | Un cobro real de punta a punta por cada tipo | Nada se ha probado contra pey en producción | Un pago real de cartón, canasta, push y link se crea, se paga, suena y aparece una sola vez en el corte |
 | El id de `cuadrar` contra el del webhook | `cuadrar` asume que el id del listado de pey es el `transactionId` del webhook. Si no lo es y la fecha de pago tampoco coincide, cada `cuadrar` duplica los pagos de cartón | Con un pago real se comparan los dos ids y `docs/pey-api.md` deja de tenerlo como pendiente |
 | Estado de cada transacción del link | Parcial: se rechazan estados explícitos distintos de PAID; sin estado por transacción solo se acepta un sobre paid/partial | Pruebas locales en test_payment_gaps.py. Falta confirmar el esquema real de pey; el fallback no prueba que cada intento haya sido pagado |
@@ -147,7 +150,7 @@ Postulación el 10 de diciembre y entrega el 12, las dos a las 23:59 de CDMX.
 
 | Brecha | Estado | Listo cuando |
 | --- | --- | --- |
-| Demo pública por enlace | Parcial: calculadora privada disponible con clave, sin credenciales en el código | Faltan URL HTTPS, credenciales entregadas por canal privado y un cobro real de punta a punta |
+| Demo pública por enlace | Parcial: calculadora privada disponible con clave, sin credenciales en el código | Ya hay URL HTTPS en el VPS. Faltan credenciales entregadas por canal privado y un cobro real de punta a punta |
 | Video de 3 minutos | Falta | Grabado con cobros reales en un puesto, del mensaje de cobro a la bocina |
 | Nombre y descripción, 500 palabras | Borrador en descripcion.md, dentro del máximo | Revisar y usar en la postulación; no afirma validación del piloto |
 | Instrucciones de prueba, 1000 palabras | Pasos en pruebas.md, dentro del máximo | Operador comparte URL y credenciales por canal privado; falta ejecutarlos en el despliegue |
@@ -157,7 +160,7 @@ Postulación el 10 de diciembre y entrega el 12, las dos a las 23:59 de CDMX.
 
 ### Orden de ataque
 
-1. Desplegar, activar la cuenta y hacer un cobro real de cada tipo. Con eso se cierran las dos dudas del API (id de `cuadrar` y forma del webhook del link).
+1. Iniciar el alta de la CLABE, que es lo único que no se puede acelerar. Mientras llega: apuntar los webhooks al despliegue, conseguir el número propio y hacer un cobro real de cada tipo a $0.01. Con eso se cierran las dos dudas del API (id de `cuadrar` y forma del webhook del link).
 2. Probar en el celular la bocina, el mantenimiento y los comandos de operación incierta. El código tiene cobertura local; falta validación del flujo real.
 3. Probar las frases, la libreta y la calculadora con un vendedor, sin subir todavía el tope de cobro.
 4. Primera prueba con un puesto, con alguien del equipo en sitio.
