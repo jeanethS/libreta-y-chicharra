@@ -10,6 +10,27 @@ Copia `.env.example` a `.env`, llénalo y carga esas variables en tu shell. Lueg
 
 Escucha en `HOST:PORT` (por defecto `127.0.0.1:8787`).
 
+## Despliegue
+
+El bot corre en un VPS propio, en un contenedor Docker `python:3.12-slim` llamado `libreta-y-chicharra`, detrás de Caddy, en https://chicharra.169.58.159.184.sslip.io
+
+Los webhooks van a `<URL>/webhooks/pey` y `<URL>/webhooks/whatsapp`.
+
+Los secretos viven en Doppler, proyecto `libreta-y-chicharra`, config `prd`. No se copian a mano ni van en git.
+
+En el servidor todo está en `/opt/libreta-y-chicharra`: `app/` con el código (montado de solo lectura), `data/` con las bases SQLite y los respaldos diarios, y `sync-env.sh`.
+
+`sync-env.sh` baja las variables de Doppler y reinicia el contenedor. El script fija `PORT`, `REGISTRO_PATH`, `LIMITES_PATH` y `PUBLIC_URL` para el contenedor.
+
+Para actualizar el código, desde una copia local al día con main:
+
+    git archive origin/main chicharra | ssh somas-vps 'rm -rf /opt/libreta-y-chicharra/app/chicharra && tar -x -C /opt/libreta-y-chicharra/app'
+    ssh somas-vps /opt/libreta-y-chicharra/sync-env.sh
+
+Luego revisa que `<URL>/health` responda `{"ok": true}`.
+
+Merge a main no despliega solo.
+
 ## Variables de entorno
 
 Todas están en `.env.example`. Las que más se mueven:
