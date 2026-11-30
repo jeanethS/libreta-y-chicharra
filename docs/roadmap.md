@@ -86,6 +86,16 @@ Entre puestos: pedido repartido
 | Pagos a proveedores y empleados | Adrián Balderas | 6.2 |
 | Pantalla e-ink | Fernando Vargas, con la terminal de Cristopher Molina | 5.3 |
 | Gastos y pronósticos | Dylan Martínez y Jean | 3.2 |
+| Venta de recargas | Por definir | Sin puntuar |
+
+Venta de recargas: el cliente pide "recarga 100 Telcel al 55…", elige entre los paquetes más vendidos de su compañía (Telcel, AT&T con Unefon, Movistar, Bait), paga con CoDi y, con el webhook de pago confirmado, el bot pide la recarga a un agregador de tiempo aire. La recarga queda en la libreta y la ganancia del puesto es la comisión. pey no tiene recargas, pago de servicios ni envío de dinero; solo recibe pagos. Hace falta un agregador con API, y el puesto carga un saldo con él, como en una tiendita.
+
+Antes de construirla:
+
+- Comparar dos o tres agregadores mexicanos: API, comisión, catálogo de paquetes y requisitos de alta.
+- Definir qué pasa si el cliente pagó y la recarga falla. pey no revierte pagos, así que la devolución es manual y necesita su propio estado, como el cobro `incierto`.
+- Avisar antes de cobrar si el saldo con el agregador no alcanza.
+- Preguntar a pey si se puede cobrar por un servicio de terceros.
 
 ### Fuera de este proyecto
 
@@ -133,7 +143,7 @@ Sin esto, una prueba con un puesto real puede perder un pago, contarlo doble o q
 
 | Brecha | Por qué importa | Listo cuando |
 | --- | --- | --- |
-| Respuesta escrita de pey | Están abiertas: si un puesto informal califica como integrador, la ruta para varios puestos, el pedido repartido (ya construido sin el visto bueno) y si un QR con `expiration: 0` se puede usar por semanas | Respuesta guardada. Lo que no se autorice se apaga o sale del video |
+| Respuesta escrita de pey | Están abiertas: si un puesto informal califica como integrador, la ruta para varios puestos, el pedido repartido (ya construido sin el visto bueno) si un QR con `expiration: 0` se puede usar por semanas y si un puesto puede cobrar recargas de un tercero | Respuesta guardada. Lo que no se autorice se apaga o sale del video |
 | Contracargo en pagos con tarjeta | El link acepta tarjeta, quien paga está lejos y la mercancía se entrega al momento. Es el escenario de una tarjeta robada, y "pey no revierte pagos" se escribió pensando en CoDi | pey dice quién responde por una disputa. Mientras no conteste, paga por alguien se ofrece solo con CoDi |
 | Comisión de tarjeta | No sabemos si la paga el puesto | Confirmado con pey antes de ofrecer tarjeta |
 | Un despliegue por puesto | El bot atiende a un solo dueño. De tres a cinco puestos son de tres a cinco instancias y números de WhatsApp | Decidido: varias instancias para el piloto, o varios puestos en una sola si pey acepta la ruta 3.8 |
