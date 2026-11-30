@@ -90,7 +90,7 @@ Entre puestos: pedido repartido
 
 Venta de recargas: el cliente pide "recarga 100 Telcel al 55…", elige entre los paquetes más vendidos de su compañía (Telcel, AT&T con Unefon, Movistar, Bait), paga con CoDi y, con el webhook de pago confirmado, el bot pide la recarga a un agregador de tiempo aire. La recarga queda en la libreta y la ganancia del puesto es la comisión. pey no tiene recargas, pago de servicios ni envío de dinero; solo recibe pagos. Hace falta un agregador con API, y el puesto carga un saldo con él, como en una tiendita.
 
-Antes de construirla:
+Spec en [recargas.md](recargas.md). Antes de construirla:
 
 - Comparar dos o tres agregadores mexicanos: API, comisión, catálogo de paquetes y requisitos de alta.
 - Definir qué pasa si el cliente pagó y la recarga falla. pey no revierte pagos, así que la devolución es manual y necesita su propio estado, como el cobro `incierto`.
