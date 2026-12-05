@@ -1,12 +1,13 @@
 # worklog/WL-1796494330-libreta-ops-LYC-001-hack.GCnRy7.md · LYC-001
 
 ## Live summary
-- Done: Claim created; implementation pending
+- Done: PYTHONPATH=. python3 -m unittest tests.test_deploy: 10 OK; suite 353 OK; bash -n OK; dry-run exit 0; smoke PRODUCT_UNVERIFIED exit 2 · red at c6f3b98: AssertionError: 0 == 0
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `PYTHONPATH=. python3 -m unittest tests.test_deploy`
-- Next: `tests/test_deploy.py` corre el script con `--dry-run` en un repo temporal
+- Next: Another agent reviews https://github.com/jeanethS/libreta-y-chicharra/pull/15; run .uak/bin/smoke
 
 ## History
 - 1796494330 | CLAIMED | libreta-ops | claim; next: `tests/test_deploy.py` corre el script con `--dry-run` en un repo temporal
+- 1796494796 | REVIEW | libreta-ops | done; PR https://github.com/jeanethS/libreta-y-chicharra/pull/15; evidence: PYTHONPATH=. python3 -m unittest tests.test_deploy: 10 OK; suite 353 OK; bash -n OK; dry-run exit 0; smoke PRODUCT_UNVERIFIED exit 2 · red at c6f3b98: AssertionError: 0 == 0; reviewer: -
