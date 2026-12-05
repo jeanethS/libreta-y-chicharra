@@ -2,6 +2,8 @@
 
 Reparto de archivos entre sesiones para la semana de la entrega. Postulación el 10 de diciembre y entrega el 12, a las 23:59 de CDMX. Depende de `roadmap.md`, `recargas.md` y `guardrails.md`.
 
+Cada sección es una tarea de `.uak/TASKS.md`, con sus criterios y su `Verify`. Quién la tiene se ve con `uak status`, y los dueños de archivo están en `.uak/OWNERS.md`.
+
 ## Reglas
 
 Las de `AGENTS.md`. Además:
@@ -14,16 +16,15 @@ Las de `AGENTS.md`. Además:
 
 | Sesión | Rama | Archivos propios |
 | --- | --- | --- |
-| A. Despliegue y arreglos del piloto | `chore/deploy-script` | `scripts/` (nuevo), sección Despliegue del `README.md`, `chicharra/agente.py`, `chicharra/server.py`, `chicharra/registro.py` y sus tests |
-| B. Recargas, módulo puro | `feature/recargas` | `chicharra/recargas.py` y `chicharra/agregador.py` (nuevos), `tests/test_recargas.py`, `docs/recargas.md` |
-| C. Entrega | `docs/entrega` | `docs/descripcion.md`, `docs/pruebas.md`, `docs/componentes.md`, `docs/video.md` (nuevo) |
-| Revisión e integración | `chore/reglas-agentes` | `AGENTS.md`, `.github/`, `.gitleaksignore`, `docs/paralelo.md`, `docs/roadmap.md` |
+| A. Despliegue (LYC-001) | la que crea `wt new` | `scripts/` (nuevo), `tests/test_deploy.py`, `README.md` |
+| B. Recargas, módulo puro (LYC-002) | la que crea `wt new` | `chicharra/recargas.py` y `chicharra/agregador.py` (nuevos), `tests/test_recargas.py`, `docs/recargas.md` |
+| C. Entrega (LYC-003) | la que crea `wt new` | `docs/descripcion.md`, `docs/pruebas.md`, `docs/componentes.md`, `docs/video.md` (nuevo) |
+| Revisión e integración | fuera del backlog | `AGENTS.md`, `.uak/`, `.github/`, `.gitleaksignore`, `docs/paralelo.md`, `docs/roadmap.md` |
 
-### A. Despliegue y arreglos del piloto
+### A. Despliegue
 
 1. `scripts/deploy.sh`: el paso del README como script. Se niega si `main` local no es igual a `origin/main` o hay cambios sin commit. Al final pide `/health` y sale con error si no responde `{"ok": true}`.
 2. `--dry-run` imprime cada paso sin conectarse.
-3. Los arreglos que salgan de probar en el celular y en el puesto entran aquí, con su test. Esta sesión es la única que toca `agente.py`, `server.py` y `registro.py` en la ola 1.
 
 Listo cuando: `--dry-run` muestra los pasos, el script se niega con un árbol sucio y el README lo nombra. Correrlo contra el VPS lo hace una persona del equipo.
 
@@ -45,12 +46,14 @@ Listo cuando: `tests/test_recargas.py` pasa y ningún archivo fuera de la tabla 
 
 Listo cuando: los conteos de palabras están dentro del límite y cada afirmación tiene respaldo en el repo o queda marcada como pendiente.
 
-## Ola 2: integración, serializada
+Los arreglos que salgan de probar en el celular y en el puesto entran como tareas nuevas `Type: bug`, cada una con su test. Si tocan `agente.py`, `server.py`, `registro.py` o `libreta.py`, se avisa al dueño con `uak msg LYC-004 --kind request`.
 
-Entra cuando B está en `main` y A suelta `agente.py`, `server.py` y `registro.py`.
+## Ola 2: integración, serializada (LYC-004)
+
+Entra cuando LYC-002 está INTEGRATED.
 
 1. B conecta recargas al bot: el dictado "recarga 100 Telcel 55…", el código del dueño, el QR de canasta y la recarga solo con el webhook de pago confirmado.
-2. La libreta apunta la recarga como venta de tipo recarga. `libreta.py` pasa a B en esta ola.
+2. La libreta apunta la recarga como venta de tipo recarga.
 3. Detrás de una variable de entorno apagada por omisión, porque falta la respuesta de pey sobre cobrar por un servicio de terceros.
 
 ## Si falta tiempo, se recorta en este orden
