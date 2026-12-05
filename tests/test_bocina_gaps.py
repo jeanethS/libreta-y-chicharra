@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 
-CHECKS = Path(__file__).with_name("bocina_checks.js")
+CHECKS = Path(__file__).with_name("bocina_checks.cjs")
 
 
 class BocinaBrowserTest(unittest.TestCase):
