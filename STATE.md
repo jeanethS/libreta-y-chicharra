@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1796495373
+Updated: 1796495449
 AVAILABLE: LYC-002 LYC-004 
 CLAIMED: -
 BLOCKED: -
@@ -10,7 +10,7 @@ INTEGRATED: -
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-LYC-001 | REVIEW | libreta-ops | until 1796509196
+LYC-001 | REVIEW | libreta-ops | until 1796509849
 LYC-003 | REVIEW | libreta-docs | until 1796509662
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
