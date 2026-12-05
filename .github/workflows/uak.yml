@@ -65,5 +65,5 @@ jobs:
           done
       - name: Product smoke
         run: |
-          if [ -f .uak/bin/smoke-project ]; then bash .uak/bin/smoke-project
+          if [ -f .uak/bin/smoke-project ]; then bash .uak/bin/lib/smoke-init.sh gate
           else echo "PRODUCT_UNVERIFIED: run uak init-smoke --command '<your real check>'"; fi
