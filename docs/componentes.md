@@ -10,4 +10,4 @@
 | Python y SQLite | Servidor, validaciones y almacenamiento local. No se añadieron dependencias de aplicación |
 | API del navegador | Síntesis de voz, audio y Wake Lock de la bocina. Su disponibilidad depende del celular y navegador |
 
-Las respuestas de servicios en las pruebas son simuladas. Los endpoints y dudas del contrato de pey están en [pey-api.md](pey-api.md). Pendiente confirmar el canal y el modelo configurados en el despliegue de la entrega; el valor predeterminado no demuestra cuál está activo.
+Las respuestas de servicios en las pruebas son simuladas. Los endpoints y dudas del contrato de pey están en [pey-api.md](pey-api.md). El 5 de diciembre de 2026, `OPENROUTER_MODEL` en Doppler, proyecto `libreta-y-chicharra`, config `prd`, era `google/gemini-2.5-flash-lite`. El README indica que `sync-env.sh` carga esa configuración y reinicia el contenedor. No se verificó qué modelo ejecutó una inferencia real ni el canal activo de WhatsApp en la entrega.
