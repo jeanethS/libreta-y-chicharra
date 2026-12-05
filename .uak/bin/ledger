@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# uak ledger: cross-event hackathon ledger, JSONL outside the project.
+#   uak ledger add --event E --date D --hours H --track T --idea I --place N --prize USD --sponsor S [--lessons "a; b"]
+#   uak ledger list | uak ledger stats [--by track|type|sponsor|idea]
+# Bash 3.2+; Python 3.8+ stdlib (lib/ledger.py).
+set -u
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+for p in python3 python py; do
+  "$p" -c 'import sys; sys.exit(sys.version_info < (3, 8))' 2>/dev/null && exec "$p" "$here/lib/ledger.py" "$@"
+done
+printf '%s\n' 'uak ledger needs Python 3.8+ (python3, python or py).' >&2
+exit 2
