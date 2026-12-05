@@ -23,6 +23,8 @@ class DeployTest(unittest.TestCase):
         self.git("commit", "-m", "initial")
         subprocess.run(["git", "init", "--bare", str(self.repo / ".git" / "origin.git")],
                        check=True, capture_output=True)
+        subprocess.run(["git", "--git-dir", str(self.repo / ".git" / "origin.git"),
+                        "symbolic-ref", "HEAD", "refs/heads/main"], check=True)
         self.git("remote", "add", "origin", str(self.repo / ".git" / "origin.git"))
         self.git("push", "origin", "main")
         self.bin = self.repo / ".git" / "bin"
@@ -33,8 +35,8 @@ class DeployTest(unittest.TestCase):
         (remote / "sync-env.sh").write_text("#!/bin/sh\nexit 0\n")
         (remote / "sync-env.sh").chmod(0o755)
         for name, body in {
-            "ssh": 'echo ssh >> "$CALLS"\nif [ "$FAIL_SSH" = 1 ]; then exit 1; fi\ncmd=${2//\\/opt\\/libreta-y-chicharra/$REMOTE}\nbash -c "$cmd"\n',
-            "curl": 'echo curl >> "$CALLS"\nprintf "%s" "$HEALTH"\n',
+            "ssh": 'if [[ "$2" != *"release-lock"* ]]; then echo ssh >> "$CALLS"; fi\nif [[ "$2" == */sync-env.sh ]] && [ ! -d "$REMOTE/.deploy.lock" ]; then exit 1; fi\nif [ "$FAIL_SSH" = 1 ]; then exit 1; fi\ncmd=${2//\\/opt\\/libreta-y-chicharra/$REMOTE}\nbash -c "$cmd"\n',
+            "curl": 'echo curl >> "$CALLS"\n[ -d "$REMOTE/.deploy.lock" ] || exit 1\nprintf "%s" "$HEALTH"\n',
         }.items():
             path = self.bin / name
             path.write_text("#!/bin/bash\n" + body)
@@ -126,3 +128,8 @@ class DeployTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((remote / "app" / "chicharra" / "old").read_text(), "active")
         self.assertEqual(self.calls.read_text().splitlines(), ["ssh"])
+
+    def test_el_candado_se_conserva_hasta_health_y_se_libera(self):
+        result = self.deploy("--apply")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.repo / ".git" / "remote" / ".deploy.lock").exists())
