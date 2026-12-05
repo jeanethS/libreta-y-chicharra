@@ -14,3 +14,11 @@ graphify-out/
 pitch/
 *.pdf
 .superpowers/
+.uak-env
+.claude/settings.local.json
+.pytest_cache/
+.venv/
+node_modules/
+.next/
+dist/
+.uak-shots/
