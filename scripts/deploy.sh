@@ -24,13 +24,13 @@ fi
 remote='set -eu
 cd /opt/libreta-y-chicharra
 mkdir .deploy.lock
+printf "%s" "$DEPLOY_TOKEN" > .deploy.lock/owner
 stage=
 cleanup() {
   if [ -n "$stage" ] && [ -d "$stage/previous" ] && [ ! -e app/chicharra ]; then
     mv "$stage/previous" app/chicharra || return 1
   fi
   [ -z "$stage" ] || rm -rf "$stage"
-  rmdir .deploy.lock
 }
 trap cleanup EXIT
 stage=$(mktemp -d "$PWD/.deploy.XXXXXX")
@@ -47,8 +47,24 @@ printf '%s\n' 'git fetch origin main (solo --apply)' \
 [ "$mode" = --apply ] || exit 0
 
 archive=$(mktemp "${TMPDIR:-/tmp}/chicharra-deploy.XXXXXX")
-trap 'rm -f "$archive"' EXIT
+token=${archive##*/}
+release='
+# release-lock
+cd /opt/libreta-y-chicharra
+if [ -f .deploy.lock/owner ] && [ "$(cat .deploy.lock/owner)" = "$DEPLOY_TOKEN" ]; then
+  [ -d app/chicharra ] || exit 1
+  rm .deploy.lock/owner
+  rmdir .deploy.lock
+fi'
+cleanup_local() {
+  result=$?
+  trap - EXIT
+  ssh somas-vps "DEPLOY_TOKEN=$token; $release" || result=1
+  rm -f "$archive"
+  exit "$result"
+}
+trap cleanup_local EXIT
 git archive -o "$archive" "$origin" chicharra
-ssh somas-vps "$remote" < "$archive"
+ssh somas-vps "DEPLOY_TOKEN=$token; $remote" < "$archive"
 ssh somas-vps /opt/libreta-y-chicharra/sync-env.sh
 curl -fsS --max-time 15 https://chicharra.169.58.159.184.sslip.io/health | python3 -c 'import json, sys; sys.exit(0 if json.load(sys.stdin).get("ok") is True else 1)'
