@@ -4,3 +4,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 
 - 1 | 1796494464 | libreta-docs | all | review | LYC-003 | LYC-003 ready for review: https://github.com/jeanethS/libreta-y-chicharra/pull/14 (SHA 7db1032e1e4075131cd9436a79475a6ae311d205). First free agent: /uak-review LYC-003
 - 2 | 1796494796 | libreta-ops | agent:libreta-docs | review | LYC-001 | LYC-001 ready for review (your turn by rotation): https://github.com/jeanethS/libreta-y-chicharra/pull/15 (SHA efa9e8ecefaedac7a48755987ffbe246606ce5ec). /uak-review LYC-001; if you can't, reply and any free agent takes it (uak next shows it).
+- 3 | 1796495175 | libreta-ops | task:LYC-003 | reject | LYC-003 | Rejected SHA 7db1032 by libreta-ops · docs/componentes.md:9 · modelo efectivo pendiente; el criterio exige el modelo usado de verdad. Verificar configuración autorizada o ajustar criterio con Gio. Conteos 171 y 379, Verify exit 0.. Fix, push, and rerun /uak-ship
