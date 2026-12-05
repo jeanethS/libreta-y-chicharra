@@ -22,12 +22,9 @@ En el servidor todo está en `/opt/libreta-y-chicharra`: `app/` con el código (
 
 `sync-env.sh` baja las variables de Doppler y reinicia el contenedor. El script fija `PORT`, `REGISTRO_PATH`, `LIMITES_PATH` y `PUBLIC_URL` para el contenedor.
 
-Para actualizar el código, desde una copia local al día con main:
+Para preparar la actualización, desde una copia local limpia con `main` igual a `origin/main`, ejecuta `scripts/deploy.sh --dry-run`. No consulta el remoto. Sin argumentos también simula.
 
-    git archive origin/main chicharra | ssh somas-vps 'rm -rf /opt/libreta-y-chicharra/app/chicharra && tar -x -C /opt/libreta-y-chicharra/app'
-    ssh somas-vps /opt/libreta-y-chicharra/sync-env.sh
-
-Luego revisa que `<URL>/health` responda `{"ok": true}`.
+Una persona del equipo ejecuta `scripts/deploy.sh --apply` para actualizar el código y reiniciar el contenedor. El script actualiza `origin/main`, comprueba que coincida con `main` y prepara el código en el servidor antes de activarlo. Si falla la activación, intenta restaurar la versión anterior. Luego verifica que `/health` responda `{"ok": true}`; si falla, sale con error. Para volver a una versión anterior, una persona debe restaurarla manualmente en el servidor y repetir la revisión de salud. Si una interrupción deja `.deploy.lock`, una persona debe comprobar que no haya otro despliegue y revisar `.deploy.*` antes de quitar el candado.
 
 Merge a main no despliega solo.
 
