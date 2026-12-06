@@ -52,7 +52,7 @@ A human sets `yes`. A missing field means `no`.
 ```text
 Mode: solo
 Backlog-Proposed-Epoch: 0
-Backlog-Approved: no
+Backlog-Approved: yes
 Autonomy: yes
 Auto-Merge: no
 Review-Mode: claims
