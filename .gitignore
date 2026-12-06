@@ -22,3 +22,14 @@ node_modules/
 .next/
 dist/
 .uak-shots/
+
+# Kit de coordinación de agentes: vive solo en el disco de quien lo usa
+.uak/
+.uak-env
+.agents/
+.claude/
+.codex/
+.mcp.json
+.github/pull_request_template.md
+.github/workflows/uak.yml
+.github/workflows/uak-tick.yml.example
