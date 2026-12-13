@@ -33,3 +33,4 @@ canvas{cursor:crosshair}
 .gemelo img{display:block;aspect-ratio:auto}
 .gemelo a{position:absolute;transform:translate(-50%,-50%);background:#ffef91;border:2px solid;border-radius:50%;padding:.45rem;text-decoration:none}
 article:target{outline:3px solid #821943;background:#fff4c5}
+dialog output{display:block;font-weight:700}
