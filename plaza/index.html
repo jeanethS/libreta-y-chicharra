@@ -16,6 +16,15 @@
 </section>
 <p role="status" id="estado">Conectando con la plaza…</p>
 <aside><span id="gps" role="status"></span> <button id="apagar">Detener GPS</button></aside>
+<dialog id="compartir" aria-labelledby="tituloCompartir">
+<form method="dialog"><button>Cerrar</button></form>
+<h2 id="tituloCompartir">Compartir en el grupo</h2>
+<label>Publicación para Facebook o WhatsApp<textarea readonly rows="6"></textarea></label>
+<nav><button id="copiar">Copiar publicación</button><a id="whatsapp" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a></nav>
+<output aria-live="polite"></output>
+<img alt="Código QR del enlace público" hidden>
+<a download hidden>Descargar QR</a>
+</dialog>
 <dialog id="medir">
 <form method="dialog"><button>Cerrar</button></form>
 <h2>Medir con foto</h2>
