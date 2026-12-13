@@ -11,8 +11,8 @@ Propuesta de reparto, sin reservas activas. Las pruebas y rutas se crean en cada
 - **Uses contract:** HACK-102
 - **Paths:** plaza/publica/
 - **Freeze-Allowed:** no
-- **Acceptance:** Dos F1 de distintos puestos abren fichas distintas. Probar QR, marcadores, variantes y enlace vendido.
-- **Tests:** fichas_distintas, enlace_vendido
+- **Acceptance:** Dos F1 de distintos puestos abren fichas distintas. Probar QR, marcadores, variantes, enlace vendido y canal según el día.
+- **Tests:** fichas_distintas, enlace_vendido, canal_por_fecha
 - **Verify:** `node --test plaza/publica/test_catalogo.mjs`
 
 ## HACK-102 · Gio · Sesiones y particiones B1, B2
@@ -37,8 +37,8 @@ Propuesta de reparto, sin reservas activas. Las pruebas y rutas se crean en cada
 - **Uses contract:** None
 - **Paths:** lambdas/bazar.py, lambdas/flujo.py, chicharra/apartados.py, tests/test_plaza_fila.py
 - **Freeze-Allowed:** no
-- **Acceptance:** Una sola asignación entre lote y apartado. Dos comentarios dudosos exigen revisión. Conservar publicación, foto y variante.
-- **Tests:** apartado_unico, ambiguedad_por_foto
+- **Acceptance:** Una sola asignación entre lote y apartado. Conservar unidades por variante y foto. Una aclaración actualiza la solicitud. Un acuse público no confirma respuesta privada.
+- **Tests:** apartado_unico, ambiguedad_por_foto, stock_tres_y_dos, aclaracion_unica, acuse_sin_respuesta
 - **Verify:** `PYTHONPATH=.:tests python3 -m unittest test_plaza_fila`
 
 ## HACK-104 · Jeaneth · Captura y bolsita B5, B6
@@ -50,8 +50,8 @@ Propuesta de reparto, sin reservas activas. Las pruebas y rutas se crean en cada
 - **Uses contract:** None
 - **Paths:** plaza/bolsita/, lambdas/bolsitas.py, tests/test_plaza_bolsita.py
 - **Freeze-Allowed:** no
-- **Acceptance:** Reabrir sin red y reenviar una sola vez. Agrupar colecciones con identidad verificada. Revocar el acceso privado.
-- **Tests:** reenvio_unico, separa_alias_iguales
+- **Acceptance:** Reabrir sin red y reenviar una sola vez. Agrupar colecciones con identidad verificada. Revocar el acceso privado. Simular anticipo y envío acumulado sin despachar con saldo.
+- **Tests:** reenvio_unico, separa_alias_iguales, anticipo_en_revision, envio_liquidado
 - **Verify:** `PYTHONPATH=.:tests python3 -m unittest test_plaza_bolsita`
 
 ## HACK-105 · Gio · Dinámicas y lealtad
@@ -89,8 +89,8 @@ Propuesta de reparto, sin reservas activas. Las pruebas y rutas se crean en cada
 - **Uses contract:** None
 - **Paths:** plaza/entregas/, lambdas/radar.py, tests/test_plaza_radar.py
 - **Freeze-Allowed:** no
-- **Acceptance:** Proponer una salida común. Sin GPS conservar aviso manual. Un aviso tardío no reabre la cita.
-- **Tests:** sin_coordenadas, pulso_vencido
+- **Acceptance:** Proponer una salida común, validar asistencia en el hilo semanal y reglas de prepago. Sin GPS conservar aviso manual. Un aviso tardío no reabre la cita.
+- **Tests:** sin_coordenadas, pulso_vencido, ultimo_martes, asistencia_separada, prepago_entre_semana
 - **Verify:** `PYTHONPATH=.:tests python3 -m unittest test_plaza_radar`
 
 ## HACK-108 · Gio · Red y custodia de bolsas

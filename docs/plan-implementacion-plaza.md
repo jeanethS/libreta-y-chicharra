@@ -8,7 +8,7 @@ Usar el [backlog de Hacks](plaza/TASKS.md) con el [kit UAK](https://github.com/J
 
 Reparto propuesto. Jeaneth inicia HACK-101 con las vistas de [compra y puesto](plaza/experiencia.md). Gio puede iniciar HACK-102 con los dos puestos de prueba. Confirmar en el PR el ID, responsable, archivos y rama antes de editar. Una sesión por worktree. La otra persona revisa el contrato y la prueba antes de integrar. Los tiempos son estimaciones del primer incremento. Dividir cada frente por las pruebas indicadas si rebasa 400 líneas.
 
-Después de A y B, probar primero dos colecciones, una bolsita y el conjunto de $110. Separar el canje de sellos del piloto de cobro. Comparar los resultados del radar C con el modo manual antes de sumar recolectoras. Los experimentos de cámara pueden correr con fotos ficticias en paralelo. Si fallan, conservar marcadores manuales, entrada de medidas y revisión humana.
+Después de A y B, ensayar el [caso de accesorios](plaza/experiencia.md) con alias ficticios. En dos fotos con tres y dos unidades, registrar un «Yo» en la primera y dos en la segunda. Tras confirmar una unidad por solicitud deben quedar dos y cero. Reenviar los comentarios no cambia el saldo. Probar por separado el conjunto de $110. Separar el canje de sellos del piloto de cobro. Comparar los resultados del radar C con el modo manual antes de sumar recolectoras. Los experimentos de cámara pueden correr con fotos ficticias en paralelo. Si fallan, conservar marcadores manuales, entrada de medidas y revisión humana.
 
 ## Qué se puede probar primero
 
@@ -48,7 +48,7 @@ Comprobar con datos sintéticos que retrasar eventos de A no impide procesar B. 
 
 | Trabajo | Dependencia | Alcance y prueba de salida |
 |---|---|---|
-| C1. Agenda | B6 | Definir punto público, ventana y confirmación por cita. Probar coincidencia, ventanas incompatibles, cambio de punto y cancelación. Mostrar referencia escrita aunque falle el mapa. |
+| C1. Agenda | B6 | Definir punto público, ventana y confirmación por cita. Probar asistencia en el post semanal, cambio de punto y cancelación. En diciembre de 2026, aceptar el 29 para punto medio y rechazar el 22. Validar prepago entre semana y contraentrega sabatina por separado. Mostrar referencia escrita aunque falle el mapa. |
 | C2. Cercanía | C1 | Implementar primero los avisos manuales. Añadir GPS opcional en primer plano y cálculo local. Probar precisión insuficiente, permiso denegado, cierre, suspensión y eliminación de la sesión. Inspeccionar peticiones y registros en busca de coordenadas del dispositivo. |
 | C3. Actualización | C2 | Consultar una vez por puesto activo cada 10 s con desfase aleatorio. Pausar pestañas ocultas, espaciar tras 429 y marcar datos vencidos por hora del servidor. Validar que un pulso retrasado no reactiva una cita cerrada. |
 
