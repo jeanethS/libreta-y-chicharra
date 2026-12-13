@@ -31,6 +31,7 @@ class Bazar(unittest.TestCase):
                                                         pey=base64.b64encode(b"demo").decode())))["ARN"]
 
     def test_apartado(self):
+        self.t.put_item(Item=dict(pk="pieza", sk="mala", estado="disponible", precio_centavos=-1))
         op = dict(id="P1", version=1, bolsa="B", mensaje="M")
         self.assertEqual(b.apartar(op, None), "apartada")
         self.assertEqual(b.apartar(op, None), "repetida")
