@@ -14,3 +14,11 @@ test('GPS con margen y antigüedad',()=>{
 test('mismo marcador al cambiar de escala',()=>{
   assert.deepEqual(posicion({clientX:60,clientY:70},{left:10,top:20,width:100,height:200}),[5000,2500])
 })
+
+import { sinMetadatos } from './visual.mjs'
+test('descarta el perfil del navegador antes de publicar',()=>{
+  const simple='UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA'
+  const extendido=atob(simple).slice(0,12)+'ICCP'+String.fromCharCode(2,0,0,0)+'ab'+atob(simple).slice(12)
+  assert.equal(sinMetadatos('data:image/webp;base64,'+btoa(extendido)),simple)
+  assert.throws(()=>sinMetadatos('data:image/png;base64,AAAA'))
+})

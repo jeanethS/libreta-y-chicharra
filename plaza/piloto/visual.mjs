@@ -96,6 +96,25 @@ export function gemelo(p,api) {
     }).catch(()=>{ caja.textContent='Foto no disponible. Consulta la lista.' })
 }
 
+export function sinMetadatos(url) {
+  if (url.startsWith('data:image/webp;base64,')) {
+    const raw = atob(url.split(',')[1])
+    const bytes = Uint8Array.from(raw,c=>c.charCodeAt(0))
+    const vista = new DataView(bytes.buffer)
+    for (let i=12;i+8<=bytes.length;) {
+      const n = vista.getUint32(i+4,true)
+      const fin = i+8+n+n%2
+      if (fin>bytes.length) break
+      if (raw.slice(i,i+4)==='VP8 ') {
+        vista.setUint32(4,fin-i+4,true)
+        return btoa(String.fromCharCode(...bytes.slice(0,12))+raw.slice(i,fin))
+      }
+      i=fin
+    }
+  }
+  throw Error('Para publicar la foto usa un navegador que exporte WebP.')
+}
+
 export function editar(p,publicar) {
   const dialogo = document.querySelector('#editor')
   const selector = dialogo.querySelector('select')
@@ -118,10 +137,10 @@ export function editar(p,publicar) {
     try {
       const canvas = await imagen(e.target.files[0])
       for (const calidad of [.82,.62,.42,.25]) {
-        foto = canvas.toDataURL('image/webp',calidad)
-        if (foto.length<=160023) break
+        foto = sinMetadatos(canvas.toDataURL('image/webp',calidad))
+        if (foto.length<=160000) break
       }
-      if (!foto.startsWith('data:image/webp;base64,') || foto.length>160023)
+      if (foto.length>160000)
         throw Error('Prueba con una foto más pequeña o un navegador con WebP.')
       vista.width = canvas.width
       vista.height = canvas.height
@@ -145,6 +164,6 @@ export function editar(p,publicar) {
     } catch (err) { salida.textContent=err.message }
   }
   guardar.onclick = async ()=>{
-    if (await publicar({foto:foto.split(',')[1],marcas})) dialogo.close()
+    if (await publicar({foto,marcas})) dialogo.close()
   }
 }
