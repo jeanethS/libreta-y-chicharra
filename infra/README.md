@@ -4,7 +4,7 @@ Desde la raíz, con Node 22 y uv, sin credenciales ni despliegue:
 
 ```sh
 (cd infra && npm ci --ignore-scripts && npm run synth)
-PYTHONPATH=. uv run --no-project --python 3.12 --with 'moto[dynamodb,sqs]==5.1.17' python -m unittest infra.test_bazar
+PYTHONPATH=. uv run --no-project --python 3.12 --with 'moto[dynamodb,sqs]==5.1.17' python -m unittest infra.test_bazar infra.test_flujo
 ```
 
 ## WooCommerce
@@ -36,4 +36,28 @@ Usar referencias opacas. Transacción sobre pieza disponible y versión actual, 
 
 200 tras encolar o ignorar eventos fuera de alcance. 401 por firma inválida, 413 sobre 64 KiB, 503 ante fallo de cola. SQS intenta tres entregas antes de aislar el mensaje. El consumidor deduplica por id de mensaje o por webhook y transacción. En Tabla quedan pendientes entrada por mensaje y transaccion por transactionId. TTL de texto de un día y eventos de 30 días, con borrado eventual.
 
-Falta conectar la aprobación de la dueña y la conciliación con Woo. Recibir el evento no acredita pago. No apuntar webhooks activos ni habilitar cobros.
+## Piloto por WhatsApp
+
+Requiere el parser y cliente Woo del PR de WordPress. Agregar al mismo secreto comercio, cuenta (bankAccountId activo verificado), wa_token, pey_key, woo_url (sitio HTTPS), woo_usuario y woo_clave. Dejar habilitar_qr en false. Solo true booleano permite emisión real por un centavo con PEY_MAX_AMOUNT igual a «0.01». Nunca usar credenciales reales en pruebas.
+
+Secuencia en simulación, sustituyendo los códigos y referencia por los recibidos:
+
+```text
+catálogo
+F1 morado $0.01
+
+publicar 12345678
+
+apartados
+F1 morado $0.01: Ana > Laura
+
+confirmar 23456789
+
+cerrar 123abc123abc
+
+autorizar 34567890
+```
+
+Cada bloque es un mensaje privado. La versión de confirmación es un código de un solo uso que fija el lote y las versiones de las piezas durante dos minutos. Cada lote crea una bolsa por alias. No fusiona homónimos entre lotes. No repetir foto y variante de otra venta. Desempatar manualmente las piezas en revisión.
+
+La cola FIFO serializa la tienda. SQS puede retener mensajes 14 días. Procesar los fallidos con la misma referencia. Un timeout del QR deja la bolsa incierta, requiere revisión en pey y no permite reemisión. Pagos sin vínculo o tardíos requieren revisión. La sincronización y los avisos se reanudan sin crear otro cobro. Un timeout de Meta puede duplicar el aviso.

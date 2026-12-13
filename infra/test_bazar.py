@@ -27,7 +27,7 @@ class Bazar(unittest.TestCase):
         self.sqs = boto3.client("sqs")
         os.environ["COLA"] = self.sqs.create_queue(QueueName="bazar")["QueueUrl"]
         os.environ["SECRETO"] = boto3.client("secretsmanager").create_secret(
-            Name="prueba", SecretString=json.dumps(dict(wa="demo", verificacion="v", negocio="n", titular="a",
+            Name="prueba", SecretString=json.dumps(dict(cuenta="c", comercio="x", woo_url="u", wa="demo", verificacion="v", negocio="n", titular="a",
                                                         pey=base64.b64encode(b"demo").decode())))["ARN"]
 
     def test_apartado(self):
@@ -67,7 +67,8 @@ class Bazar(unittest.TestCase):
             self.assertCountEqual(pool.map(reservar, ["B", "C"]), ["apartada", "conflicto"])
         self.assertEqual(self.t.scan()["Count"], 3)
 
-    def test_firmas(self):
+    @patch("lambdas.flujo.Flujo.ejecutar")
+    def test_firmas(self, ejecutar):
         for origen in ("whatsapp", "pey"):
             if origen == "pey":
                 body = b'{ "type":"codi.qr.payment_received","transactionId":"t","codiQrId":"q","amount":"0.01","metadata":"privado"}'
@@ -87,9 +88,9 @@ class Bazar(unittest.TestCase):
             msg = self.sqs.receive_message(QueueUrl=os.environ["COLA"])["Messages"][0]["Body"]
             self.assertNotIn("privado", msg)
             b.procesar({"Records":[{"body":msg}]*2}, None)
-        b.procesar({"Records":[{"body":json.dumps(dict(origen="pey", id="w2", transactionId="t"))}]}, None)
+        b.procesar({"Records":[{"body":json.dumps(dict(json.loads(msg), id="w2"))}]}, None)
         filas = {i["pk"]:i for i in self.t.scan()["Items"]}
-        self.assertEqual(set(filas), {"pieza","entrada","whatsapp","pey","transaccion"})
+        self.assertEqual(set(filas), {"limite","pieza","entrada","whatsapp","pey","transaccion"})
         self.assertEqual(filas["transaccion"]["centavos"], 1)
         self.assertEqual(filas["transaccion"]["webhook"], "w")
         self.assertEqual(filas["entrada"]["texto"], "hola")
