@@ -24,7 +24,7 @@ Usa solo alias ficticios. Tapa teléfonos, códigos y datos bancarios.
 
 ## Si algo está bloqueado
 
-- Sin despliegue: las tomas «Operado» se graban como **Simulación**, con la terminal corriendo `infra.test_flujo` y las respuestas rotuladas. No se muestra un WhatsApp armado como si fuera real.
+- Sin despliegue: las tomas «Operado» se graban como **Simulación**, con la terminal corriendo `infra.test_flujo`, que solo imprime puntos y OK. Encima van como subtítulos las respuestas copiadas de [pruebas.md](pruebas.md). No se muestra un WhatsApp armado como si fuera real.
 - Sin cobro: la toma de 2:05 muestra `test_venta` con el rótulo «Simulación: no se movió dinero» y la voz dice «en la prueba local, el pago se concilia una sola vez».
 
 ## Respaldo: ruta clásica del puesto

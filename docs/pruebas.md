@@ -54,10 +54,11 @@ Cuidados:
 - Los códigos vencen en 2 minutos.
 - Solo entran 10 mensajes por minuto. El resto se descarta sin aviso.
 - El precio del lote debe ser igual al publicado.
+- Llena todo el secreto antes de empezar y entre ensayo y cobro cambia solo `habilitar_qr`. Cambiar otros datos de la tienda deja huérfanas las bolsitas y puede frenar la cola.
 - Para repetir el ensayo usa otros números de foto, por ejemplo F3 y F4.
 - Esta ruta solo lee texto. No lee fotos, pies de foto, audios ni grupos. Las imágenes entran como URL, según [infra/README.md](../infra/README.md).
 
-Si Woo no responde al cerrar, el bot no contesta. La cola procesa un mensaje a la vez y reintenta hasta tres veces con 9 minutos entre intentos, así que los mensajes siguientes esperan. Provocar esa caída en el despliegue es opcional y lo decide quien opera.
+Si Woo no responde al cerrar, el bot no contesta. La cola procesa un mensaje a la vez y lo intenta hasta tres veces con 9 minutos entre intentos, así que los mensajes siguientes esperan. Provocar esa caída en el despliegue es opcional y lo decide quien opera.
 
 ### Medición
 
@@ -110,7 +111,7 @@ El operador prepara la instancia con HTTPS, cuenta activa y secretos, y comparte
 4. Cobro humano: en `/calculadora#token=<MENSAJE_TOKEN>` captura `0.01` y confirma solo con autorización. También valen `cartón Prueba $0.01` y `link 0.01`, cada uno con su código.
 5. Comprueba que el pago suene y aparezca una vez en el corte. Con autorización aparte, repite con `cobra 0.01 al <número consentido>`. Un segundo pago al QR de canasta debe advertirse y quedar fuera de ventas.
 6. Desconecta y reconecta la bocina: avisa la pérdida y no repite anuncios.
-7. Ante `inciertos`, revisa pey antes de `resolver`. No repitas el cobro.
+7. Ante `inciertos`, revisa pey antes de `resolver <id>`. Usa `como fallida` solo si no se creó el cobro. `creada` exige el id de pey y no significa pagada. No repitas el cobro.
 8. Abre una copia del respaldo SQLite de `respaldos` y compara.
 
 Registra por separado resultados reales, errores y pasos no ejecutados.
