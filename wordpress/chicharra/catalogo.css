@@ -1,0 +1,40 @@
+ul.ch-bazar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  list-style: none;
+  padding: 0;
+  gap: 28px 16px;
+  color: #292324;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+.ch-bazar li { overflow-wrap: anywhere; }
+.ch-bazar div {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #f8e7dc;
+  margin-bottom: 12px;
+}
+.ch-bazar li:nth-child(3n+2) div { background: #e0ece2; }
+.ch-bazar li:nth-child(3n) div { background: #ebe5fa; }
+.ch-bazar img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.ch-bazar b { font: italic 72px Georgia, serif; opacity: .65; }
+.ch-bazar span {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  border-radius: 32px;
+  background: #fff;
+  color: #534559;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ch-bazar .ch-disponible { color: #fff; background: #196244; }
+.ch-bazar .ch-vendida { color: #fff; background: #44383d; }
+.ch-bazar small { color: #6b6064; font-size: 12px; }
+.ch-bazar strong { display: block; }
+.ch-bazar em { font-style: normal; font-variant-numeric: tabular-nums; }
