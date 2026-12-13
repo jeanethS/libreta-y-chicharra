@@ -1,0 +1,85 @@
+{
+  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/catalogo/",
+      "destination": "/demo/",
+      "permanent": false
+    },
+    {
+      "source": "/shop/",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/sample-page/",
+      "destination": "/demo/",
+      "permanent": false
+    },
+    {
+      "source": "/my-account/",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/checkout/",
+      "destination": "/fila/",
+      "permanent": false
+    },
+    {
+      "source": "/cart/",
+      "destination": "/fila/",
+      "permanent": false
+    },
+    {
+      "source": "/bolsita/",
+      "destination": "/fila/",
+      "permanent": false
+    },
+    {
+      "source": "/vender/",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/panel/",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/explorar/",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/publicaciones/",
+      "destination": "/publica/",
+      "permanent": false
+    },
+    {
+      "source": "/whatsapp/",
+      "destination": "/publica/",
+      "permanent": false
+    },
+    {
+      "source": "/catalogo-de-prueba/",
+      "destination": "/demo/",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; img-src 'self' data:; connect-src 'self' https://plaza-chicharra-890192513085.auth.us-east-2.amazoncognito.com https://ywd58wdnwk.execute-api.us-east-2.amazonaws.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
+  ]
+}
