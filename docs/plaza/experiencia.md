@@ -14,13 +14,18 @@ La vista de entregas con varios puestos corresponde a una recolectora autorizada
 
 ## Caso de referencia y alcance
 
-La vista previa pública del [ejemplo de Facebook](https://www.facebook.com/share/p/1FH8ozY5MR/) muestra una portada de collares, anuncia collares y gargantillas y menciona publicaciones de otras categorías como aretes y anillos. No se verificaron los comentarios, precios ni reglas de apartado. Las dinámicas siguientes son propuestas para probar con la vendedora.
+El texto y las dos capturas compartidas del [bazar de referencia](https://www.facebook.com/share/p/1FH8ozY5MR/) muestran ventas por categoría y pedidos bajo cada foto. Se observaron dos collares de $75 MXN, polilla con tres unidades anunciadas y destellos con dos. Hay comentarios «Yo» y respuestas «Anotado» o «Tuyo» con contacto posterior. Son existencias anunciadas, no saldos actuales. Las promociones y los sellos son propuestas de Chicharra.
 
-En accesorios, la unidad de navegación es la colección. En `/p/{puesto}/colecciones/{id}` se ve la portada, la vigencia, las reglas y las fotos numeradas. Una foto admite varias piezas con variantes y existencias independientes. El enlace público de cada unidad sigue siendo el de la ficha. Dos publicaciones pueden mostrar la misma unidad sin duplicar inventario.
+| Momento | Regla publicada | Comportamiento propuesto para este puesto |
+|---|---|---|
+| Publicación | El día de actualización solo cuentan comentarios. En días posteriores se admite mensaje directo. | Abrir `/p/{puesto}/colecciones/{id}` con portada y fotos numeradas. Permitir varias variantes por foto y una misma unidad en varias publicaciones. Resolver el día en CDMX. Enlazar al hilo correcto y revisar mensajes posteriores contra el inventario compartido. |
+| Pedido | «Yo» o «Mío» con color de cuarzo o número desde la izquierda si hace falta distinguir piezas. Una edición o aclaración inmediata para artículo o cantidad. | Conservar versión y orientación de foto, variante, cantidad y referencia original. «Yo» basta para un solo modelo. Vincular una aclaración sin duplicar el pedido. Revisar una segunda corrección o un orden incierto. |
+| Asignación | La dueña confirma después por mensaje. Sin respuesta, la pieza vuelve a estar disponible. | Distinguir acuse público, unidades retenidas, respuesta privada y asistencia. La dueña verifica el resumen y la falta de respuesta antes de liberar. No inventar un plazo ni promover automáticamente la fila. |
+| Entregas | Confirmar asistencia en el post que sale el miércoles por la noche. Sábado de 13:00 a 15:15 afuera de Chabacano, L8 hacia Garibaldi. Puede ir recolectora. Lunes, martes o jueves de 13:00 a 18:00 en Chabacano, Jamaica o La Viga con pago previo. Punto medio solo el último martes del mes. | Enlazar cada cita al post semanal y validar modalidad, horario y pago antes de ofrecerla. |
+| Pago | Contraentrega si recoge ese sábado. En otro caso, límite el martes. Se menciona anticipo de la mitad y saldo la siguiente semana, con excepciones acordadas. | Simular depósito o transferencia sin datos bancarios. La dueña precisa qué vence el martes y cómo aplica el anticipo. Si incumple sin abono, revisar y liberar. Con saldo parcial o incierto bloquear la reasignación para conciliar. |
+| Envío | Acumular artículos para un envío nacional por Correos de México desde $75. Liquidar artículos y envío antes de despachar. | Agrupar bolsas verificadas del mismo puesto y destinataria, cotizar el porte una vez y bloquear despacho con cualquier saldo pendiente. |
 
-## Venta de prueba paso a paso
-
-1. La dueña crea «Collares» y «Aretes» en el mismo puesto. Publica una foto con C1 luna dorada y C2 luna plateada. En la otra colección publica A1 estrellas. Define un hilo prioritario por unidad y comparte ambas portadas manualmente.
+1. En el ensayo con fila habilitada, la dueña crea «Collares» y «Aretes» en el mismo puesto. Publica una foto con C1 luna dorada y C2 luna plateada. En la otra colección publica A1 estrellas. Define un hilo prioritario por unidad y comparte ambas portadas manualmente.
 2. Ana pide C1 en la primera publicación y A1 en la segunda. Laura también pide C1. La dueña revisa el orden original, confirma a Ana y deja a Laura en fila. Si alguien pide «la luna» sin color, solo esa solicitud y las unidades en disputa pasan a revisión.
 3. La dueña vincula ambas solicitudes a la bolsa abierta de Ana. Dos alias iguales no prueban identidad. Si hay duda, mantiene bolsas separadas hasta verificar por privado. Nunca combina ventas de puestos distintos para alcanzar un descuento.
 4. Ana consulta su desglose privado. La dueña cierra el lote y copia una actualización para el grupo con disponibilidad y enlace, sin nombres ni posiciones. Cerrar detiene solicitudes nuevas y conserva apartados y filas.
@@ -35,7 +40,7 @@ En `/bolsita`, «Mis tarjetas» agrupa tarjetas privadas por puesto. La comprado
 | Tarjeta de sellos | Cinco compras dan $15 para una compra posterior | Un sello por bolsa entregada y compra validada. Cada bloque de cinco crea un cupón único. |
 | Arma tu conjunto | Collar de $80 y aretes de $50 dan $20 de descuento | Requiere ambas categorías confirmadas del mismo puesto. Total de $110. Una aplicación por bolsa. |
 | Venta por horario | 10 % en anillos de 16:00 a 17:00, hora de CDMX | Usar hora del servidor al confirmar la propuesta, inicio incluido y fin excluido. Un borrador vencido se cotiza de nuevo. |
-| Segunda oportunidad | La primera compradora libera C1 | Ofrecer a la siguiente según la fila validada. La lealtad y los descuentos nunca alteran la prioridad. |
+| Segunda oportunidad | La primera compradora libera C1 | Solo si el puesto habilita fila, ofrecer a la siguiente con aprobación de la dueña. La lealtad y los descuentos nunca alteran la prioridad. |
 
 La dueña publica condiciones y cupos antes de abrir. Para el piloto, elegir el mayor ahorro elegible sin acumulación. En empate, preferir la promoción que conserva el cupón. Si gana el conjunto, Ana conserva su cupón de $15. Mostrar el cambio antes de confirmar. Para descuentos porcentuales, calcular en puntos base con división entera hacia abajo y limitar el ahorro al subtotal. No generar cobros por saldo cero.
 

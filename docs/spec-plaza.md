@@ -29,8 +29,8 @@ Cada puesto y pieza recibe un identificador público estable que nunca se recicl
 
 | Estado | Acción en la ficha |
 |---|---|
-| Disponible | «Mío» prepara el mensaje con pieza y puesto e indica dónde enviarlo. Abrir la ficha no aparta. |
-| Apartada | Solicitar lugar en fila por el canal indicado. Mostrar la posición solo en la vista privada. |
+| Disponible | «Mío» abre el hilo de la foto con texto copiable. Ofrecer mensaje privado solo cuando las reglas lo permitan. Abrir la ficha no aparta. |
+| Apartada | Solicitar lugar en fila si la dueña la habilitó. Mostrar la posición solo en la vista privada. |
 | En revisión | Explicar que la dueña está comprobando el orden. Detener asignaciones de esa pieza. |
 | Vendida u oculta | Conservar la URL con alternativas del puesto. Retirar foto y datos de una pieza oculta. |
 
@@ -44,8 +44,8 @@ Ningún enlace publicado por la plataforma debe terminar en 404. Un identificado
 2. La tarjeta incluye puesto, F1, precio, enlace y regla de turno. Si se comparte en varios grupos, indicar el hilo que cuenta. Ofrecer copiar cuando compartir no esté disponible. El chat y el envío quedan bajo control de la persona.
 3. La dueña anota alias, pieza y orden observado en el hilo. Un comentario reenviado es dato de entrada. La compradora conserva su lugar aunque nunca visite la plaza. Ni la hora del teléfono ni el orden de sincronización deciden quién gana.
 4. Sin red, guardar solicitudes pendientes en IndexedDB con identificador estable y secuencia local. Mostrar «Pendiente de sincronizar». Al volver, reenviar por puesto en orden. Ante un hueco o conflicto, conservar la captura y pedir revisión. Limpiar las entradas aceptadas y separar sesiones al cambiar de puesto. Avisar antes de cerrar sesión con pendientes.
-5. Mostrar propuesta de ganadora y fila. Si falta evidencia, hay empate o dos canales reclaman prioridad, aislar la pieza en revisión. La dueña confirma la versión exacta. Un cambio de precio, orden o disponibilidad invalida esa propuesta.
-6. La confirmación escribe pieza, bolsa, fila y resultado de operación en una transacción. Si cancela la primera, ofrecer a la siguiente con revisión de la dueña. Una pieza con cobro pendiente o incierto permanece bloqueada. Entregar, apartar y pagar son hechos distintos.
+5. Proponer asignaciones hasta agotar las unidades de cada variante. Cada unidad tiene id único aunque aparezca en varias fotos. Revisar con la dueña si la cantidad pedida supera el saldo. Si falta evidencia, hay empate o dos canales reclaman prioridad, aislar la pieza en revisión. La dueña confirma la versión exacta. Un cambio de precio, orden o disponibilidad invalida esa propuesta.
+6. La confirmación escribe pieza, bolsa, fila y resultado de operación en una transacción. Al liberar, volver a disponible o proponer a la siguiente según la regla del puesto y con aprobación de la dueña. Una pieza con cobro pendiente o incierto permanece bloqueada. Entregar, apartar y pagar son hechos distintos.
 
 ## Entregas y ubicación
 
@@ -79,7 +79,7 @@ Prefijo de API `/v1`. El servidor resuelve la sesión y sus permisos antes de le
 Ejemplo de captura de la dueña
 
 ```json
-{"operacion":"op-demo-17","secuencia":17,"alias":"Ana","canal":"facebook","hilo":"publicacion-a","orden":2,"version_pieza":4}
+{"operacion":"op-demo-17","secuencia":17,"alias":"Ana","canal":"facebook","hilo":"publicacion-a","foto":"foto-2","version_foto":1,"variante":"destellos","cantidad":1,"orden":2,"version_pieza":4}
 ```
 
 Ejemplo de aviso privado
