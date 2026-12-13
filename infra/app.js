@@ -40,7 +40,7 @@ function fn(handler, actions, environment = { TABLA: table.tableName }) {
 }
 const catalog = fn('catalogo', ['Query'])
 const reserve = fn('apartar', ['GetItem', 'UpdateItem', 'PutItem'])
-const worker = fn('procesar', ['PutItem', 'GetItem', 'UpdateItem'],
+const worker = fn('procesar', ['Query', 'PutItem', 'GetItem', 'UpdateItem'],
   { TABLA: table.tableName, SECRETO: arn.valueAsString })
 secret.grantRead(worker)
 worker.addEventSource(new cdk.aws_lambda_event_sources.SqsEventSource(queue, { batchSize: 1 }))

@@ -2,15 +2,18 @@ import base64
 import hashlib
 import json
 import os
+import re
 import secrets
+from datetime import date
+from urllib.parse import urlsplit
 import time
 from urllib.request import Request
 
 from chicharra import apartados, whatsapp
-from chicharra.pey import Pey, pesos, tope_centavos
+from chicharra.pey import API_MAX_CENTAVOS, Pey, pesos, tope_centavos
 from chicharra.png import a_rgb
 from chicharra.woo import Woo
-from lambdas.bazar import aplicar, nuevo
+from lambdas.bazar import aplicar, filas, nuevo
 
 
 def avisar(cfg, texto, imagen=None):
@@ -93,6 +96,14 @@ class Flujo:
         accion, _, arg = texto.partition(" ")
         if texto.splitlines()[:1] in (["catálogo"], ["catalogo"], ["apartados"]):
             return self.preparar(texto)
+        if texto.startswith("fotos\n"):
+            return self.editar(texto, fotos=True)
+        if accion == "precio":
+            return self.editar(arg)
+        if texto in ("qué queda", "que queda", "cierra la venta") or accion == "oculta":
+            return self.inventario(texto, arg)
+        if accion in ("entrega", "entregas"):
+            return self.agenda(accion, arg)
         if accion == "cerrar":
             return self.cerrar(arg)
         if accion in ("publicar", "confirmar", "autorizar") and arg.isdigit() and len(arg) == 8:
@@ -102,13 +113,19 @@ class Flujo:
                 usado = guardar(dict(d, estado="usado"), accion)
                 if accion == "autorizar":
                     return self.emitir(d, usado)
-                return self.responder(d["resultado"], [usado, *d["acciones"]])
+                cambios = [usado, *d["acciones"]]
+                if accion == "publicar":
+                    cambios.append(guardar(dict(pk="tienda", sk="borrador", estado="publicado"), arg))
+                return self.responder(d["resultado"], cambios)
         self.responder("Comando o código inválido. Usa catálogo, apartados o cerrar BOLSA.")
 
     def proponer(self, accion, resumen, cambios=(), **datos):
         codigo = str(10000000+secrets.randbelow(90000000))
         d = dict(pk="codigo", sk=codigo, estado=accion, identidad=identidad(self.c),
                  vence=self.ahora+120, expira=self.ahora+86400, **datos)
+        if accion == "publicar":
+            cambios = [{"Put": dict(TableName=os.environ["TABLA"],
+                                    Item=dict(pk="tienda", sk="borrador", estado=codigo))}]
         self.responder(f"{resumen}\nVence en 2 minutos.\n{accion} {codigo}", [*cambios, nuevo(d)])
 
     def preparar(self, texto):
@@ -116,16 +133,13 @@ class Flujo:
         publicar = lineas[0] != "apartados"
         if not 2 <= len(lineas) <= 21:
             return self.responder("Envía de 1 a 20 piezas.")
-        lote = "apartados\n"+"\n".join(x+": venta" for x in lineas[1:]) if publicar else texto
+        if publicar:
+            return self.catalogo(lineas[1:])
         try:
-            precios, solicitudes = apartados.parsear(lote)
+            precios, solicitudes = apartados.parsear(texto)
             plan = apartados.proponer(precios, solicitudes)
         except ValueError:
             return self.responder("Revisa foto, pieza, precio y orden.")
-        if publicar:
-            piezas = [nuevo(dict(pk="pieza", sk=clave(f,n), nombre=n, precio_centavos=v,
-                                 version=1, estado="disponible")) for (f,n),v in precios.items()]
-            return self.proponer("publicar", texto, acciones=piezas, resultado="Publicado.")
         acciones, resumen = [], []
         for alias, cuenta in plan["bolsitas"].items():
             ref = secrets.token_hex(6)
@@ -134,7 +148,7 @@ class Flujo:
                 p = leer(self.t, "pieza", clave(f,n))
                 if p.get("estado") != "disponible" or p["precio_centavos"] != precios[f,n]:
                     return self.responder(f"Revisa disponibilidad y precio de {f} {n}.")
-                piezas.append(dict(id=p["sk"], nombre=n, precio_centavos=precios[f,n]))
+                piezas.append(dict(id=p["sk"], nombre=p["nombre"], precio_centavos=precios[f,n]))
                 cambio = guardar(dict(p, estado="apartada", bolsa=ref, version=p["version"]+1,
                                       fila=plan["fila"].get((f,n), [])), "disponible")
                 cambio["Put"].update(ConditionExpression="estado = :previo AND #v = :v",
@@ -143,6 +157,8 @@ class Flujo:
                 acciones.append(cambio)
             acciones.append(nuevo(dict(pk="bolsa", sk=ref, estado="abierta", piezas=piezas,
                                        total=cuenta["centavos"], identidad=identidad(self.c))))
+            acciones.append(nuevo(dict(pk="agenda", sk=ref, alias=alias, identidad=identidad(self.c),
+                                       estado="sin fecha", expira=self.ahora+2592000)))
             resumen.append(f"{alias}\ncerrar {ref}")
         for f,n in plan["revision"]:
             p = leer(self.t, "pieza", clave(f,n))
@@ -223,3 +239,119 @@ class Flujo:
             self.e = sync
         else:
             self.responder("Pago sin conciliar. Revisar apartado y transacción en pey.")
+
+    def catalogo(self, lineas):
+        datos, fotos = [], []
+        origen = "https://"+urlsplit(self.c["woo_url"]).hostname
+        enlace = self.c.get("catalogo_url") or self.c["woo_url"]
+        if not re.fullmatch(re.escape(origen)+r"(?:/[a-zA-Z0-9_./%-]*)?", enlace):
+            return self.responder("Revisa el enlace del catálogo en la configuración.")
+        for linea in lineas:
+            base, _, url = linea.strip().partition(" | ")
+            if not url and " https://" in base:
+                base, url = base.rsplit(" ", 1)
+            if url:
+                if (not re.fullmatch(re.escape(origen)+r"/wp-content/uploads/[a-zA-Z0-9_./-]+\.(?:png|jpe?g|webp)", url)
+                        or ".." in url):
+                    return self.responder("Usa una foto pública aprobada de la biblioteca de WordPress.")
+            datos.append(base+": venta")
+            fotos.append(url)
+        try:
+            precios, _ = apartados.parsear("apartados\n"+"\n".join(datos))
+        except ValueError:
+            return self.responder("Revisa el catálogo. Ejemplo: F1 aretes $5")
+        piezas, resumen = [], []
+        for ((f,n),v), url in zip(precios.items(), fotos, strict=True):
+            if v > API_MAX_CENTAVOS:
+                return self.responder("Precio fuera del límite de Woo.")
+            if not n or len(f) > 12 or len((f+" "+n).encode()) > 200:
+                return self.responder("Revisa el número de foto y la pieza.")
+            pieza = dict(pk="pieza", sk=clave(f,n), nombre=f+" "+n, precio_centavos=v,
+                         version=1, estado="disponible")
+            if url:
+                pieza["imagen_url"] = url
+            piezas.append(nuevo(pieza))
+            resumen.append(f"{f} {n} ${pesos(v)}"+(" "+url if url else ""))
+        lista = "\n".join(resumen)
+        if len(lista)+len(enlace) > 4000:
+            return self.responder("Divide el catálogo en lotes más pequeños.")
+        self.proponer("publicar", lista, acciones=piezas, lineas=resumen,
+                      resultado=f"Publicado.\n{enlace}\n{lista}")
+
+    def editar(self, arg, fotos=False):
+        codigo = leer(self.t, "tienda", "borrador").get("estado")
+        d = leer(self.t, "codigo", codigo) if codigo else {}
+        if (d.get("estado") != "publicar" or d.get("identidad") != identidad(self.c)
+                or d["vence"] <= self.ahora or not d.get("lineas")):
+            return self.responder("No hay borrador vigente.")
+        if fotos:
+            urls = {}
+            existentes = {linea.split()[0] for linea in d["lineas"]}
+            for par in arg.splitlines()[1:]:
+                foto, _, url = par.strip().partition(" ")
+                foto = foto.upper()
+                if foto not in existentes or foto in urls or not url.startswith("https://") or len(url.split()) != 1:
+                    return self.responder("Usa una línea por foto del borrador: F1 https://…")
+                urls[foto] = url
+            lineas = []
+            for linea in d["lineas"]:
+                foto = linea.split()[0]
+                if foto in urls:
+                    linea = linea.partition(" https://")[0]+" "+urls[foto]
+                lineas.append(linea)
+            return self.catalogo(lineas)
+        nombre, _, monto = arg.rpartition(" $")
+        if not re.fullmatch(r"[0-9]+(?:[.,][0-9]{1,2})?", monto):
+            return self.responder("Usa precio F1 aretes $5")
+        for i, linea in enumerate(d["lineas"]):
+            original, _, resto = linea.partition(" $")
+            if original.casefold() == nombre.casefold():
+                _, espacio, url = resto.partition(" ")
+                d["lineas"][i] = original+" $"+monto+espacio+url
+                return self.catalogo(d["lineas"])
+        self.responder("Revisa la foto y el nombre de la pieza.")
+
+    def inventario(self, texto, arg):
+        disponibles = [p for p in filas(self.t, "pieza") if p.get("estado") == "disponible"]
+        if texto.startswith("oculta "):
+            disponibles = [p for p in disponibles if p["nombre"].casefold() == arg.casefold()]
+            if len(disponibles) != 1:
+                return self.responder("No hay una pieza disponible con ese nombre.")
+        elif texto != "cierra la venta":
+            return self.responder("\n".join(f"{p['nombre']} ${pesos(p['precio_centavos'])}"
+                                             for p in disponibles)[:4096] or "No quedan piezas.")
+        if len(disponibles) > 98:
+            return self.responder("Demasiadas piezas para cerrar de una vez. Oculta algunas primero.")
+        cambios = [guardar(dict(p, estado="oculta", version=p["version"]+1), "disponible")
+                   for p in disponibles]
+        if texto == "cierra la venta":
+            cambios.append({"Put": dict(TableName=os.environ["TABLA"],
+                                        Item=dict(pk="tienda", sk="borrador", estado="cerrada"))})
+        self.responder("Venta cerrada." if texto == "cierra la venta" else "Pieza oculta.", cambios)
+
+    def agenda(self, accion, arg):
+        if accion == "entrega":
+            ref, _, arg = arg.partition(" ")
+        dia, _, punto = arg.partition(" ")
+        try:
+            dia = date.fromisoformat(dia).isoformat()
+        except ValueError:
+            return self.responder("Indica fecha AAAA-MM-DD y punto.")
+        if accion == "entrega":
+            cita = leer(self.t, "agenda", ref) if ref else {}
+            if (not re.fullmatch(r"[\w .-]{1,60}", punto) or cita.get("identidad") != identidad(self.c)
+                    or cita["expira"] <= self.ahora):
+                return self.responder("Revisa bolsa y punto.")
+            cambio = guardar(dict(cita, estado=dia, punto=punto), cita["estado"])
+            return self.responder(f"Entrega de {cita['alias']} el {dia} en {punto}.", [cambio])
+        salida = []
+        for cita in filas(self.t, "agenda"):
+            if (cita["estado"] != dia or cita["expira"] <= self.ahora or cita["identidad"] != identidad(self.c)
+                    or punto and punto.casefold() != cita["punto"].casefold()):
+                continue
+            b = leer(self.t, "bolsa", cita["sk"])
+            if not b:
+                continue
+            nombres = ", ".join(p["nombre"] for p in b["piezas"])
+            salida.append(f"{cita['punto']} · {cita['alias']} · {nombres} · {b['estado']}")
+        self.responder("\n".join(salida)[:4096] or "Sin entregas.")

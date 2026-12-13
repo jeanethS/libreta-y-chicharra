@@ -17,26 +17,29 @@ def tabla():
     return boto3.resource("dynamodb").Table(os.environ["TABLA"])
 
 
-def catalogo(event, context):
-    t = tabla()
-    piezas = []
-    consulta = dict(KeyConditionExpression="pk = :p", ExpressionAttributeValues={":p": "pieza"},
+def filas(t, pk):
+    consulta = dict(KeyConditionExpression="pk = :p", ExpressionAttributeValues={":p": pk},
                     ConsistentRead=True)
     while True:
         pagina = t.query(**consulta)
-        for p in pagina["Items"]:
-            if p.get("estado") not in ("disponible", "apartada", "vendida", "revision"):
-                continue
-            precio = p.get("precio_centavos")
-            if not isinstance(precio, Decimal) or precio <= 0 or precio != int(precio) or not isinstance(p.get("nombre"), str):
-                continue
-            pieza = dict(id=p["sk"], nombre=p["nombre"], precio_centavos=int(precio), estado=p["estado"])
-            if isinstance(p.get("imagen_url"), str) and re.fullmatch(r"https://[a-zA-Z0-9.-]+/[A-Za-z0-9_./%-]+", p.get("imagen_url", "")):
-                pieza["imagen_url"] = p["imagen_url"]
-            piezas.append(pieza)
+        yield from pagina["Items"]
         if "LastEvaluatedKey" not in pagina:
             break
         consulta["ExclusiveStartKey"] = pagina["LastEvaluatedKey"]
+
+
+def catalogo(event, context):
+    piezas = []
+    for p in filas(tabla(), "pieza"):
+        if p.get("estado") not in ("disponible", "apartada", "vendida", "revision"):
+            continue
+        precio = p.get("precio_centavos")
+        if not isinstance(precio, Decimal) or precio <= 0 or precio != int(precio) or not isinstance(p.get("nombre"), str):
+            continue
+        pieza = dict(id=p["sk"], nombre=p["nombre"], precio_centavos=int(precio), estado=p["estado"])
+        if isinstance(p.get("imagen_url"), str) and re.fullmatch(r"https://[a-zA-Z0-9.-]+/[A-Za-z0-9_./%-]+", p.get("imagen_url", "")):
+            pieza["imagen_url"] = p["imagen_url"]
+        piezas.append(pieza)
     return dict(statusCode=200, headers={"Cache-Control": "no-store", "Content-Type": "application/json"},
                 body=json.dumps({"piezas": piezas}))
 
