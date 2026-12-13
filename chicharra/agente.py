@@ -9,7 +9,7 @@ from datetime import timedelta
 
 from chicharra.confirmacion import Confirmaciones
 from chicharra.png import a_rgb
-from chicharra import etiquetas, libreta, pedido
+from chicharra import apartados, etiquetas, libreta, pedido
 from chicharra.pey import PeyError, PeyIncierto, centavos, pesos, telefono_mx, tope_centavos
 from chicharra.registro import (aviso, cartones, crear_operacion, listar, marcar_operacion,
                                 carton_activo, inciertos, resolver, retirar_carton, tiene_incierto)
@@ -32,6 +32,7 @@ AYUDA = "\n".join((
     "- efectivo 50; 80: apunta efectivo",
     "- corte: lo de hoy",
     "- cuadrar: busca pagos que no avisaron",
+    "- apartados: prepara bolsitas y filas sin cobrar",
     "- pedido <qué>: <vecino> <monto>, ...: un link por vecino",
     "- pedido completar: arma los links que faltaron",
     "- entregado <vecino>",
@@ -128,6 +129,8 @@ class Agente:
         limpio = " ".join((texto or "").split())
         if not limpio:
             return Resultado(AYUDA)
+        if apartados.es_lote(texto):
+            return Resultado(apartados.vista_previa(texto))
         confirma = _CONFIRMA.fullmatch(limpio)
         if confirma:
             return self._confirmar(confirma.group(1), dueno, chat)
@@ -723,6 +726,9 @@ def atender(entrada: dict, agente: Agente, transcribir=None, leer_imagen=None, *
             return Resultado(VOZ_SIN_TRANSCRIPCION)
         return agente.responder(texto, dueno=dueno, chat=chat)
     if tipo == "image":
+        pie = entrada.get("texto")
+        if pie and apartados.es_lote(pie):
+            return Resultado(apartados.vista_previa(pie))
         # se dice lo leído y el cobro lo pide la persona por texto: nada va a pey aquí
         try:
             leido = leer_imagen(entrada.get("imagen_id")) if leer_imagen else None

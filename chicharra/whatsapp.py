@@ -93,6 +93,13 @@ def _abrir(req, timeout):
     return urllib.request.build_opener(_SinRedirects).open(req, timeout=timeout)
 
 
+def _entrada_imagen(base, mensaje):
+    imagen = mensaje.get("image") or {}
+    pie = imagen.get("caption")
+    return {**base, "tipo": "image", "texto": pie if isinstance(pie, str) else None,
+            "audio_id": None, "imagen_id": imagen.get("id")}
+
+
 def extraer(payload: dict) -> dict:
     vacio = {"tipo": "vacio", "texto": None, "de": None, "audio_id": None, "imagen_id": None,
              "id": None, "grupo": False, "phone_number_id": None}
@@ -123,9 +130,7 @@ def extraer(payload: dict) -> dict:
         return {**base, "tipo": "audio", "texto": None, "audio_id": audio.get("id"),
                 "imagen_id": None}
     if mensaje.get("type") == "image":
-        imagen = mensaje.get("image") or {}
-        return {**base, "tipo": "image", "texto": None, "audio_id": None,
-                "imagen_id": imagen.get("id")}
+        return _entrada_imagen(base, mensaje)
     return {**base, "tipo": "otro", "texto": None, "audio_id": None, "imagen_id": None}
 
 
@@ -159,9 +164,7 @@ def extraer_kapso(payload: dict) -> dict:
         return {**base, "tipo": "audio", "texto": None, "audio_id": audio.get("id"),
                 "imagen_id": None}
     if tipo == "image":
-        imagen = mensaje.get("image") or {}
-        return {**base, "tipo": "image", "texto": None, "audio_id": None,
-                "imagen_id": imagen.get("id")}
+        return _entrada_imagen(base, mensaje)
     return {**base, "tipo": "otro", "texto": None, "audio_id": None, "imagen_id": None}
 
 

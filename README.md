@@ -62,6 +62,22 @@ Por WhatsApp, desde el número del dueño (`OWNER_WHATSAPP`). Todo cobro pide `c
 - `entregado <vecino>`
 - `guía`: liga a la guía de uso
 
+### Apartados de bazar
+
+En el chat privado de la dueña, manda un mensaje o una foto con este pie de foto. Incluye el lote completo, una pieza por línea.
+
+```text
+apartados
+F1 morado $50: Ana > Laura
+F1 verde $45: Sofía
+F2 collar $80: Ana
+F3 anillo $35: Luz ? Eva
+```
+
+Usa el número de foto y el nombre de la pieza. Con `>` indica el orden del hilo original. Si hay duda, usa `?` para dejar esa pieza en revisión. Usa un alias distinto por clienta y escríbelo igual en todas sus piezas.
+
+Ana suma $130, Laura queda en fila por el morado y Sofía suma $45. El anillo queda pendiente. El bot solo lee el texto del lote y devuelve una vista previa. No guarda fotos, aparta inventario ni cobra. Para corregir, reenvía el lote completo.
+
 ## Etiquetas por HTTP
 
 Con el mismo `Authorization: Bearer <MENSAJE_TOKEN>` de `/mensaje` (sin token la ruta no existe):
