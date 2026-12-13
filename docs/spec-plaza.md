@@ -2,9 +2,9 @@
 
 Propuesta del 13 de diciembre de 2026. Base `d6fa0f1`. [Plan de implementación](plan-implementacion-plaza.md) · [ADR 001](adr/001-plaza.md) · [Reglas de venta](plan-bazar.md) · [Guardrails](guardrails.md).
 
-## Referencia visual y reglas por colección
+## Perfiles y recorridos
 
-[Ver las seis pantallas, el flujo de accesorios y los contratos de promociones](plaza/experiencia.md). La primera versión usa fotos con marcadores revisados. La cámara y la red de puestos se evalúan por separado. Los sellos y descuentos se ensayan con bolsas simuladas, sin cambiar el tope ni las reglas de cobro.
+[Ver las seis pantallas, el flujo de accesorios y los contratos de promociones](plaza/experiencia.md). Una persona puede comprar, vender y recolectar. Cambiar de perfil descarta la vista privada anterior y vuelve a validar permisos en el servidor. El perfil activo nunca concede acceso por sí solo. La cámara y la red de puestos se evalúan por separado. Los sellos y descuentos se ensayan con bolsas simuladas, sin cambiar el tope ni las reglas de cobro.
 
 ## Objetivo de campo
 
@@ -20,9 +20,9 @@ Ensayo con dos puestos ficticios, un teléfono de captura por puesto y dos compr
 | `/p/{puesto}` | Ver portada, reglas, próximos puntos y catálogo del puesto. Si está cerrado, mostrar cuándo vuelve o permitir explorar otros. |
 | `/p/{puesto}/{pieza}` | Ver foto, precio MXN, disponibilidad, canal de prioridad y acción según estado. QR y tarjeta compartida resuelven a esta misma URL. |
 | `/bolsita` | La compradora reúne sus accesos privados, separados por puesto, y compara horarios. Cada puesto conserva su propia bolsa. |
-| `/entregas` | Participantes autorizadas consultan su cita, activan cercanía opcional o avisan manualmente. Sin acceso, explicar cómo pedirlo. |
+| `/entregas` | La compradora solicita recolección. Las candidatas consultan oportunidades por zona. Solo las partes asignadas abren Faro y la cita privada. Sin acceso, explicar cómo pedirlo. |
 | `/vender`, `/panel` | Alta por invitación verificada, edición del puesto, carga de fotos, inventario, fila y agenda del puesto activo. |
-| `/publicaciones` | La dueña prepara una tarjeta por pieza, copia el texto o abre el menú de compartir. Decide dónde enviarlo. |
+| `/publicaciones` | La dueña comparte la ficha, revisa el borrador de Copilot y abre Replay por foto. Importar no cambia inventario ni envía mensajes. |
 | `/demo` | Recorrido con ejemplos identificados y reinicio local. Conservar el video anterior con su alcance original. |
 
 Cada puesto y pieza recibe un identificador público estable que nunca se recicla. F1 es una etiqueta visible que se puede repetir en otro puesto. Mantener alias anteriores si cambia el nombre. Servir la ficha al abrir directamente, recargar o escanear el QR. La vista previa de un post usa foto y enlace estables. La ficha consulta el estado actual al abrir.
@@ -55,7 +55,7 @@ La compradora elige «Voy en camino» y puede activar GPS por cita. El teléfono
 
 Transmitir solo cambios de estado y renovar cada 30 s mientras la sesión esté activa. Cada pulso pierde vigencia a los 90 s. Mostrar «Sin actualización» si se vence, incluso si DynamoDB aún conserva la fila. Detener al retirar permiso, cerrar la cita o llegar a 30 minutos. Al ocultar la página, pausar y señalar el último dato. La dueña puede avisar de un cambio de punto y pedir reconfirmación.
 
-El radar muestra alias de prueba y estados de las citas propias. Nunca publica coordenadas, trayectos ni otras compradoras. El mapa público solo usa puntos acordados. Sin GPS, sin mapa o con mala señal, ofrecer referencia escrita, hora y texto para copiar. Un aviso local pendiente no equivale a un aviso recibido.
+El radar muestra alias de prueba y estados de las citas propias. Nunca publica coordenadas, trayectos ni otras compradoras. El mapa público solo usa puntos acordados. Las capturas de Chabacano muestran puestos sin lugar fijo y ofertas de recolección, sin constancia de entrega. Distinguir línea, dirección y referencia aunque coincida la estación. Sin GPS, sin mapa o con mala señal, ofrecer referencia escrita, hora y texto para copiar. Un aviso local pendiente no equivale a un aviso recibido.
 
 ## Contratos propuestos
 
@@ -64,7 +64,10 @@ Prefijo de API `/v1`. El servidor resuelve la sesión y sus permisos antes de le
 | Operación | Entrada y resultado |
 |---|---|
 | `GET /puestos` | Filtrar por zona y punto. Devolver fichas públicas paginadas con cursor. |
-| `GET /puestos/{p}` | Devolver perfil público, reglas y página de piezas con cursor. |
+| `GET /puestos/{p}` | Devolver perfil público, reglas y piezas. En `/p/{puesto}/jornadas/{id}` mostrar el punto de esa jornada mientras esté vigente. La dueña usa `PUT /puestos/{p}/jornada` con versión y vencimiento. Ocultar datos vencidos aun antes de la limpieza. |
+| `GET /puestos/{p}/piezas/{id}/historial` | Replay privado de la dueña. Registrar decisiones y cambios de inventario en la misma transacción. No almacenar capturas ni conversaciones. |
+| `POST /recolecciones` | Compradora con acceso a la bolsa. Crear solicitud abierta. En `POST /recolecciones/{id}/ofertas` validar ventanas y capacidad. Mostrar a candidatas solo zonas y requisitos. |
+| `POST /recolecciones/{id}/asignar` | Solicitante. Exigir oferta vigente, versión y solicitud abierta. Una transacción reserva la capacidad y una sola recolectora. Conflicto 409. Emitir Faro temporal por encuentro. Revocar accesos al cancelar. Tras la recogida exigir relevo de custodia. |
 | `GET /puestos/{p}/piezas/{id}` | Devolver ficha pública, estado y versión. Excluir alias, cola, contactos, bolsas y citas. |
 | `POST /puestos/{p}/piezas` | Dueña. Crear borrador con foto validada, precio entero positivo, nombre y canal. Devolver id y versión. |
 | `POST /puestos/{p}/piezas/{id}/publicar` | Dueña. Confirmar versión del borrador y devolver URL canónica. |
@@ -82,11 +85,7 @@ Ejemplo de captura de la dueña
 {"operacion":"op-demo-17","secuencia":17,"alias":"Ana","canal":"facebook","hilo":"publicacion-a","foto":"foto-2","version_foto":1,"variante":"destellos","cantidad":1,"orden":2,"version_pieza":4}
 ```
 
-Ejemplo de aviso privado
-
-```json
-{"operacion":"op-demo-18","secuencia":3,"estado":"cerca"}
-```
+Ejemplo de aviso privado `{"operacion":"op-demo-18","secuencia":3,"estado":"cerca"}`.
 
 Cada captura usa una secuencia por dispositivo y puesto. Cada pulso usa otra por sesión de cita. Cada mutación lleva `operacion` única. Repetir la misma solicitud autorizada devuelve el resultado anterior. Reutilizar el id con otro cuerpo, saltar una secuencia de captura o confirmar una versión vieja devuelve 409 con instrucción para revisar. Distinguir sesión ausente (401), falta de permiso (403), entrada inválida (400) y saturación (429 con espera). Al reconectar, descartar pulsos vencidos y enviar solo el estado vigente de una sesión activa.
 
@@ -97,9 +96,9 @@ Cada captura usa una secuencia por dispositivo y puesto. Cada pulso usa otra por
 | `PLAZA#zona` | `PUESTO#p` con nombre, portada, horario, categoría y punto público. |
 | `PUESTO#p#PIEZAS` | `PIEZA#id` con precio en centavos, estado, versión y referencia de foto. |
 | `PUESTO#p#FILA#id` | `SOLICITUD#ref` con alias, origen y orden comprobado. Registro de cabecera con versión de propuesta. |
-| `PUESTO#p#PRIVADO` | Prefijos separados para bolsa, cita, operación, borrador, código y secuencia del dispositivo. |
+| `PUESTO#p#PRIVADO` | Prefijos para bolsa, cita, operación, borrador, código, secuencia, historial y recolección. El catálogo público nunca expone el registro privado. |
 | `PUESTO#p#PULSOS` | Una fila por cita con secuencia, estado y vencimiento. Sobrescribir sin historial. |
 
 Separar la lectura pública de la privada también en IAM. Mantener `GET /catalogo` del piloto aislado. Las respuestas privadas llevan `Cache-Control: no-store`. La PWA solo cachea recursos y fichas públicas. El modo sin red requiere haber abierto la plaza antes. El ensayo usa alias ficticios y termina con limpieza de sesiones, pendientes resueltos y datos de prueba.
 
-Fuera del primer corte quedan pagos, acceso automático a grupos, seguimiento en segundo plano, cálculo de rutas con tráfico y agentes que ejecuten decisiones comerciales. Ver los [criterios de aceptación](plan-implementacion-plaza.md).
+Fuera del primer corte quedan Crowd con datos reales, pagos, acceso automático a grupos, seguimiento en segundo plano, cálculo de rutas con tráfico y agentes que ejecuten decisiones comerciales. Ver los [criterios de aceptación](plan-implementacion-plaza.md).

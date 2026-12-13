@@ -21,11 +21,10 @@ Propuesta de reparto, sin reservas activas. Las pruebas y rutas se crean en cada
 - **Estimate:** 120 min
 - **Rubric / Spec:** docs/plaza/experiencia.md, docs/plan-implementacion-plaza.md
 - **Depends on:** None
-- **Uses contract:** None
 - **Paths:** infra/app.js, lambdas/puestos.py, tests/test_plaza_puestos.py
 - **Freeze-Allowed:** no
-- **Acceptance:** Entregar contexto de puesto verificado y dos identidades ficticias. Bloquear acceso cruzado y aislar FIFO.
-- **Tests:** rechaza_otro_puesto, fifo_por_puesto
+- **Acceptance:** Entregar contexto de puesto verificado y dos identidades ficticias. Bloquear acceso cruzado al cambiar de perfil y aislar FIFO.
+- **Tests:** rechaza_otro_puesto, fifo_por_puesto, cambio_de_perfil
 - **Verify:** `PYTHONPATH=.:tests python3 -m unittest test_plaza_puestos`
 
 ## HACK-103 · Gio · Fila por publicación B3, B4
@@ -34,24 +33,22 @@ Propuesta de reparto, sin reservas activas. Las pruebas y rutas se crean en cada
 - **Estimate:** 150 min
 - **Rubric / Spec:** docs/plaza/experiencia.md, docs/plan-implementacion-plaza.md
 - **Depends on:** HACK-102
-- **Uses contract:** None
 - **Paths:** lambdas/bazar.py, lambdas/flujo.py, chicharra/apartados.py, tests/test_plaza_fila.py
 - **Freeze-Allowed:** no
-- **Acceptance:** Una sola asignación entre lote y apartado. Conservar unidades por variante y foto. Una aclaración actualiza la solicitud. Un acuse público no confirma respuesta privada.
-- **Tests:** apartado_unico, ambiguedad_por_foto, stock_tres_y_dos, aclaracion_unica, acuse_sin_respuesta
+- **Acceptance:** Una sola asignación entre lote y apartado. Conservar unidades por variante y foto. Una aclaración actualiza la solicitud. Replay conserva el saldo por versión. Un acuse público no confirma respuesta privada.
+- **Tests:** apartado_unico, ambiguedad_por_foto, stock_tres_y_dos, aclaracion_unica, acuse_sin_respuesta, replay_sin_duplicados
 - **Verify:** `PYTHONPATH=.:tests python3 -m unittest test_plaza_fila`
 
-## HACK-104 · Jeaneth · Captura y bolsita B5, B6
+## HACK-104 · Jeaneth · Copilot, captura y bolsita B5, B6
 - **Type:** feature
 - **Priority:** P0
 - **Estimate:** 120 min
 - **Rubric / Spec:** docs/plaza/experiencia.md, docs/plan-implementacion-plaza.md
 - **Depends on:** HACK-101, HACK-103
-- **Uses contract:** None
-- **Paths:** plaza/bolsita/, lambdas/bolsitas.py, tests/test_plaza_bolsita.py
+- **Paths:** plaza/bolsita/, plaza/copilot/, lambdas/bolsitas.py, tests/test_plaza_bolsita.py
 - **Freeze-Allowed:** no
-- **Acceptance:** Reabrir sin red y reenviar una sola vez. Agrupar colecciones con identidad verificada. Revocar el acceso privado. Simular anticipo y envío acumulado sin despachar con saldo.
-- **Tests:** reenvio_unico, separa_alias_iguales, anticipo_en_revision, envio_liquidado
+- **Acceptance:** Separar respuestas de pedidos en Copilot. Reabrir sin red y reenviar una sola vez. Agrupar colecciones con identidad verificada. Revocar el acceso privado. Simular anticipo y envío acumulado sin despachar con saldo.
+- **Tests:** hilo_ambiguo, reenvio_unico, separa_alias_iguales, anticipo_en_revision, envio_liquidado
 - **Verify:** `PYTHONPATH=.:tests python3 -m unittest test_plaza_bolsita`
 
 ## HACK-105 · Gio · Dinámicas y lealtad
@@ -60,7 +57,6 @@ Propuesta de reparto, sin reservas activas. Las pruebas y rutas se crean en cada
 - **Estimate:** 120 min
 - **Rubric / Spec:** docs/plaza/experiencia.md, docs/plan-implementacion-plaza.md
 - **Depends on:** HACK-104
-- **Uses contract:** None
 - **Paths:** lambdas/beneficios.py, plaza/tarjetas/, tests/test_plaza_beneficios.py
 - **Freeze-Allowed:** no
 - **Acceptance:** Mostrar tarjeta privada. Probar conjunto de $110, fin de horario, doble canje y cancelación sin alterar el turno.
@@ -73,7 +69,6 @@ Propuesta de reparto, sin reservas activas. Las pruebas y rutas se crean en cada
 - **Estimate:** 90 min
 - **Rubric / Spec:** docs/plaza/experiencia.md, docs/plan-implementacion-plaza.md
 - **Depends on:** HACK-101
-- **Uses contract:** None
 - **Paths:** plaza/camara/
 - **Freeze-Allowed:** no
 - **Acceptance:** Calibrar sobre una referencia, rechazar foto sin marcas y mantener inventario ante una sombra. Medir error en campo.
@@ -86,22 +81,20 @@ Propuesta de reparto, sin reservas activas. Las pruebas y rutas se crean en cada
 - **Estimate:** 150 min
 - **Rubric / Spec:** docs/plaza/experiencia.md, docs/plan-implementacion-plaza.md
 - **Depends on:** HACK-104
-- **Uses contract:** None
 - **Paths:** plaza/entregas/, lambdas/radar.py, tests/test_plaza_radar.py
 - **Freeze-Allowed:** no
-- **Acceptance:** Proponer una salida común, validar asistencia en el hilo semanal y reglas de prepago. Sin GPS conservar aviso manual. Un aviso tardío no reabre la cita.
-- **Tests:** sin_coordenadas, pulso_vencido, ultimo_martes, asistencia_separada, prepago_entre_semana
+- **Acceptance:** Proponer una salida común, validar asistencia en el hilo semanal y reglas de prepago. Actualizar el punto sin cambiar el enlace de jornada. Sin GPS conservar aviso manual. Un aviso tardío no reabre la cita.
+- **Tests:** jornada_vencida, cambio_de_punto, sin_coordenadas, pulso_vencido, ultimo_martes, asistencia_separada, prepago_entre_semana
 - **Verify:** `PYTHONPATH=.:tests python3 -m unittest test_plaza_radar`
 
-## HACK-108 · Gio · Red y custodia de bolsas
+## HACK-108 · Gio · Red, recolectoras, Faro y custodia
 - **Type:** integration
 - **Priority:** P2
 - **Estimate:** 120 min
 - **Rubric / Spec:** docs/plaza/experiencia.md, docs/plan-implementacion-plaza.md
 - **Depends on:** HACK-107
-- **Uses contract:** None
 - **Paths:** lambdas/custodia.py, plaza/red/, tests/test_plaza_custodia.py
 - **Freeze-Allowed:** no
-- **Acceptance:** Probar oferta voluntaria entre puestos, confirmación de origen y QR revocado. La recolectora solo ve bolsas asignadas.
-- **Tests:** una_reserva_en_red, qr_revocado
+- **Acceptance:** Probar oferta voluntaria entre puestos, confirmación de origen y QR revocado. Una sola oferta elegida por bolsa. Faro no autoriza retiro. La recolectora solo ve bolsas asignadas.
+- **Tests:** una_reserva_en_red, qr_revocado, doble_eleccion, faro_sin_permiso
 - **Verify:** `PYTHONPATH=.:tests python3 -m unittest test_plaza_custodia`

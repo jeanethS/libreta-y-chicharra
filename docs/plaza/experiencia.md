@@ -14,7 +14,7 @@ La vista de entregas con varios puestos corresponde a una recolectora autorizada
 
 ## Caso de referencia y alcance
 
-El texto y las dos capturas compartidas del [bazar de referencia](https://www.facebook.com/share/p/1FH8ozY5MR/) muestran ventas por categoría y pedidos bajo cada foto. Se observaron dos collares de $75 MXN, polilla con tres unidades anunciadas y destellos con dos. Hay comentarios «Yo» y respuestas «Anotado» o «Tuyo» con contacto posterior. Son existencias anunciadas, no saldos actuales. Las promociones y los sellos son propuestas de Chicharra.
+El texto y las capturas compartidas del [bazar de referencia](https://www.facebook.com/share/p/1FH8ozY5MR/) muestran ventas por categoría y pedidos bajo cada foto. Se observaron dos collares de $75 MXN, polilla con tres unidades anunciadas y destellos con dos. Hay comentarios «Yo» y respuestas «Anotado» o «Tuyo» con contacto posterior. Son existencias anunciadas, no saldos actuales. Otra foto anuncia tres unidades de aretes a $35 y muestra 18 comentarios, incluidas respuestas de la dueña. «Lista» y «Yo pi» editado admiten varias interpretaciones. Las capturas no acreditan el orden ni el reparto final. Las promociones y los sellos son propuestas de Chicharra.
 
 | Momento | Regla publicada | Comportamiento propuesto para este puesto |
 |---|---|---|
@@ -65,10 +65,16 @@ Ejemplo de respuesta de cotización para Ana
 
 En DynamoDB separar por puesto. Guardar en la partición privada las claves `TARJETA#id`, `SELLO#bolsa`, `CUPON#id` y `OFERTA#bolsa#version`. Condicionar el sello a la ausencia de la clave, el canje a la reserva de esa bolsa y el cupo a saldo positivo. Sin red, mostrar solo la estimación. Nunca acreditar sellos ni prometer un descuento hasta sincronizar.
 
-## Experimentos físicos independientes
+## Funciones propuestas y pruebas de campo
 
 | Función | Interacción y límite | Prueba propuesta |
 |---|---|---|
+| Copilot | En «Pegar hilo», la dueña elige la foto e importa texto o una captura recortada. Procesar localmente, separar autora, solicitantes y respuestas. Resaltar ediciones y términos sin definir. Solo guardar alias y correcciones de vocabulario que la dueña apruebe para su puesto. | Con tres unidades y 18 intervenciones, no contar respuestas como pedidos. «Lista» queda en revisión. Sin orden comprobable no sugerir ganadoras. |
+| Replay | «Ver historial» muestra por foto las solicitudes, aclaraciones, decisiones y liberaciones. Cada evento conserva referencia, versión, origen y cambio de saldo. Identificar los huecos y separar orden observado de hora de captura. | Repetir una operación y corregir una asignación con un evento compensatorio. Reconstruir el saldo sin duplicar ni reescribir eventos. |
+| Radar de puestos | En «Ya llegué» publicar un punto público temporal, línea, dirección, referencia visual sin personas, piezas presentes y hora de salida. «Me moví» actualiza el mismo enlace de jornada y pide reconfirmar citas afectadas. | Simular tres cambios con mala señal. Mostrar versión y hora en la tarjeta descargada. Al vencer, retirar el punto y conservar el catálogo. |
+| Buscar recolectora | En «Necesito recolectora» indicar zonas, tamaño, ventana de recogida y entrega posterior. Las candidatas ofrecen hora y capacidad. La solicitante elige una y las demás ven «Cubierto». Reservar los detalles para la elegida. | Para recoger de 12:00 a 13:00, admitir 12:30 y descartar 13:15. Si falta hora de entrega, pedirla antes de asignar. Llegar al lugar no adjudica el paquete. |
+| Faro | Antes del encuentro, ambas partes cargan el mismo símbolo grande con palabra, color y caducidad. Sirve para reconocerse sin fotografía personal. La entrega exige además autorización y QR de custodia de un uso. | En modo avión, distinguir dos encuentros sin depender del color. Un símbolo copiado o vencido nunca permite retirar la bolsa. |
+| Crowd | En «Actividad de la plaza» mostrar por zona y periodo la demanda sin cubrir, puestos y capacidad ofrecida. Solo con participación voluntaria y sin rutas, alias ni horarios individuales. | Ensayar con datos ficticios. Suprimir grupos pequeños y combinaciones que permitan identificar a alguien. Nunca contar un comentario ambiguo como demanda confirmada. |
 | Gemelo digital | Foto 2D con marcadores normalizados de 0 a 1 por versión de foto e id de pieza. Al reemplazar la foto, revisar marcadores antes de publicar. | Girar el celular, ampliar y abrir cada marcador. Debe apuntar a la misma ficha que la lista. |
 | Medición automática | Calibrar con cuatro marcas de distancia conocida sobre una lona plana. Corregir perspectiva y permitir ajustar extremos. Ancho y largo de prenda extendida o longitud de cadena recta. | Comparar con cinta en 30 prendas y 10 cadenas. Meta de error máximo de 2 cm en prenda y 5 mm en cadena. Si se pierde una marca o la cadena está curva, pedir otra foto o entrada manual. |
 | Lona inteligente | Comparar celdas contra una referencia local con una unidad por celda. Un hueco genera revisión. La cámara nunca vende ni descuenta. | Retirar tres piezas y pasar una mano bajo sombra. Medir omisiones y falsas alertas. Exigir cero cambios automáticos. |

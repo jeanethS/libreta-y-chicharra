@@ -35,11 +35,11 @@ A1 puede avanzar en paralelo con B1 usando el mismo contrato de ficha. La demo d
 
 | Trabajo | Dependencia | Alcance y prueba de salida |
 |---|---|---|
-| B1. Identidad | Ninguna | Definir en `lambdas/` el contexto de puesto a partir de una sesión de prueba verificada. Separar roles de dueña y compradora. Negar por defecto. Probar acceso cruzado con un id válido del otro puesto y sesión vencida. Para datos reales, resolver proveedor de identidad, MFA y recuperación antes del alta. |
+| B1. Identidad | Ninguna | Definir en `lambdas/` el contexto de puesto a partir de una sesión de prueba verificada. Separar permisos de compradora, dueña y recolectora. Probar cambio de perfil sin acceso residual. Negar por defecto. Probar acceso cruzado con un id válido del otro puesto y sesión vencida. Para datos reales, resolver proveedor de identidad, MFA y recuperación antes del alta. |
 | B2. Persistencia | B1 | En `infra/app.js` crear recursos aislados de prueba y permisos mínimos. Sustituir en el flujo nuevo las claves globales y el grupo FIFO constante por claves de puesto. Revisar la condición IAM de lectura que hoy solo acepta `pieza`. Comprobar que la función pública no puede consultar filas privadas. |
 | B3. Catálogo | B2, A1 | Conectar directorio, detalle y panel con los endpoints de la especificación. Probar borrador, edición de precio, publicación, ocultación y cierre sin liberar apartados. Usar primero fotos aprobadas. Separar la carga de archivos propios hasta verificar procesamiento y autorización. |
-| B4. Fila única | B3 | Compartir las condiciones de versión y deduplicación entre [apartar](../lambdas/bazar.py) y [la confirmación por lote](../lambdas/flujo.py). Conservar el lote atómico y la fila de [apartados](../chicharra/apartados.py). Probar conflicto entre ambos caminos con la misma pieza, precio cambiado y repetición después de perder la respuesta. |
-| B5. Captura sin red | B4, A2 | Guardar la cola local antes de mostrar el acuse. Reanudar con el mismo id al recuperar conexión o reabrir. Ofrecer revisión ante 409 y espera progresiva ante 429. No reintentar cobros. Verificar reinicio, duplicado y cambio de puesto con pendientes. |
+| B4. Fila única | B3 | Compartir las condiciones de versión y deduplicación entre [apartar](../lambdas/bazar.py) y [la confirmación por lote](../lambdas/flujo.py). Conservar el lote atómico y la fila de [apartados](../chicharra/apartados.py). Verificar Replay tras cada transacción. Probar conflicto entre ambos caminos con la misma pieza, precio cambiado y repetición después de perder la respuesta. |
+| B5. Captura sin red | B4, A2 | Comparar Copilot contra captura manual en diez hilos sintéticos. Medir tiempo y correcciones. Mantener captura manual si no reduce trabajo. Guardar la cola local antes de mostrar el acuse. Reanudar con el mismo id al recuperar conexión o reabrir. Ofrecer revisión ante 409 y espera progresiva ante 429. No reintentar cobros. Verificar reinicio, duplicado y cambio de puesto con pendientes. |
 | B6. Bolsita privada | B4 | Emitir acceso de un uso a la bolsa de prueba. Agrupar localmente bolsas de dos puestos y probar revocación, doble canje y acceso desde otro dispositivo. La dueña A nunca recibe la lista de B. |
 
 Comprobar con datos sintéticos que retrasar eventos de A no impide procesar B. El grupo FIFO sirve para ordenar el procesamiento del puesto. El orden de «mío» sigue el hilo original. Si en el futuro se conecta WhatsApp, resolver la tienda desde eventos autenticados antes de encolar. No modificar el webhook del piloto.
@@ -48,7 +48,7 @@ Comprobar con datos sintéticos que retrasar eventos de A no impide procesar B. 
 
 | Trabajo | Dependencia | Alcance y prueba de salida |
 |---|---|---|
-| C1. Agenda | B6 | Definir punto público, ventana y confirmación por cita. Probar asistencia en el post semanal, cambio de punto y cancelación. En diciembre de 2026, aceptar el 29 para punto medio y rechazar el 22. Validar prepago entre semana y contraentrega sabatina por separado. Mostrar referencia escrita aunque falle el mapa. |
+| C1. Agenda | B6 | Definir punto público, ventana y confirmación por cita. Probar asistencia semanal, cambio de referencia con el mismo enlace y cancelación. Medir cuántas preguntas de ubicación quedan después de compartir la tarjeta. En diciembre de 2026, aceptar el 29 para punto medio y rechazar el 22. Validar prepago entre semana y contraentrega sabatina por separado. Mostrar referencia escrita aunque falle el mapa. |
 | C2. Cercanía | C1 | Implementar primero los avisos manuales. Añadir GPS opcional en primer plano y cálculo local. Probar precisión insuficiente, permiso denegado, cierre, suspensión y eliminación de la sesión. Inspeccionar peticiones y registros en busca de coordenadas del dispositivo. |
 | C3. Actualización | C2 | Consultar una vez por puesto activo cada 10 s con desfase aleatorio. Pausar pestañas ocultas, espaciar tras 429 y marcar datos vencidos por hora del servidor. Validar que un pulso retrasado no reactiva una cita cerrada. |
 
@@ -72,6 +72,7 @@ Usar dos puestos A y B, una pieza F1 por puesto, alias inventados y un punto pú
 | Confirmar F1 de A desde dos caminos y repetir una petición | Un apartado, una sola bolsa para la ganadora y la otra solicitud en fila o revisión. F1 de B intacta. |
 | Intentar consultar la bolsa de B con la sesión de A | Acceso denegado sin alias ni detalles de B. |
 | Juntar las dos citas y retirar el permiso de ubicación de una | Una salida sugerida, avisos manuales disponibles y estado vencido a los 90 s como máximo sin renovación. |
+| Elegir dos ofertas simultáneas para una bolsa y abrir Faro sin red tras precargarlo | Una asignación válida. La otra recibe conflicto. El símbolo identifica el encuentro. Sin validación, el relevo queda pendiente. |
 | Cerrar cita y reproducir un aviso anterior | La cita permanece cerrada. Ninguna confirmación de pago ni aviso a proveedores reales. |
 
 Registrar versión, dispositivos, latencias, duplicados, correcciones y resultado por escenario en el PR del cambio. Evitar capturas con identificadores o ubicaciones personales. Separar evidencia local, entorno de prueba y teléfonos físicos.
@@ -85,4 +86,4 @@ Registrar versión, dispositivos, latencias, duplicados, correcciones y resultad
 
 ## Después del piloto
 
-Priorizar según las mediciones. Si sobran correcciones de captura, evaluar extracción de solicitudes reenviadas con revisión humana. Si hay muchas citas incompatibles, evaluar rutas entre varios puntos. La apertura a comercios reales, la sincronización por puesto con WooCommerce y cualquier integración de pagos requieren una revisión separada de los [guardrails](guardrails.md).
+Después de HACK-108, Jeaneth evalúa Crowd con datos sintéticos y Gio revisa la agregación. Usar zonas y semanas fijas, mínimo propuesto de cinco participantes distintos por indicador y ningún filtro que permita reconstruir grupos menores. Mantenerlo apagado con datos reales hasta revisar privacidad, consentimiento y retiro. La apertura a comercios reales, la sincronización por puesto con WooCommerce y cualquier integración de pagos requieren una revisión separada de los [guardrails](guardrails.md).
