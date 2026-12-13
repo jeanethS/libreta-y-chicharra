@@ -1,8 +1,8 @@
 # Trabajo en paralelo
 
-Reparto de archivos entre sesiones para la semana de la entrega. Postulación el 10 de diciembre y entrega el 12, a las 23:59 de CDMX. Depende de `roadmap.md`, `recargas.md` y `guardrails.md`.
+Reparto de archivos entre sesiones para la semana de la entrega. El [cierre de pey](https://pey.build/prizes) es el 15 de diciembre de 2026, con hora por confirmar. Los resultados se anuncian el 19. Depende de `roadmap.md`, `recargas.md` y `guardrails.md`.
 
-Cada sección es una tarea de `.uak/TASKS.md`, con sus criterios y su `Verify`. Quién la tiene se ve con `uak status`, y los dueños de archivo están en `.uak/OWNERS.md`.
+El 14 de diciembre, en horario de CDMX, cerramos cambios a las 18:00, ensayamos a las 22:00 y enviamos el proyecto a las 23:00.
 
 ## Reglas
 
@@ -16,10 +16,10 @@ Las de `AGENTS.md`. Además:
 
 | Sesión | Rama | Archivos propios |
 | --- | --- | --- |
-| A. Despliegue (LYC-001) | la que crea `wt new` | `scripts/` (nuevo), `tests/test_deploy.py`, `README.md` |
-| B. Recargas, módulo puro (LYC-002) | la que crea `wt new` | `chicharra/recargas.py` y `chicharra/agregador.py` (nuevos), `tests/test_recargas.py`, `docs/recargas.md` |
-| C. Entrega (LYC-003) | la que crea `wt new` | `docs/descripcion.md`, `docs/pruebas.md`, `docs/componentes.md`, `docs/video.md` (nuevo) |
-| Revisión e integración | fuera del backlog | `AGENTS.md`, `.uak/`, `.github/`, `.gitleaksignore`, `docs/paralelo.md`, `docs/roadmap.md` |
+| A. Despliegue (LYC-001) | `feat/lyc-001` | `scripts/` (nuevo), `tests/test_deploy.py`, `README.md` |
+| B. Recargas, módulo puro (LYC-002) | `feature/recargas` | `chicharra/recargas.py` y `chicharra/agregador.py` (nuevos), `tests/test_recargas.py`, `docs/recargas.md` |
+| C. Entrega (LYC-003) | `feat/lyc-003` | `docs/descripcion.md`, `docs/pruebas.md`, `docs/componentes.md`, `docs/video.md` (nuevo) |
+| Revisión e integración | `chore/...` | `AGENTS.md`, `.github/`, `.gitleaksignore`, `docs/paralelo.md`, `docs/roadmap.md` |
 
 ### A. Despliegue
 
@@ -46,11 +46,11 @@ Listo cuando: `tests/test_recargas.py` pasa y ningún archivo fuera de la tabla 
 
 Listo cuando: los conteos de palabras están dentro del límite y cada afirmación tiene respaldo en el repo o queda marcada como pendiente.
 
-Los arreglos que salgan de probar en el celular y en el puesto entran como tareas nuevas `Type: bug`, cada una con su test. Si tocan `agente.py`, `server.py`, `registro.py` o `libreta.py`, se avisa al dueño con `uak msg LYC-004 --kind request`.
+Los arreglos que salgan de probar en el celular y en el puesto entran como PRs chicos, cada uno con su test. Si tocan `agente.py`, `server.py`, `registro.py` o `libreta.py`, se avisa antes a la sesión de la ola 2.
 
 ## Ola 2: integración, serializada (LYC-004)
 
-Entra cuando LYC-002 está INTEGRATED.
+Entra cuando LYC-002 está en `main`.
 
 1. B conecta recargas al bot: el dictado "recarga 100 Telcel 55…", el código del dueño, el QR de canasta y la recarga solo con el webhook de pago confirmado.
 2. La libreta apunta la recarga como venta de tipo recarga.

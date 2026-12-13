@@ -10,7 +10,7 @@ Medir en el ensayo cuántos mensajes y correcciones necesita la vendedora para p
 
 ## Decisiones antes de empezar
 
-- [Premios de pey](https://pey.build/prizes) anuncia cierre el 15 de diciembre y exige despliegue CDK, API Gateway con Lambda Python y DynamoDB para persistencia. Confirmar hora exacta. Usar el calendario interno de .uak/PROJECT.md.
+- [Premios de pey](https://pey.build/prizes) anuncia cierre el 15 de diciembre y exige despliegue CDK, API Gateway con Lambda Python y DynamoDB para persistencia. Confirmar hora exacta. Ver el [calendario interno](paralelo.md).
 - Pregunta al organizador propuesta para enviar por separado. «¿Califica un plugin instalado en un WordPress existente si todo el backend propio se despliega con CDK, Lambda Python, API Gateway y DynamoDB? ¿Se requiere un gateway nativo WooCommerce o basta un catálogo con pedidos y conciliación CoDi?»
 - Si exigen desplegar el sitio, incluir el alojamiento en CDK y aclarar el tratamiento de la base nativa de WordPress. Si exigen gateway, priorizar el método de pago para pedidos ya asignados sobre OCR y Facebook. Sin respuesta, presentar la integración como candidata y mantener la ruta general. No afirmar elegibilidad.
 - Comprobar acceso a sitio de prueba, AWS, número receptor y configuración de pey. La documentación local indica un webhook por llave. Usar una integración aislada o acordar enrutamiento del existente antes de cambiar destinos. Reservar el flujo actual para reversión. No crear recursos de pago ni hacer cargos durante la planificación.
@@ -56,7 +56,7 @@ Una tienda piloto. Los comandos internos se ejecutan en Lambda. Las únicas entr
 
 ## Secuencia de trabajo propuesta
 
-Bloques de 30 a 60 minutos para obtener una primera prueba por bloque. Dividir lo que exceda ese tamaño. Las fechas son objetivos sujetos a accesos y revisión del equipo. Los criterios C1 a C5 corresponden al documento local del proyecto.
+Bloques de 30 a 60 minutos para obtener una primera prueba por bloque. Dividir lo que exceda ese tamaño. Las fechas son objetivos sujetos a accesos y revisión del equipo. C1 corresponde al uso de CoDi y pey, C2 al impacto, C3 a la ejecución técnica, C4 a la experiencia y C5 a la originalidad.
 
 | Día | Bloque y responsable propuesto | Depende de | Prueba de salida |
 |---|---|---|---|
@@ -74,6 +74,12 @@ Bloques de 30 a 60 minutos para obtener una primera prueba por bloque. Dividir l
 | 14 | B6 Ensayo, entrega y video, C2/C4 | A6 | Medir correcciones y tiempo. Ensayar caída de Woo. Grabar flujo autorizado y etiquetar simulaciones |
 
 A mantiene infraestructura, plugin y emisión. B mantiene reglas, entrada y conciliación. Acordar un solo responsable para cada archivo compartido, por ejemplo B para whatsapp.py y A para la configuración CDK. Usar ramas cortas, revisión cruzada y pruebas del repositorio.
+
+### B1 · Vista previa de apartados (LYC-005)
+
+En `chicharra/apartados.py`, la primera solicitud válida gana la pieza y las siguientes forman una fila sin repetir clientas. Si el orden es dudoso, solo esa pieza queda en revisión. La vista previa agrupa las piezas de distintas fotos por clienta y suma en centavos sin generar cobros.
+
+Verificar con `PYTHONPATH=. python3 -m unittest tests.test_apartados`.
 
 ## Qué probar y qué recortar
 
