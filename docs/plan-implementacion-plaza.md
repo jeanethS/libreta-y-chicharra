@@ -6,7 +6,7 @@ Propuesta para la [especificación multipuesto](spec-plaza.md) y el [ADR 001](ad
 
 Usar el [backlog de Hacks](plaza/TASKS.md) con el [kit UAK](https://github.com/JoahanMorales/upiixia-agentic-kit) local en modo sprint. Validar desde la raíz con `bash ~/.uak-kit/kit/.uak/bin/graph --file docs/plaza/TASKS.md --min-wave1 2` (versión probada `1a1008a`). El [PR 17](https://github.com/jeanethS/libreta-y-chicharra/pull/17) mantiene el kit fuera del repo. El grafo ordena tareas, sin activar claims remotos ni auto-merge.
 
-Reparto propuesto. Jeaneth inicia HACK-101 con las vistas de [compra y puesto](plaza/experiencia.md). Gio puede iniciar HACK-102 con los dos puestos de prueba. Confirmar en el PR el ID, responsable, archivos y rama antes de editar. Una sesión por worktree. La otra persona revisa el contrato y la prueba antes de integrar. Los tiempos son estimaciones del primer incremento. Dividir cada frente por las pruebas indicadas si rebasa 400 líneas.
+Una línea de entrega desde el [ensayo del bazar](paralelo.md) hasta las vistas de [compra y puesto](plaza/experiencia.md). Conservar las pruebas de conciliación y Woo antes de tocar los módulos compartidos. En paralelo arrancan seis incrementos aislados con datos simulados en plaza/publica, lambdas/puestos.py, plaza/fila, plaza/tarjetas, plaza/entregas y plaza/red. Integrar en el orden del grafo. Una sesión por worktree. La otra persona revisa el contrato y la prueba antes de integrar. Los tiempos son estimaciones del primer incremento. Dividir cada frente por las pruebas indicadas si rebasa 400 líneas.
 
 Después de A y B, ensayar el [caso de accesorios](plaza/experiencia.md) con alias ficticios. En dos fotos con tres y dos unidades, registrar un «Yo» en la primera y dos en la segunda. Tras confirmar una unidad por solicitud deben quedar dos y cero. Reenviar los comentarios no cambia el saldo. Probar por separado el conjunto de $110. Separar el canje de sellos del piloto de cobro. Comparar los resultados del radar C con el modo manual antes de sumar recolectoras. Los experimentos de cámara pueden correr con fotos ficticias en paralelo. Si fallan, conservar marcadores manuales, entrada de medidas y revisión humana.
 
@@ -27,7 +27,7 @@ Cada fila de trabajo parte de una prueba que falla y termina con esa prueba en v
 | Trabajo | Alcance y prueba de salida |
 |---|---|
 | A1. Navegación | Crear `plaza/` en el repo con páginas móviles, manifiesto, catálogo de prueba y estados vacío, cerrado y sin red. Usar dos puestos con el mismo F1. Al abrir cada ficha directamente, comprobar que el puesto, la foto y el precio corresponden. |
-| A2. Compartir | Generar QR de URL canónica, vista previa, texto copiable y alternativa al menú de compartir. Añadir rutas compatibles en Vercel y retirar enlaces de relleno del tema temporal en un cambio separado. Probar el recorrido completo de enlaces descrito abajo. |
+| A2. Compartir | Generar QR de URL canónica, vista previa, texto copiable y alternativa al menú de compartir. Añadir rutas compatibles en Vercel y coordinar con el responsable de Woo la retirada de enlaces del tema temporal después del ensayo. Probar el recorrido completo de enlaces descrito abajo. |
 
 A1 puede avanzar en paralelo con B1 usando el mismo contrato de ficha. La demo de Vercel previa se conserva hasta verificar la nueva en una URL de prueba. No enlazar la IP temporal desde los QR.
 
