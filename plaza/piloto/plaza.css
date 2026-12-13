@@ -1,0 +1,23 @@
+*{box-sizing:border-box}
+body{margin:auto;max-width:970px;padding:0 5% 4rem;background:#fffaf1;color:#42132d;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+a{color:inherit;text-underline-offset:.22em;font-weight:650}
+header,nav,form,article{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+header,article{justify-content:space-between;padding:1rem 0}
+.marca{font:bold 1.35rem Georgia;text-decoration:none;letter-spacing:-.05em}
+button{background:#821943;color:white;border:0;border-radius:2rem;cursor:pointer;font:inherit;font-weight:650;padding:.7rem 1rem}
+button:hover,button:focus-visible{background:#50102a}
+button:disabled{opacity:.65}
+.portada{background:#ffd8cc;border-radius:1.6rem;padding:clamp(1.4rem,5vw,3.5rem)}
+small{font-weight:750;font-size:.76rem;letter-spacing:.1em}
+h1,h2{font:bold clamp(2.25rem,6vw,4.6rem)/1 Georgia;letter-spacing:-.045em;margin:.8rem 0}
+h2{font-size:2rem}
+#estado,#registro{font-size:.9rem}
+#estado{color:#79415a}
+#demo,section.puesto,details{border-top:1px solid #d9bdba;padding:1.5rem 0;margin-top:1rem}
+article,form{border-radius:1rem;background:white;padding:1rem;margin:.7rem 0;border:1px solid #eddcdb}
+input{display:block;padding:.6rem;border:1px solid #996f78;border-radius:.6rem;font:inherit;width:100%}
+label{min-width:0;flex:1 1 11rem}
+summary{cursor:pointer;font-weight:bold}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:2%;margin:1.5rem 0}
+img{width:100%;border-radius:1rem;aspect-ratio:1;object-fit:cover}
+@media(max-width:480px){nav{gap:.6rem;font-size:.9rem}.marca{font-size:1.15rem}#registro button{display:block;margin-bottom:.7rem}}

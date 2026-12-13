@@ -1,0 +1,23 @@
+#!/bin/sh
+# Ejecutar desde plaza con la carpeta de la demo original y un destino nuevo.
+set -eu
+origen=${1:?Falta la carpeta del catálogo original}
+destino=${2:?Falta el directorio nuevo}
+mkdir "$destino"
+mkdir "$destino/demo"
+for foto in F1.jpg F2.jpg F3.jpg portada.jpg catalogo.css; do
+  cp "$origen/$foto" "$destino/"
+  cp "$origen/$foto" "$destino/demo/"
+done
+cp "$origen/demo.mp4" "$destino/"
+sed 's|demo.mp4|/demo.mp4|g;s|<body>|<body><a href="/">Volver a Plaza</a>|' "$origen/index.html" > "$destino/demo/index.html"
+cp index.html vercel.json "$destino/"
+for carpeta in publica fila tarjetas entregas red piloto; do
+  mkdir "$destino/$carpeta"
+  for archivo in "$carpeta"/*; do
+    case "$archivo" in
+      */test_*) continue ;;
+      *.html|*.mjs|*.css|*.jpg) cp "$archivo" "$destino/$carpeta/" ;;
+    esac
+  done
+done
