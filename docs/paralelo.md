@@ -1,6 +1,8 @@
 # Trabajo en paralelo
 
-Reparto de archivos entre sesiones para la semana de la entrega. Postulación el 10 de diciembre y entrega el 12, a las 23:59 de CDMX. Depende de `roadmap.md`, `recargas.md` y `guardrails.md`.
+Reparto de archivos entre sesiones para la semana de la entrega. El [cierre de pey](https://pey.build/prizes) es el 15 de diciembre de 2026, con hora por confirmar. Los resultados se anuncian el 19. Depende de `roadmap.md`, `recargas.md` y `guardrails.md`.
+
+El 14 de diciembre, en horario de CDMX, cerramos cambios a las 18:00, ensayamos a las 22:00 y enviamos el proyecto a las 23:00.
 
 ## Reglas
 
