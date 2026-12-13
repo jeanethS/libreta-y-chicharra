@@ -29,6 +29,16 @@ $otro = $lote;
 $otro['piezas'][0]['precio_centavos'] = 2;
 comprobar(enviar('pedidos', $otro)->get_status() === 409, 'Cambio de precio');
 comprobar(enviar('pagos', $otro + ['transaccion' => 'T1'])->get_status() === 409, 'Monto incorrecto');
+$mas = $lote;
+$mas['piezas'][] = ['id' => 'F2 verde', 'nombre' => 'Cuarzo verde', 'precio_centavos' => 1];
+$cambio = $lote;
+$cambio['piezas'][0]['id'] = 'F2 verde';
+foreach (['Pieza extra' => $mas, 'Otra pieza' => $cambio] as $caso => $bolsa) {
+    comprobar(enviar('pedidos', $bolsa)->get_status() === 409, $caso);
+    comprobar(enviar('pagos', $bolsa + ['transaccion' => 'T1'])->get_status() === 409, "$caso en pago");
+}
+$ids = wc_get_orders(['limit' => -1, 'return' => 'ids', 'status' => 'any']);
+comprobar($ids === [$res['pedido_id']] && !wc_get_order($res['pedido_id'])->is_paid(), 'Un solo pedido sin pagar');
 $otro['piezas'][0]['precio_centavos'] = -1;
 comprobar(enviar('pedidos', $otro)->get_status() === 400, 'Negativo');
 $pago = $lote + ['transaccion' => 'T1'];

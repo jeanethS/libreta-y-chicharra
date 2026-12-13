@@ -10,10 +10,11 @@ $pieza = ['id' => 'P1', 'nombre' => 'Blusa <script>alert(1)</script>',
           'precio_centavos' => 15050, 'estado' => 'disponible', 'alias' => 'DatoPrivado',
           'imagen_url' => 'https://example.org/blusa.jpg'];
 $respuesta = ['piezas' => [$pieza]];
-add_filter('pre_http_request', function ($pre, $args, $url) use (&$respuesta) {
+$codigo = 200;
+add_filter('pre_http_request', function ($pre, $args, $url) use (&$respuesta, &$codigo) {
     comprobar($url === 'https://example.org/catalogo' && !$args['redirection'], 'URL inesperada');
     return $respuesta === null ? new WP_Error('sin_red') :
-        ['response' => ['code' => 200], 'body' => wp_json_encode($respuesta)];
+        ['response' => ['code' => $codigo], 'body' => wp_json_encode($respuesta)];
 }, 10, 3);
 $html = $catalogo();
 foreach (['Disponible', '150.50', 'blusa.jpg', 'Blusa'] as $dato) {
@@ -30,5 +31,11 @@ $respuesta['piezas'][0]['estado'] = 'otro';
 comprobar(str_contains($catalogo(), 'por confirmar'), 'Estado desconocido');
 $respuesta = ['piezas' => []];
 comprobar(str_contains($catalogo(), 'sin piezas'), 'Vacío');
+$respuesta = ['piezas' => [$pieza, ['id' => 'P2', 'estado' => 'disponible']]];
+comprobar(!str_contains($catalogo(), 'Disponible'), 'Pieza incompleta');
+$codigo = 500;
+$respuesta = ['piezas' => [$pieza]];
+comprobar(!str_contains($catalogo(), 'Disponible'), 'Error 500');
 $respuesta = null;
-comprobar(str_contains($catalogo(), 'por confirmar'), 'Caída de AWS');
+$html = $catalogo();
+comprobar(str_contains($html, 'por confirmar') && !str_contains($html, 'Disponible'), 'Caída de AWS');
