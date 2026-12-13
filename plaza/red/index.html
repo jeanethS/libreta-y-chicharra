@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Necesito recolectora · Demo local</title>
+<style>
+  :root { --crema: #fffbf6; --rosa: #be164e; --tinta: #1f1a1c; --gris: #6b6265; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--crema); color: var(--tinta); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 32rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
+  h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; margin: .2rem 0 .6rem; }
+  h1 { font-size: 1.9rem; } h2 { font-size: 1.25rem; }
+  .demo { display: inline-block; border: 1px dashed var(--rosa); color: var(--rosa); border-radius: 99px; padding: 0 .6rem; font-size: .85rem; }
+  .tarjeta { background: #fff; border: 1px solid #eadfd8; border-radius: 14px; padding: .9rem 1rem; margin: .7rem 0; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem .8rem; margin: 0; } dt { color: var(--gris); }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li.tarjeta { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+  .estado { font-size: .9rem; color: var(--gris); }
+  .Elegida .estado, .Recogida .estado { color: var(--rosa); font-weight: 600; }
+  .Cubierto, .Revocada { opacity: .7; }
+  button { font: inherit; min-height: 44px; padding: .4rem 1rem; border-radius: 10px; border: 2px solid var(--rosa); background: var(--rosa); color: #fff; cursor: pointer; }
+  button.sec { background: transparent; color: var(--rosa); }
+  button:disabled { background: #eee; border-color: #ccc; color: #888; cursor: not-allowed; }
+  button:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+  #aviso { min-height: 1.5rem; font-weight: 600; }
+  .faro { text-align: center; border: 2px solid var(--tinta); }
+  .faro .simbolo { font-size: 4.5rem; line-height: 1; }
+  .faro .palabra { font-family: Georgia, serif; font-size: 2rem; letter-spacing: .05em; }
+  .acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
+  footer { color: var(--gris); font-size: .85rem; margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+<main>
+  <span class="demo">Demo local · datos de ejemplo</span>
+  <h1>Necesito recolectora</h1>
+
+  <section class="tarjeta" aria-labelledby="t-sol">
+    <h2 id="t-sol">Tu solicitud</h2>
+    <dl>
+      <dt>Zona</dt><dd>Chabacano</dd>
+      <dt>Bolsa</dt><dd>Mediana</dd>
+      <dt>Recoger</dt><dd>12:00 a 13:00</dd>
+      <dt>Entregar</dt><dd>15:00 en Jamaica</dd>
+    </dl>
+  </section>
+
+  <p id="aviso" role="status" aria-live="polite"></p>
+
+  <section aria-labelledby="t-of">
+    <h2 id="t-of">Ofertas</h2>
+    <ul id="ofertas"></ul>
+  </section>
+
+  <section id="asignacion" hidden aria-labelledby="t-faro"></section>
+
+  <footer>Demo local. Nada sale de este teléfono. El faro solo sirve para reconocerse: no confirma pagos ni autoriza entregar la bolsa.</footer>
+</main>
+
+<script type="module">
+  import { inicial, aceptar, revocar, recoger, etiqueta, faro } from './red.mjs';
+
+  const sol = { id: 'sol-chabacano', tamano: 'mediana', ventana: { de: '12:00', a: '13:00' }, entrega: '15:00' };
+  const ofertas = [
+    { id: 'o1', alias: 'Lupita', hora: '12:30', capacidad: 'grande' },
+    { id: 'o2', alias: 'Marisol', hora: '13:15', capacidad: 'mediana' },
+    { id: 'o3', alias: 'Rosa', hora: '12:45', capacidad: 'chica' },
+    { id: 'o4', alias: 'Toña', hora: '12:00', capacidad: 'mediana' },
+  ];
+  const punto = 'Salida de Línea 8, hacia Garibaldi';
+  let estado = inicial();
+  const $ = (id) => document.getElementById(id);
+
+  function hacer(fn, mensaje) {
+    try { estado = fn(); $('aviso').textContent = mensaje; }
+    catch (err) { $('aviso').textContent = err.message; }
+    pintar();
+  }
+
+  function pintar() {
+    $('ofertas').replaceChildren(...ofertas.map((o) => {
+      const et = etiqueta(estado, sol, o);
+      const li = document.createElement('li');
+      li.className = `tarjeta ${et}`;
+      li.innerHTML = `<div><strong></strong> · llega ${o.hora} · cabe bolsa ${o.capacidad}
+        <div class="estado"></div></div>`;
+      li.querySelector('strong').textContent = o.alias;
+      li.querySelector('.estado').textContent = et === 'Elegida' ? `Elegida. Punto: ${punto}` : et;
+      if (estado.fase === 'abierta') {
+        const b = document.createElement('button');
+        b.textContent = 'Elegir';
+        b.disabled = et !== 'Disponible';
+        b.setAttribute('aria-label', `Elegir a ${o.alias}`);
+        b.onclick = () => hacer(() => aceptar(estado, sol, o), `Cubierta con ${o.alias}. Las demás ven «Cubierto».`);
+        li.append(b);
+      }
+      return li;
+    }));
+
+    const sec = $('asignacion');
+    const f = faro(estado, sol);
+    sec.hidden = estado.fase === 'abierta';
+    if (estado.fase === 'recogida') {
+      sec.innerHTML = `<div class="tarjeta"><h2 id="t-faro">Recogida (demo)</h2>
+        <p>Ya no se puede revocar. La entrega final la valida la dueña.</p>
+        <div class="acciones"><button class="sec" id="reiniciar">Reiniciar demo</button></div></div>`;
+      $('reiniciar').onclick = () => hacer(inicial, 'Demo reiniciada.');
+    } else if (f) {
+      sec.innerHTML = `<div class="tarjeta faro"><h2 id="t-faro">Faro para reconocerse</h2>
+        <div class="simbolo" aria-hidden="true">${f.simbolo}</div>
+        <div class="palabra">${f.palabra.toUpperCase()}</div>
+        <p>Vence a las ${f.vence}. Las dos ven la misma palabra y símbolo.<br>
+        <strong>No autoriza entregar la bolsa.</strong></p></div>
+        <div class="acciones">
+          <button class="sec" id="revocar">Revocar asignación</button>
+          <button id="recoger">Marcar recogida (demo)</button>
+        </div>`;
+      $('revocar').onclick = () => hacer(() => revocar(estado), 'Asignación revocada. La solicitud está abierta otra vez.');
+      $('recoger').onclick = () => hacer(() => recoger(estado), 'Bolsa recogida en la demo.');
+    }
+  }
+
+  pintar();
+</script>
+</body>
+</html>
