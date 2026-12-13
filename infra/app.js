@@ -10,7 +10,7 @@ const table = new db.Table(stack, 'Inventario', {
   billingMode: db.BillingMode.PAY_PER_REQUEST, removalPolicy: cdk.RemovalPolicy.RETAIN
 })
 const options = { enforceSSL: true, encryption: sqs.QueueEncryption.SQS_MANAGED,
-  retentionPeriod: Duration.days(1) }
+  retentionPeriod: Duration.days(14) }
 const dlq = new sqs.Queue(stack, 'Fallidos', options)
 const queue = new sqs.Queue(stack, 'Eventos', {
   ...options, visibilityTimeout: Duration.seconds(90),
@@ -45,6 +45,7 @@ const receiver = fn('webhook', [], { SECRETO: arn.valueAsString, COLA: queue.que
 secret.grantRead(receiver)
 queue.grantSendMessages(receiver)
 const api = new gateway.HttpApi(stack, 'Api')
+api.defaultStage.node.defaultChild.defaultRouteSettings = { throttlingRateLimit: 5, throttlingBurstLimit: 10 }
 function route(name, path, method, handler) {
   api.addRoutes({ path, methods: [method],
     integration: new cdk.aws_apigatewayv2_integrations.HttpLambdaIntegration(name, handler) })

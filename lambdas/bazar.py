@@ -25,13 +25,13 @@ def catalogo(event, context):
     while True:
         pagina = t.query(**consulta)
         for p in pagina["Items"]:
-            if p["estado"] not in ("disponible", "apartada", "vendida", "revision"):
+            if p.get("estado") not in ("disponible", "apartada", "vendida", "revision"):
                 continue
-            precio = p["precio_centavos"]
-            if precio <= 0 or precio != int(precio):
-                raise ValueError("Precio inválido")
+            precio = p.get("precio_centavos")
+            if not isinstance(precio, Decimal) or precio <= 0 or precio != int(precio) or not isinstance(p.get("nombre"), str):
+                continue
             pieza = dict(id=p["sk"], nombre=p["nombre"], precio_centavos=int(precio), estado=p["estado"])
-            if re.fullmatch(r"https://[a-zA-Z0-9.-]+/[A-Za-z0-9_./%-]+", p.get("imagen_url", "")):
+            if isinstance(p.get("imagen_url"), str) and re.fullmatch(r"https://[a-zA-Z0-9.-]+/[A-Za-z0-9_./%-]+", p.get("imagen_url", "")):
                 pieza["imagen_url"] = p["imagen_url"]
             piezas.append(pieza)
         if "LastEvaluatedKey" not in pagina:
@@ -76,7 +76,7 @@ def apartar(op, context):
 
 def eventos(origen, body, h, cfg):
     if origen == "pey":
-        if not re.fullmatch("[0-9]{1,11}", h.get("webhook-timestamp", "")):
+        if not 1 <= len(h.get("webhook-id", "")) <= 200 or not re.fullmatch("[0-9]{1,11}", h.get("webhook-timestamp", "")):
             raise firma.FirmaInvalida()
         firma.verificar(cfg["pey"], body, h)
         p = json.loads(body, parse_float=Decimal)
