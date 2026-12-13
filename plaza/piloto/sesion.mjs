@@ -1,3 +1,4 @@
+import { patron } from './enlaces.mjs'
 const dominio = 'https://plaza-chicharra-890192513085.auth.us-east-2.amazoncognito.com'
 const client_id = '17dvhcsql41bja7rhoc50grf9'
 export const api = 'https://ywd58wdnwk.execute-api.us-east-2.amazonaws.com/plaza'
@@ -14,7 +15,7 @@ export function validar(t, state, token) {
 }
 
 export async function entrar(registro=false) {
-  const t = {state:azar(), nonce:azar(), code_verifier:azar(), instante:Date.now()}
+  const t = {state:azar(), nonce:azar(), code_verifier:azar(), instante:Date.now(), retorno:location.pathname}
   sessionStorage.setItem('intento', JSON.stringify(t))
   const datos = new URLSearchParams({client_id, redirect_uri:inicio, response_type:'code', scope:'openid email',
     state:t.state, nonce:t.nonce, code_challenge_method:'S256', code_challenge:await desafio(t.code_verifier)})
@@ -34,6 +35,7 @@ export async function sesion() {
     const {id_token} = await r.json()
     validar(t, q.get('state'),id_token)
     sessionStorage.setItem('sesion',id_token)
+    if (patron.test(t.retorno)) history.replaceState({},'',t.retorno)
   }
   return sessionStorage.getItem('sesion')
 }

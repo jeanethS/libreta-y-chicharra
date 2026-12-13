@@ -21,3 +21,5 @@ for carpeta in publica fila tarjetas entregas red piloto; do
     esac
   done
 done
+npm ci --ignore-scripts --no-audit --no-fund
+cp node_modules/qrcode-generator/dist/qrcode.mjs "$destino/piloto/"

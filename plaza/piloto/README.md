@@ -9,3 +9,9 @@ En dos navegadores separados crear una cuenta de venta autorizada y otra de comp
 Abrir Probar medición con foto sin cuenta o Medir con foto en el formulario de pieza. Usar una superficie plana de dimensiones conocidas y una sola pieza oscura con margen sobre fondo claro. Indicar las medidas de la superficie en centímetros y marcar sus esquinas en sentido horario desde arriba a la izquierda. El cálculo automático estima el rectángulo alineado con la superficie. Sombras y otros objetos oscuros alteran la lectura. Para una cadena recta marcar ambos extremos. Repetir si faltan esquinas. Verificar con cinta antes de publicar. La foto de medición se queda en el dispositivo.
 
 Para publicar el gemelo se requiere un navegador que permita exportar WebP. La imagen se publica por separado de la medición.
+
+## Compartir una pieza
+
+Tocar Compartir y QR en la pieza. Copiar la publicación, abrir WhatsApp para elegir el grupo o descargar el QR. El enlace público conserva puesto y pieza aunque cambien el nombre o la disponibilidad. La ficha consulta el inventario al abrirse. Un comentario externo no reserva automáticamente.
+
+El script preparar.sh usa npm ci y copia el generador QR al sitio. Antes de promover cambios de rutas, abrir y recargar una URL /p/{puesto}/{pieza}/ con y sin diagonal final y comprobar que el código descargado apunta a esa misma ficha.

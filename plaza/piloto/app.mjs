@@ -1,3 +1,4 @@
+import { ficha, ruta, compartir } from './enlaces.mjs'
 import { prepararMedicion } from './medir.mjs'
 import { coordenadas, verificar, seguir, detener, gemelo, editar } from './visual.mjs'
 import { api, entrar, salir, sesion } from './sesion.mjs'
@@ -29,7 +30,7 @@ function pedido(a, p) {
     ${confirmado || solicitado ? boton('liberar','Liberar',a.id) : ''}</article>`
 }
 
-function puesto(p) {
+function puesto(p,seleccion) {
   const pedidos = datos.pedidos.filter(a => a.puesto===p.id)
   return `<section class="puesto" id="p-${p.id}" data-version="${p.version}">
     <small>${p.propio?'MI PUESTO':'PUESTO'}</small>
@@ -40,7 +41,8 @@ function puesto(p) {
     ${p.revision ? `<div class="gemelo" id="foto-${p.id}">Cargando foto…</div>` : ''}
     ${p.piezas.map(x => {
       const pedidoActual = pedidos.some(a=>a.pieza===x.id && a.estado!=='liberado')
-      return `<article id="${p.id}-${x.id}"><div><b>${x.id} · ${escapar(x.nombre)}</b><br>${precio.format(x.precio/100)} MXN · ${x.disponibles} disponibles</div>
+      return `<article id="${p.id}-${x.id}" class="${seleccion===x?'seleccion':''}"><div><a href="${ruta(p,x)}">${x.id} · ${escapar(x.nombre)}</a><br>${precio.format(x.precio/100)} MXN · ${x.disponibles ? x.disponibles+' disponibles' : 'Agotada por ahora'}</div>
+        ${boton('compartir','Compartir y QR',x.id)}
         ${!p.propio && x.disponibles && !pedidoActual ? boton('pedir',token?'Mío':'Entrar para pedir',x.id):''}</article>`
     }).join('') || '<p>Aún sin piezas.</p>'}
     ${pedidos.length ? '<h3>Apartados</h3>'+pedidos.reverse().map(a=>pedido(a,p)).join(''):''}
@@ -68,8 +70,13 @@ function mostrar(conservar) {
 
   } else if (!datos.vende) $('#panel').replaceChildren()
   const anteriores = new Map([...document.querySelectorAll('.gemelo img')].map(img=>[img.parentElement.id,img.parentElement]))
-  $('#lista').innerHTML = datos.puestos.map(puesto).join('') || '<p>Aún no hay puestos publicados en el piloto.</p>'
-  for (const p of datos.puestos) {
+  const directa=location.pathname.startsWith('/p/')
+  const elegida=ficha(location.pathname,datos.puestos)
+  const visibles=elegida ? [elegida.puesto] : datos.puestos
+  const aviso=directa && !elegida ? '<p>Esta ficha ya no está disponible. Explora los puestos activos.</p>' : ''
+  $('#lista').innerHTML = aviso+(directa?'<a href="/">Ver toda la plaza</a>':'')+
+    (visibles.map(p=>puesto(p,elegida?.pieza)).join('') || '<p>Aún no hay puestos publicados en el piloto.</p>')
+  for (const p of visibles) {
     if (!p.revision) continue
     const caja = $('#foto-'+p.id)
     const anterior = anteriores.get(caja.id)
@@ -114,6 +121,7 @@ async function actualizar(cambio) {
     if (cambio || JSON.stringify(datos)!==JSON.stringify(antes)) {
       verificar(datos)
       mostrar(!cambio || ['cerca','en_camino'].includes(cambio.accion))
+      if (!antes && location.pathname.startsWith('/p/')) ($('.seleccion') || $('#lista')).scrollIntoView({block:'center'})
       if (!antes && /^#p-[a-f0-9]{24}$/.test(location.hash)) $(location.hash)?.scrollIntoView()
     }
     estado.textContent = 'Actualizado a las '+new Date().toLocaleTimeString('es-MX')+' · Avisos de llegada visibles 90 s'
@@ -142,16 +150,9 @@ $('#lista').onclick = async e => {
   if (!accion) return
   const s = e.target.closest('section')
   const puesto = s.id.slice(2)
-  if (accion==='compartir') {
-    const url = location.origin+'/#'+s.id
-    try {
-      if (navigator.share) await navigator.share({title:'Plaza Chicharra',url})
-      else { await navigator.clipboard.writeText(url); estado.textContent='Enlace copiado para WhatsApp o Facebook.' }
-    } catch (error) { if (error.name!=='AbortError') prompt('Copia el enlace',url) }
-    return
-  }
-  if (!token) return entrar()
   const p = datos.puestos.find(p=>p.id===puesto)
+  if (accion==='compartir') return compartir(p,p.piezas.find(x=>x.id===id))
+  if (!token) return entrar()
   if (accion==='gps') return seguir(id,p,accion=>actualizar({accion,puesto,pedido:id,
     version:datos.puestos.find(x=>x.id===puesto).version}))
   if (accion==='editar') return editar(p,d=>actualizar({...d,accion:'foto',puesto,version:p.version}))
