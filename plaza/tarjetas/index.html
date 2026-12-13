@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es-MX">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mi tarjeta · Demo local</title>
+<style>
+:root { --crema: #fffbf6; --rosa: #be164e; --tinta: #241419; --suave: #6b5a5f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--crema); color: var(--tinta); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 30rem; margin: auto; padding: 1rem 1rem 3rem; }
+h1, h2 { font-family: Georgia, "Times New Roman", serif; line-height: 1.2; margin: .3rem 0 .6rem; }
+h1 { font-size: 1.9rem; } h2 { font-size: 1.2rem; }
+section { background: #fff; border: 1px solid #eadfe2; border-radius: 1rem; padding: 1rem; margin-top: 1rem; }
+.demo { display: inline-block; border: 1px solid var(--rosa); color: var(--rosa); border-radius: 99px; padding: 0 .7rem; font-weight: 600; }
+.nota, small { color: var(--suave); }
+.sellos { display: flex; gap: .5rem; list-style: none; padding: 0; margin: 0; }
+.sellos li { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px dashed var(--rosa); }
+.sellos li.on { background: var(--rosa); border-style: solid; }
+label, .fila { display: flex; gap: .7rem; align-items: center; justify-content: space-between; min-height: 2.6rem; }
+input { width: 1.4rem; height: 1.4rem; accent-color: var(--rosa); }
+.total { font-size: 1.3rem; font-weight: 700; border-top: 1px solid #eadfe2; }
+.botones { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1rem; }
+button { min-height: 3rem; border-radius: .8rem; border: 2px solid var(--rosa); background: #fff; color: var(--rosa); font: inherit; font-weight: 600; }
+button.primario { background: var(--rosa); color: #fff; } button:disabled { opacity: .4; }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+#aviso { padding: .7rem; border-radius: .8rem; background: #fde8ee; font-weight: 600; }
+#aviso.error { background: var(--tinta); color: #fff; } #aviso:empty { display: none; }
+</style></head>
+<body><main>
+<p class="demo">Demo local · sin cobros reales</p>
+<h1>Mi tarjeta en Puesto Luna</h1>
+<p class="nota">Datos de ejemplo que viven solo en esta pestaña.</p>
+<section aria-labelledby="t1"><h2 id="t1">Sellos</h2><ul class="sellos" id="sellos" aria-hidden="true"></ul><p id="cuenta"></p><ul id="cupones"></ul></section>
+<section aria-labelledby="t2"><h2 id="t2">Bolsa <span id="bolsa"></span></h2>
+<fieldset id="piezas" style="border:0;padding:0;margin:0"><legend class="nota">Piezas del mismo puesto</legend></fieldset>
+<div id="precio"></div>
+<div class="botones">
+<button class="primario" data-a="confirmar">Confirmar oferta</button><button data-a="completar">Completar compra simulada</button>
+<button data-a="cancelar">Cancelar oferta</button><button data-a="revertir">Revertir compra</button><button data-a="nueva">Nueva bolsa</button>
+</div></section>
+<p id="aviso" role="status" aria-live="polite"></p>
+<section aria-labelledby="t3"><h2 id="t3">Movimientos</h2><ol id="movs" reversed></ol></section>
+</main>
+<script type="module">
+import { CUPON, puedeCambiarBolsa, nuevaTarjeta, nuevaBolsa, ponerPiezas, cotizar, confirmar, completar, cancelar, revertir } from './tarjetas.mjs';
+const PIEZAS = [{ ref: 'C1', nombre: 'Collar luna dorada', categoria: 'collar', centavos: 8000, puesto: 'luna' }, { ref: 'A1', nombre: 'Aretes estrellas', categoria: 'aretes', centavos: 5000, puesto: 'luna' }];
+const ESTADO = { abierta: 'abierta', confirmada: 'oferta confirmada', completada: 'entregada y sellada', cancelada: 'cancelada', revertida: 'revertida' };
+const CUPONES = { libre: 'disponible', reservado: 'apartado para esta bolsa', usado: 'usado', anulado: 'anulado por reversión' };
+const MOV = { confirmar: 'Oferta confirmada', sello: '+1 sello', cancelar: 'Oferta cancelada, reserva liberada', reversion: '−1 sello por reversión' };
+const REGLA = { conjunto: 'Arma tu conjunto', cupon: 'Cupón de lealtad' };
+const MSG = { confirmar: 'Oferta confirmada. Si aplica, el cupón queda apartado.', completar: 'Compra simulada completada. Sumaste un sello.', cancelar: 'Oferta cancelada. El cupón apartado vuelve a estar disponible.', revertir: 'Compra revertida con un movimiento compensatorio.', nueva: 'Bolsa nueva lista.' };
+const $ = (id) => document.getElementById(id);
+const pesos = (c) => (c / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+const t = nuevaTarjeta('luna');
+for (let i = 1; i <= 5; i++) { const b = ponerPiezas(nuevaBolsa(`P-${i}`, 'luna'), [PIEZAS[1]]); confirmar(t, b, cotizar(t, b), `${b.id}-c`); completar(t, b, `${b.id}-s`); }
+let n = 0, bolsa, vista;
+const nueva = () => { bolsa = nuevaBolsa(`B-${++n}`, 'luna'); $('piezas').querySelectorAll('input').forEach((i) => { i.checked = false; }); };
+$('piezas').insertAdjacentHTML('beforeend', PIEZAS.map((p) => `<label><span><input type="checkbox" value="${p.ref}"> ${p.nombre}</span><strong>${pesos(p.centavos)}</strong></label>`).join(''));
+$('piezas').onchange = () => { ponerPiezas(bolsa, PIEZAS.filter((p) => $('piezas').querySelector(`[value=${p.ref}]`).checked)); render(); };
+const ACCION = { confirmar: (op) => confirmar(t, bolsa, vista, op), completar: (op) => completar(t, bolsa, op), cancelar: (op) => cancelar(t, bolsa, op), revertir: (op) => revertir(t, bolsa, op), nueva };
+document.querySelector('.botones').onclick = (e) => {
+  const a = e.target.closest('button')?.dataset.a;
+  if (!a) return;
+  try { ACCION[a](`${bolsa.id}-${a}`); aviso(MSG[a]); } catch (err) { aviso(err.message, true); }
+  render();
+};
+function aviso(texto, error = false) { $('aviso').textContent = texto; $('aviso').classList.toggle('error', error); }
+function render() {
+  const k = t.sellos % 5, e = bolsa.estado;
+  $('sellos').innerHTML = Array.from({ length: 5 }, (_, i) => `<li class="${i < k ? 'on' : ''}"></li>`).join('');
+  $('cuenta').textContent = `${t.sellos} compras selladas. Llevas ${k} de 5 para tu siguiente cupón de ${pesos(CUPON)}.`;
+  $('cupones').innerHTML = t.cupones.map((c) => `<li>Cupón ${pesos(c.centavos)}: ${CUPONES[c.estado]}</li>`).join('') || '<li class="nota">Aún sin cupones.</li>';
+  $('bolsa').textContent = `${bolsa.id}, ${ESTADO[e]}`;
+  $('piezas').disabled = e !== 'abierta';
+  vista = e === 'abierta' ? cotizar(t, bolsa) : bolsa.oferta;
+  $('precio').innerHTML = vista?.subtotal ? `<p class="fila"><span>Subtotal</span><span>${pesos(vista.subtotal)}</span></p>`
+    + vista.opciones.map((o) => `<p class="fila"><span>${REGLA[o.regla]}${o.regla === vista.regla ? ' (aplicada)' : ' (no se acumula)'}</span><span>−${pesos(o.descuento)}</span></p>`).join('')
+    + `<p class="fila total"><span>Total</span><span>${vista.total ? pesos(vista.total) : 'Sin cobro'}</span></p><small>Aplicamos el mayor ahorro. En empate conservas tu cupón.</small>`
+    : '<p class="nota">Marca piezas para ver el precio.</p>';
+  const listo = { confirmar: e === 'abierta' && bolsa.piezas.length > 0, completar: e === 'confirmada', cancelar: e === 'confirmada', revertir: e === 'completada', nueva: puedeCambiarBolsa(bolsa) };
+  document.querySelectorAll('.botones button').forEach((b) => { b.disabled = !listo[b.dataset.a]; });
+  $('movs').innerHTML = t.movimientos.toReversed().map((m) => `<li>${MOV[m.tipo]} · ${m.bolsa}</li>`).join('');
+}
+nueva(); render();
+</script></body></html>
