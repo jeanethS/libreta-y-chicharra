@@ -1,28 +1,116 @@
 # Cómo probar Libreta y Chicharra
 
-## Verificación local sin mover dinero
+Hay dos rutas. El **bazar** corre en AWS y usa un catálogo de WooCommerce. La **clásica** es el bot del puesto en el VPS. Cada paso se marca como simulación, ensayo operado, cobro humano o bloqueado.
 
-Desde el repo, con Python 3.12:
+## Simulación local
+
+Sin credenciales, sin despliegue y sin dinero. Desde la raíz, con Python 3.12, Node 22 y uv:
 
 ```sh
-PYTHONPATH=. python3 -m unittest discover -s tests -v
+PYTHONPATH=. uv run --no-project --python 3.12 python -m unittest discover -s tests
+(cd infra && npm ci --ignore-scripts && npm run synth)
+PYTHONPATH=. uv run --no-project --python 3.12 --with 'moto[dynamodb,sqs]==5.1.17' python -m unittest infra.test_bazar infra.test_flujo
 ```
 
-La suite sustituye los servicios externos. No necesita credenciales ni hace cobros reales.
+WhatsApp, pey y WooCommerce se sustituyen. En `infra/test_flujo.py`:
 
-## Prueba operada del despliegue
+- `test_venta`: catálogo, lote, bolsita, autorización, un solo QR y un solo pago conciliado.
+- `test_incierta`: un timeout al emitir no genera un segundo QR.
+- `test_woo_reintenta_solo_pago`: si Woo falla después del pago, se reintenta la sincronización y no el cobro.
+- `test_tope_y_vencimiento` y `test_pago_tardio`: tope alterado, código vencido y pago fuera de tiempo.
 
-El operador prepara una instancia exclusiva del puesto con HTTPS, cuenta activa y secretos configurados. Comparte por un canal privado la URL, el acceso de WhatsApp autorizado, `MENSAJE_TOKEN` y `BOCINA_TOKEN`. No se publican credenciales en el repo. Sin esos datos este recorrido queda pendiente.
+## Ensayo operado del bazar, sin dinero
 
-1. Abre `/bocina#token=<BOCINA_TOKEN>` y activa la bocina. Si el navegador niega mantener la pantalla encendida, deja el celular despierto manualmente. Prueba audio y conexión antes de cobrar.
-2. Desde el WhatsApp del dueño escribe `atiende Ana`.
-3. Escribe `apunta 50 en efectivo`. Revisa el importe y responde `confirmar <código>`. Consulta `corte`, `esta semana`, `medidor del mes` y `métricas`.
-4. Escribe `borra el último`, revisa el apunte y confirma. Los pagos digitales deben permanecer.
-5. Abre `/calculadora#token=<MENSAJE_TOKEN>`. Introduce `0.01`, revisa el borrador y confirma únicamente si el operador autorizó el pago real. Comparte el QR cuando pey proporcione su imagen. El pago mueve dinero real y no se devuelve.
-6. Para las otras modalidades, el operador repite el recorrido con `cartón Prueba $0.01`, `cobra 0.01 al <número consentido>` y `link 0.01`. Cada una requiere su propio código. Paga desde el banco o checkout y compara el registro con pey.
-7. Comprueba que cada pago se anuncie y aparezca una vez en el corte. Conserva evidencia de `transactionId`, fecha y estado sin publicar datos personales. Un segundo pago al mismo QR de canasta debe advertirse y quedar fuera de ventas.
-8. Desconecta la bocina, observa el aviso, reconecta y verifica recuperación sin repetir anuncios. Repite con modo discreto.
-9. Consulta `inciertos` si hubo un timeout. Después de revisar pey, usa `resolver <id> como fallida` solo si no se creó el cobro. `creada` exige un id de pey asociado; no significa pagada. No repitas el cobro incierto.
-10. Verifica el respaldo SQLite en la carpeta `respaldos` junto al registro, abre una copia y compara pagos y efectivo. Conserva el original durante esta comprobación.
+Lo hace una persona con los stacks `Bazar` y `ChicharraWp` desplegados y el secreto de [infra/README.md](../infra/README.md), con `habilitar_qr` en `false`. Solo datos ficticios. Las rutas son `CatalogoUrl`, `WhatsappUrl` y `PeyUrl`.
 
-El operador registra por separado resultados reales, errores y pasos no ejecutados. Las pruebas locales no sustituyen este recorrido.
+Envía cada bloque como un mensaje privado desde el número de la titular. Usa los códigos y la referencia que devuelva el bot.
+
+```text
+catálogo
+F1 morado $50
+F1 verde $40
+F2 collar $80
+
+precio F1 verde $45
+
+publicar <código>
+
+apartados
+F1 morado $50: Ana > Laura
+F1 verde $45: Sofía
+F2 collar $80: Ana
+
+confirmar <código>
+
+cerrar <referencia de Ana>
+
+cerrar <referencia de Sofía>
+```
+
+Resultado esperado: Ana $130, Sofía $45 y Laura en fila por el morado. Al cerrar cada bolsita responde `Pedido guardado. QR bloqueado por tope o configuración.`, que es lo correcto. El catálogo muestra las tres piezas apartadas. Después prueba `entrega <referencia> 2026-12-19 Plaza Norte` y `entregas 2026-12-19`.
+
+Cuidados:
+
+- Los códigos vencen en 2 minutos.
+- Solo entran 10 mensajes por minuto. El resto se descarta sin aviso.
+- El precio del lote debe ser igual al publicado.
+- Para repetir el ensayo usa otros números de foto, por ejemplo F3 y F4.
+- Esta ruta solo lee texto. No lee fotos, pies de foto, audios ni grupos. Las imágenes entran como URL, según [infra/README.md](../infra/README.md).
+
+Si Woo no responde al cerrar, el bot no contesta. La cola procesa un mensaje a la vez y reintenta hasta tres veces con 9 minutos entre intentos, así que los mensajes siguientes esperan. Provocar esa caída en el despliegue es opcional y lo decide quien opera.
+
+### Medición
+
+| Dato | Simulación local | Ensayo operado |
+| --- | --- | --- |
+| Mensajes para dejar las dos bolsitas cerradas (2 fotos, 3 piezas, 4 solicitudes) | 7 | pendiente |
+| Correcciones | 1 (precio del verde) | pendiente |
+| Tiempo desde `catálogo` hasta el segundo `cerrar` | no medido | pendiente |
+
+## Cobro humano
+
+Solo una persona autorizada, con cuenta verificada, `habilitar_qr` en `true` y `PEY_MAX_AMOUNT` en `0.01`. El total de la bolsita debe ser un centavo, así que se usa una pieza aparte. El dinero no se devuelve.
+
+```text
+catálogo
+F9 sticker $0.01
+
+publicar <código>
+
+apartados
+F9 sticker $0.01: Eva
+
+confirmar <código>
+
+cerrar <referencia>
+
+autorizar <código>
+```
+
+Paga desde el banco antes de 10 minutos. Espera `Pagada la bolsa … por $0.01 MXN.`, la pieza vendida en el catálogo y el pedido pagado en Woo. Ante `Emisión incierta` o `Pago sin conciliar`, revisa pey y no vuelvas a emitir. Conserva fecha, `transactionId` y estado sin datos personales.
+
+## Bloqueos
+
+| Falta | Impide | Quién lo resuelve |
+| --- | --- | --- |
+| Comprobar que los stacks estén desplegados. La demo de WordPress termina el 19 de diciembre | Ensayo operado y cobro | Persona del equipo |
+| Un número de Meta apuntando a `WhatsappUrl`. El bot clásico usa Kapso y un número solo atiende un webhook | Ensayo operado y cobro | Persona del equipo |
+| Decidir a dónde apunta el webhook de pey. Hay uno por llave: moverlo a `PeyUrl` deja sin aviso a la ruta clásica | Cobro en el bazar | Equipo |
+| Cuenta de pey, llave y secreto completo | Cobro | Persona del equipo |
+
+La hora de cierre y la elegibilidad siguen pendientes. Ver [paralelo.md](paralelo.md).
+
+## Ruta clásica del puesto
+
+El operador prepara la instancia con HTTPS, cuenta activa y secretos, y comparte por canal privado la URL, el acceso de WhatsApp, `MENSAJE_TOKEN` y `BOCINA_TOKEN`.
+
+1. Abre `/bocina#token=<BOCINA_TOKEN>`, activa el audio y deja el celular despierto.
+2. Escribe `atiende Ana` y `apunta 50 en efectivo`, confirma con el código y consulta `corte`.
+3. `borra el último` quita solo efectivo.
+4. Cobro humano: en `/calculadora#token=<MENSAJE_TOKEN>` captura `0.01` y confirma solo con autorización. También valen `cartón Prueba $0.01` y `link 0.01`, cada uno con su código.
+5. Comprueba que el pago suene y aparezca una vez en el corte. Con autorización aparte, repite con `cobra 0.01 al <número consentido>`. Un segundo pago al QR de canasta debe advertirse y quedar fuera de ventas.
+6. Desconecta y reconecta la bocina: avisa la pérdida y no repite anuncios.
+7. Ante `inciertos`, revisa pey antes de `resolver`. No repitas el cobro.
+8. Abre una copia del respaldo SQLite de `respaldos` y compara.
+
+Registra por separado resultados reales, errores y pasos no ejecutados.
