@@ -1,9 +1,9 @@
 # STATE
 
-Phase: feature freeze; authorized fixes, rehearsal and submission only
-Updated: 1797140591
+Phase: execution
+Updated: 1797140991
 AVAILABLE: LYC-002 LYC-004 
-CLAIMED: -
+CLAIMED: LYC-005 
 BLOCKED: -
 REVIEW: LYC-001 LYC-003 
 INTEGRATED: -
@@ -12,6 +12,7 @@ CANCELLED: -
 Claims (first 24; status --task ID shows detail):
 LYC-001 | REVIEW | libreta-ops | until 1796509849
 LYC-003 | REVIEW | libreta-docs | until 1796509662
+LYC-005 | CLAIMED | jeaneth-hernandez-1 | until 1797143691
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
