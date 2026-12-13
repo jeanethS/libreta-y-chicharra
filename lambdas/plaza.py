@@ -1,4 +1,5 @@
 """Piloto de Plaza. Una escritura condicional por versión y puesto."""
+import base64
 import hashlib
 import json
 import os
@@ -37,6 +38,9 @@ def consultar(tabla, persona, vende):
             titular = p["titular"] == persona and vende
             datos = dict(id=p["sk"], nombre=p["nombre"], punto=p["punto"],
                          version=p["version"], piezas=p["piezas"], propio=titular)
+            for campo in ("geo","marcas","revision"):
+                if campo in p:
+                    datos[campo] = p[campo]
             salida["puestos"].append(datos)
             if persona:
                 for a in p["pedidos"]:
@@ -51,6 +55,34 @@ def consultar(tabla, persona, vende):
     return salida
 
 
+def par(valores, limites):
+    exigir(isinstance(valores, list) and len(valores) == 2)
+    for valor, (menor, mayor) in zip(valores, limites):
+        exigir(type(valor) is int and menor <= valor <= mayor)
+
+
+def guardar_foto(p, d):
+    foto = d.get("foto")
+    if foto is None and "foto" in d:
+        for k in ("foto","marcas","revision"):
+            p.pop(k, None)
+        return
+    exigir(isinstance(foto, str) and 0 < len(foto) <= 160000)
+    b = base64.b64decode(foto, validate=True)
+    # Solo WebP con un bloque VP8 sin EXIF, XMP ni animación.
+    exigir(len(b) >= 30 and b[:4] == b"RIFF" and b[8:16] == b"WEBPVP8 ")
+    exigir(int.from_bytes(b[4:8],"little") == len(b)-8 and b[23:26] == bytes.fromhex("9d012a"))
+    n = int.from_bytes(b[16:20],"little")
+    exigir(n + n % 2 == len(b)-20)
+    for i in (26,28):
+        exigir(0 < int.from_bytes(b[i:i+2],"little") <= 1600)
+    marcas = d.get("marcas")
+    exigir(isinstance(marcas,dict) and marcas and marcas.keys() <= {x["id"] for x in p["piezas"]})
+    for xy in marcas.values():
+        par(xy, [(0,10000)]*2)
+    p.update(foto=foto, marcas=marcas, revision=p["version"]+1)
+
+
 def operar(p, persona, vende, d):
     accion = d["accion"]
     version = d.get("version")
@@ -59,10 +91,22 @@ def operar(p, persona, vende, d):
     if accion == "puesto":
         exigir(vende, 403)
         exigir(p["sk"] == id_puesto, 403)
+        geo = d.get("geo")
+        if geo is not None:
+            par(geo, [(-90000000,90000000),(-180000000,180000000)])
+        if p.get("geo") != geo or p.get("punto") != d.get("punto"):
+            for pedido in p["pedidos"]:
+                pedido.pop("aviso",None)
+                pedido.pop("vence",None)
+        p["geo"] = geo
         p.update(nombre=texto(d.get("nombre"),48), punto=texto(d.get("punto"),90))
         return
     exigir(p.get("titular"), 404)
     titular = vende and p["titular"] == persona
+    if accion == "foto":
+        exigir(titular,403)
+        guardar_foto(p,d)
+        return
     if accion == "pieza":
         exigir(titular,403)
         precio, cantidad = d.get("precio"),d.get("cantidad")
@@ -83,10 +127,10 @@ def operar(p, persona, vende, d):
         p["pedidos"].append(dict(id=secrets.token_hex(8), persona=persona, puesto=p["sk"],
                                  pieza=pieza["id"], estado="solicitado"))
         return
-    exigir(accion in ("confirmar","liberar","entregar","en_camino","llegue"))
+    exigir(accion in ("confirmar","liberar","entregar","cerca","en_camino","llegue"))
     a = next((a for a in p["pedidos"] if a["id"] == d.get("pedido")),None)
     exigir(a and (titular or a["persona"] == persona),403)
-    if accion in ("en_camino","llegue"):
+    if accion in ("cerca","en_camino","llegue"):
         exigir(a["persona"] == persona,403)
         exigir(a["estado"] == "confirmado",409)
         a.update(aviso=accion, vence=int(time.time())+90)
@@ -112,10 +156,16 @@ def handler(event, context):
     tabla = boto3.resource("dynamodb").Table(os.environ["TABLA"])
     try:
         if event["requestContext"]["http"]["method"] == "GET":
+            q = event.get("queryStringParameters") or {}
+            if "foto" in q:
+                clave = dict(pk="P",sk=texto(q["foto"],24))
+                p = tabla.get_item(Key=clave,ConsistentRead=True).get("Item",{})
+                exigir(p.get("foto") and str(p["revision"]) == q.get("revision"),404)
+                return respuesta(200,{"foto":p["foto"]})
             return respuesta(200,consultar(tabla,None,False))
         persona, vende = identidad(event)
         body = event.get("body") or ""
-        exigir(len(body) <= 4096 and not event.get("isBase64Encoded"))
+        exigir(len(body) <= 164000 and not event.get("isBase64Encoded"))
         d = json.loads(body)
         exigir(isinstance(d,dict) and isinstance(d.get("accion"),str))
         if d["accion"] != "ver":
