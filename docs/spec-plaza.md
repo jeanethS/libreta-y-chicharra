@@ -2,6 +2,10 @@
 
 Propuesta del 13 de diciembre de 2026. Base `d6fa0f1`. [Plan de implementación](plan-implementacion-plaza.md) · [ADR 001](adr/001-plaza.md) · [Reglas de venta](plan-bazar.md) · [Guardrails](guardrails.md).
 
+## Referencia visual y reglas por colección
+
+[Ver las seis pantallas, el flujo de accesorios y los contratos de promociones](plaza/experiencia.md). La primera versión usa fotos con marcadores revisados. La cámara y la red de puestos se evalúan por separado. Los sellos y descuentos se ensayan con bolsas simuladas, sin cambiar el tope ni las reglas de cobro.
+
 ## Objetivo de campo
 
 Una compradora descubre dos puestos de Xochimilco, pide una pieza en cada uno y recoge ambas en una salida. Cada vendedora conserva el orden de su publicación, ve solo sus pedidos y puede seguir anotando solicitudes con mala señal.
