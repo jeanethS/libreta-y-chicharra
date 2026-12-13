@@ -84,3 +84,22 @@ State lives on the `claims` branch (`uak status`); this file holds only tasks. R
 - **Tests:** recarga_pide_codigo_antes_de_cobrar, recarga_se_pide_solo_con_webhook_confirmado, libreta_apunta_recarga, recargas_apagadas_por_omision
 - **Verify:** `PYTHONPATH=. python3 -m unittest tests.test_recargas_bot`
 - **Next step:** esperar a que LYC-002 esté INTEGRATED y leer su interfaz
+
+## LYC-005 · proponer apartados por foto y bolsitas por clienta
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 50 min
+- **Rubric / Spec:** C2 · docs/plan-bazar.md §Flujo demostrable
+- **Depends on:** None
+- **Uses contract:** None
+- **Related:** None
+- **Paths:** chicharra/apartados.py, tests/test_apartados.py
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Primera solicitud válida por pieza y fila sin repetir clientas.
+  - Un orden dudoso requiere revisión solo para la pieza afectada.
+  - Agrupa las piezas de varias fotos en una bolsita y suma en centavos sin cobrar.
+- **Tests:** test_bolsita_entre_fotos_y_fila, test_empate_aislado, test_aclaracion_conserva_turno
+- **Verify:** `PYTHONPATH=. python3 -m unittest tests.test_apartados`
+- **Next step:** Probar F1 y F2 del plan con datos ficticios.

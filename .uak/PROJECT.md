@@ -8,10 +8,10 @@
 |---|---|
 | Event / challenge | Hackatón México de pey, tema libre con cobro CoDi por el API de pey · https://hackatonmexico.com/ |
 | Start | 2026-11-14 00:00 America/Mexico_City |
-| Official deadline | 2026-12-12 23:59 America/Mexico_City · postulación 2026-12-10 23:59 · resultados 2026-12-14 |
-| Freeze | 2026-12-12 17:59, seis horas antes del cierre (`uak clock`) |
-| Clean rehearsal / plan B | 2026-12-12 21:59 |
-| Internal submission | 2026-12-12 22:59 |
+| Official deadline | 2026-12-15, hora por confirmar · resultados 2026-12-19 · [Premios de pey](https://pey.build/prizes) |
+| Freeze | 2026-12-14 18:00 America/Mexico_City · para el reloj usamos el inicio del 15 como límite conservador |
+| Clean rehearsal / plan B | 2026-12-14 22:00 |
+| Internal submission | 2026-12-14 23:00 |
 | Human | Gio · el repo es de Jeaneth (`jeanethS`), que también mergea. Postulación y entrega las hace una persona |
 | Agents | Una identidad `UAK_AGENT` por sesión, ver `docs/paralelo.md`. Se revisan entre sí, nunca al autor |
 | Machines | Mac de Gio · el bot local usa 8787; cada worktree tiene su puerto |
@@ -57,7 +57,7 @@ Autonomy: yes
 Auto-Merge: no
 Review-Mode: claims
 Plan-Channel: claims
-Freeze-Epoch: 1797119940
+Freeze-Epoch: 1797292800
 Lease-Seconds: 2700
 Review-Lease-Seconds: 14400
 Events-Per-Session: 100
