@@ -37,7 +37,9 @@ class Flujo(unittest.TestCase):
         publicar = self.mandar("catálogo\nF1 morado $0.01").splitlines()[-1]
         self.assertIn("Publicado", self.mandar(publicar))
         confirmar = self.mandar("apartados\nF1 morado $0.01: Ana > Laura").splitlines()[-1]
+        self.confirmar = confirmar.split()[-1]
         cerrar = self.mandar(confirmar).splitlines()[-1]
+        self.ref = cerrar.split()[-1]
         return self.mandar(cerrar).splitlines()[-1]
 
     def test_venta(self):
@@ -150,3 +152,48 @@ class Flujo(unittest.TestCase):
         self.assertIn(self.cfg["catalogo_url"], self.mandar(publicar))
         self.assertEqual([p["imagen_url"] for p in json.loads(b.catalogo({}, None)["body"])["piezas"]
                           if p["id"] != "P1"], urls)
+
+    def test_codigo_ajeno_o_de_otra_accion(self):
+        autorizar = self.cerrar()
+        self.mandar("confirmar "+autorizar.split()[-1])
+        cfg = self.cfg
+        self.cfg = dict(cfg, cuenta="otra")
+        self.mandar(autorizar)
+        self.cfg = cfg
+        self.Pey.return_value.qr.assert_not_called()
+
+    def test_codigo_reemplazado(self):
+        viejo = self.cerrar()
+        nuevo = self.mandar("cerrar "+self.ref).splitlines()[-1]
+        self.mandar(viejo)
+        self.Pey.return_value.qr.assert_not_called()
+        self.mandar(nuevo)
+        self.Pey.return_value.qr.assert_called_once()
+
+    def test_segundo_pago_y_cuenta_ajena(self):
+        self.mandar(self.cerrar())
+        self.mandar("", transactionId="a", centavos=1, bankAccountId="otra")
+        self.Woo.return_value.pagado.assert_not_called()
+        self.mandar("", transactionId="t", centavos=1)
+        self.assertIn("revisar", self.mandar("", transactionId="t2", centavos=1).lower())
+        self.Woo.return_value.pagado.assert_called_once()
+        self.assertEqual(b.tabla().get_item(Key=dict(pk="bolsa", sk=self.ref))["Item"]["transaccion"], "t")
+
+    def test_qr_sin_id_o_caida(self):
+        autorizar = self.cerrar()
+        self.Pey.return_value.qr.return_value = {}
+        self.assertIn("incierta", self.mandar(autorizar))
+        self.mandar("cerrar "+self.ref)
+        self.mandar("", transactionId="t", centavos=1)
+        self.Woo.return_value.pagado.assert_not_called()
+        self.Pey.return_value.qr.assert_called_once()
+
+    def test_reintento_tras_caida_no_emite_otro(self):
+        autorizar = self.cerrar()
+        self.Pey.return_value.qr.side_effect = SystemExit()
+        with self.assertRaises(SystemExit):
+            self.mandar(autorizar)
+        with patch.object(b, "config", return_value=self.cfg):
+            b.procesar(self.event, None)
+        self.Pey.return_value.qr.assert_called_once()
+        self.assertIn("incierta", self.avisar.call_args.args[1])
