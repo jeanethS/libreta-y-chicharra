@@ -390,8 +390,6 @@ Los medios que reconoce incluyen QR, NFC, tarjetas, transferencias y domiciliaci
 - Los participantes de SPEI tienen hasta el 14 de diciembre de 2026 para cumplir.
 - Los pasos y tiempos exactos de la pantalla homologada no los tenemos verificados.
 
-El 14 de diciembre es también el día en que el hackatón anuncia resultados.
-
 ### Cuenta nivel dos bis
 
 - Regulación de Banxico emitida el 17 de junio de 2026, obligatoria para la banca comercial.
@@ -422,9 +420,9 @@ El tema es libre. El único requisito es cobrar con CoDi usando el API de pey y 
 | --- | --- |
 | 14 nov 2026 | Arranque |
 | 30 nov 2026 | Fecha aproximada de bases de bounties (no verificado) |
-| 10 dic 2026, 23:59 CDMX | Cierre de postulación. Se congela la lista de integrantes |
-| 12 dic 2026, 23:59 CDMX | Cierre de entregas. No hay entregas tardías |
-| 14 dic 2026 | Resultados |
+| 10 dic 2026 | Fecha de postulación del calendario original. Confirmar el registro del equipo |
+| 15 dic 2026 | Cierre de entregas según [pey](https://pey.build/). Hora por confirmar. El equipo [congela los cambios](paralelo.md) ese día |
+| 19 dic 2026 | Anuncio de ganadores |
 
 ### Entregables obligatorios
 
@@ -461,7 +459,7 @@ El desempate se decide primero por el puntaje de uso de CoDi y luego por impacto
 
 ## Piloto en tianguis
 
-El piloto busca una sola cosa: números reales de un lugar real para el criterio de impacto. De tres a cinco puestos del mismo tianguis, durante las jornadas que quepan antes del 12 de diciembre.
+El piloto busca medir el impacto con datos de tres a cinco puestos del mismo tianguis durante las jornadas que quepan antes de la entrega.
 
 ### Por qué un solo tianguis
 
@@ -474,7 +472,7 @@ Cinco puestos juntos comparten clientes. Quien activó CoDi para pagar los tacos
 | 16 al 22 nov | Elegir tianguis y puestos. Consulta a pey. Varios puestos en el bot. Alta de cuentas pey de cada dueño |
 | 23 al 29 nov | Chicharra y libreta listas. Primera jornada con uno o dos puestos |
 | 30 nov al 6 dic | Jornadas con todos los puestos. Ajustes. Recoger testimonios |
-| 7 al 12 dic | Grabar video, escribir entregables, postular antes del 10 y entregar antes del 12 |
+| 7 al 15 dic | Grabar el video, preparar los entregables y seguir el [calendario del equipo](paralelo.md) |
 
 ### Qué medimos
 

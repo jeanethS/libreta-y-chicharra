@@ -1,6 +1,6 @@
 # Venta de recargas
 
-Spec para después del hackatón. Nada de esto está construido ni entra en la entrega del 12 de diciembre.
+Spec para después del hackatón. Las recargas quedan fuera de la [entrega](paralelo.md).
 
 ## Contexto
 
