@@ -67,3 +67,28 @@ class Piloto(unittest.TestCase):
             self.llamar("ana","llegue",**args,version=4)
             self.assertEqual(self.llamar("sol")["pedidos"][0]["aviso"],"llegue")
         self.assertNotIn("aviso",self.llamar("sol")["pedidos"][0])
+
+    def test_foto_y_punto(self):
+        self.crear()
+        args=dict(puesto=self.p,version=2,marcas={"F1":[100,200]},foto="invalida")
+        self.llamar("ana","foto",403,**args)
+        self.llamar("sol","foto",400,**args)
+        args["foto"]="UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA"
+        self.llamar("sol","foto",400,**dict(args,marcas={"F2":[0,100]}))
+        self.llamar("sol","foto",**args)
+        puesto=self.llamar()["puestos"][0]
+        self.assertEqual(puesto["marcas"],args["marcas"])
+        self.assertNotIn("foto",puesto)
+        self.llamar("sol","puesto",nombre="Luna",punto="Metro",version=3,geo=[19000000,-99000000])
+        self.assertEqual(self.llamar()["puestos"][0]["geo"],[19000000,-99000000])
+        self.llamar("sol","puesto",400,nombre="Luna",punto="Metro",version=4,geo=[90000001,0])
+
+    def test_cerca(self):
+        self.crear()
+        self.llamar("ana","pedir",puesto=self.p,pieza="F1",version=2)
+        args=dict(puesto=self.p,pedido=self.llamar("sol")["pedidos"][0]["id"])
+        self.llamar("sol","confirmar",**args,version=3)
+        self.llamar("ana","cerca",**args,version=4)
+        self.assertEqual(self.llamar("sol")["pedidos"][0]["aviso"],"cerca")
+        self.llamar("sol","puesto",nombre="Luna",punto="Otro",version=5)
+        self.assertNotIn("aviso",self.llamar("sol")["pedidos"][0])
