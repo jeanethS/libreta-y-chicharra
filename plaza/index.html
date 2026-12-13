@@ -16,6 +16,19 @@
 </section>
 <p role="status" id="estado">Conectando con la plaza…</p>
 <aside><span id="gps" role="status"></span> <button id="apagar">Detener GPS</button></aside>
+<dialog id="medir">
+<form method="dialog"><button>Cerrar</button></form>
+<h2>Medir con foto</h2>
+<p>Extiende una sola pieza oscura sobre una superficie clara rectangular. Deja margen y alinea la pieza con los bordes. La foto se procesa en tu celular.</p>
+<label>Ancho de la superficie en cm<input type="number" id="ancho" min="0.1" max="500" step="0.1"></label>
+<label>Largo de la superficie en cm<input type="number" id="alto" min="0.1" max="500" step="0.1"></label>
+<label>Foto con las cuatro esquinas visibles<input type="file" accept="image/jpeg,image/png,image/webp"></label>
+<output aria-live="polite"></output>
+<canvas hidden></canvas>
+<p>Para medir una cadena recta o ajustar el largo, toca los dos extremos después de marcar las esquinas. Si está curva, estírala y repite la foto.</p>
+<button id="deshacer">Deshacer punto</button>
+<button id="usar" disabled>Agregar al nombre</button>
+</dialog>
 <dialog id="editor">
 <form method="dialog"><button>Cerrar</button></form>
 <h2>Gemelo del puesto</h2>
@@ -30,6 +43,7 @@
 <div id="lista"></div>
 <section id="demo"><small>RECORRIDO DE PRUEBA · DATOS FICTICIOS</small>
 <h2>Explora la demo</h2>
+<button id="probarMedida">Probar medición con foto</button>
 <a class="fotos" href="/publica/"><img src="/publica/F1.jpg" alt="Cuarzo morado"><img src="/publica/F2.jpg" alt="Collar de luna"><img src="/publica/F3.jpg" alt="Anillo de sol"></a>
 <nav><a href="/publica/">Ver puestos →</a><a href="/tarjetas/">Lealtad</a><a href="/entregas/">Radar</a><a href="/red/">Recolectoras</a><a href="/fila/">Fila</a><a href="/demo/#demo">Ver video</a></nav>
 </section>
