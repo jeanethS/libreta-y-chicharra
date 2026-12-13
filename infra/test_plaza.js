@@ -1,0 +1,12 @@
+const assert = require('node:assert/strict')
+const {Resources} = require('./cdk.out/PlazaPiloto.template.json')
+const only = type => Object.values(Resources).filter(r => r.Type === 'AWS::'+type).map(r => r.Properties)
+assert.equal(only('Cognito::UserPool')[0].MfaConfiguration, 'ON')
+const client = only('Cognito::UserPoolClient')[0]
+assert.deepEqual(client.AllowedOAuthFlows, ['code'])
+assert.ok(!client.GenerateSecret)
+assert.deepEqual(client.CallbackURLs, ['https://bazar-chicharra.vercel.app/'])
+const routes = only('ApiGatewayV2::Route')
+assert.deepEqual(routes.filter(r => r.AuthorizationType !== 'JWT').map(r => r.RouteKey), ['GET /plaza'])
+assert.ok(routes.some(r => r.RouteKey === 'POST /plaza' && r.AuthorizationType === 'JWT'))
+assert.equal(only('DynamoDB::Table').length, 1)
