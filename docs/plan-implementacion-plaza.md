@@ -2,6 +2,14 @@
 
 Propuesta para la [especificación multipuesto](spec-plaza.md) y el [ADR 001](adr/001-plaza.md). No cambia el calendario ni el alcance del [ensayo de una tienda](plan-bazar.md).
 
+## Coordinación con Gio y Jeaneth
+
+Usar el [backlog de Hacks](plaza/TASKS.md) con el [kit UAK](https://github.com/JoahanMorales/upiixia-agentic-kit) local en modo sprint. Validar desde la raíz con `bash ~/.uak-kit/kit/.uak/bin/graph --file docs/plaza/TASKS.md --min-wave1 2` (versión probada `1a1008a`). El [PR 17](https://github.com/jeanethS/libreta-y-chicharra/pull/17) mantiene el kit fuera del repo. El grafo ordena tareas, sin activar claims remotos ni auto-merge.
+
+Reparto propuesto. Jeaneth inicia HACK-101 con las vistas de [compra y puesto](plaza/experiencia.md). Gio puede iniciar HACK-102 con los dos puestos de prueba. Confirmar en el PR el ID, responsable, archivos y rama antes de editar. Una sesión por worktree. La otra persona revisa el contrato y la prueba antes de integrar. Los tiempos son estimaciones del primer incremento. Dividir cada frente por las pruebas indicadas si rebasa 400 líneas.
+
+Después de A y B, probar primero dos colecciones, una bolsita y el conjunto de $110. Separar el canje de sellos del piloto de cobro. Comparar los resultados del radar C con el modo manual antes de sumar recolectoras. Los experimentos de cámara pueden correr con fotos ficticias en paralelo. Si fallan, conservar marcadores manuales, entrada de medidas y revisión humana.
+
 ## Qué se puede probar primero
 
 Con el primer corte se puede evaluar si una compradora encuentra dos puestos y entiende dónde pedir una pieza. La fila compartida requiere el segundo corte. Para probar cercanía entre teléfonos hace falta el tercero. Marcar los datos simulados en pantalla y registrar el commit de cada ensayo.
