@@ -64,10 +64,10 @@ def es_lote(texto: str) -> bool:
     return bool(re.match(r"\s*apartados\b", texto, re.IGNORECASE))
 
 
-def vista_previa(texto: str) -> str:
+def parsear(texto: str) -> tuple[dict[tuple[str, str], int], list[Solicitud]]:
     lineas = texto.strip().splitlines()
     if len(lineas) < 2 or lineas[0].strip().lower() != "apartados":
-        return _GUIA
+        raise ValueError(_GUIA)
 
     precios = {}
     solicitudes = []
@@ -77,23 +77,31 @@ def vista_previa(texto: str) -> str:
         error = f"Revisa la línea {numero}. " + _GUIA
         datos = _RENGLON.fullmatch(" ".join(linea.split()))
         if not datos:
-            return error
+            raise ValueError(error)
         foto, pieza, monto, nombres = datos.groups()
         clave = (foto.upper(), pieza.strip().lower())
         try:
             precio = centavos(monto)
         except ValueError:
-            return error
+            raise ValueError(error)
         if not precio or clave in precios:
-            return error
+            raise ValueError(error)
         precios[clave] = precio
         separador = "?" if "?" in nombres else ">"
         for turno, nombre in enumerate(nombres.split(separador), 1):
             alias = nombre.strip()
             if not _ALIAS.fullmatch(alias):
-                return error
+                raise ValueError(error)
             solicitudes.append(Solicitud(*clave, alias, turno if separador == ">" else None))
 
+    return precios, solicitudes
+
+
+def vista_previa(texto: str) -> str:
+    try:
+        precios, solicitudes = parsear(texto)
+    except ValueError as error:
+        return str(error)
     propuesta = proponer(precios, solicitudes)
     salida = ["Vista previa. No se reservó ni se cobró nada."]
     for alias, cuenta in propuesta["bolsitas"].items():

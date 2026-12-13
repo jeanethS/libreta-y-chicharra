@@ -63,3 +63,17 @@ class ApartadosTest(unittest.TestCase):
         for precio in (0, -1, 1.5, True):
             with self.subTest(precio=precio), self.assertRaises(ValueError):
                 proponer({("F1", "1"): precio}, [Solicitud("F1", "1", "Ana", 1)])
+
+
+class LoteTest(unittest.TestCase):
+    def test_parsear_conserva_precio_y_prioridad(self):
+        from chicharra import apartados
+
+        self.assertTrue(hasattr(apartados, "parsear"))
+        precios, solicitudes = apartados.parsear("apartados\nF1 verde $1,50: Eva > Ana")
+        self.assertEqual(precios, {("F1", "verde"): 150})
+        self.assertEqual(solicitudes, [Solicitud("F1", "verde", "Eva", 1),
+                                       Solicitud("F1", "verde", "Ana", 2)])
+        for texto in ("", "otro\nF1 A $1: Ana", "apartados\nF1 A $2: Ana\ncobra 10"):
+            with self.assertRaises(ValueError):
+                apartados.parsear(texto)
