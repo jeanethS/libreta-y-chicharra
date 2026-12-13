@@ -36,7 +36,7 @@ Cada puesto y pieza recibe un identificador público estable que nunca se recicl
 
 Compatibilidad en Vercel. `/catalogo` abre la plaza, `/whatsapp` muestra ayuda para pedir y compartir, `/demo.mp4` conserva el video. Las rutas heredadas `/shop/`, `/cart/`, `/checkout/`, `/my-account/` y `/sample-page/` llevan a explorar, bolsita, instrucciones de entrega, acceso y demo respectivamente. Retirar enlaces vacíos del menú y pie de WordPress o sustituirlos por destinos absolutos de la plaza mientras exista el sitio. No abrir rutas de administración en Nginx.
 
-Ningún enlace publicado por la plataforma debe terminar en 404. Un identificador inventado sí devuelve 404 con búsqueda y regreso a la plaza. Mantener errores propios de API y recursos ausentes. Si falla la red, mostrar la última copia pública con su hora y bloquear confirmaciones hasta reconectar.
+Ningún enlace publicado por la plataforma debe terminar en 404. Un identificador inventado sí devuelve 404 con búsqueda y regreso a la plaza. Mantener errores propios de API y recursos ausentes. Si falla la red, mostrar la última copia pública con su hora, sustituir «Disponible» por «Por confirmar» y bloquear confirmaciones hasta verificar el inventario en línea.
 
 ## De la publicación al apartado
 

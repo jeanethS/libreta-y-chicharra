@@ -1,6 +1,6 @@
 # Plaza · Backlog UAK para el sprint
 
-Propuesta de reparto, sin reservas activas. Las pruebas y rutas se crean en cada tarea. Ver [plan](../plan-implementacion-plaza.md) y [criterios](experiencia.md).
+Una línea de trabajo. Los primeros incrementos aislados se pueden probar con datos ficticios antes de integrar las dependencias. Las pruebas y rutas se crean en cada tarea. Ver [plan](../plan-implementacion-plaza.md) y [criterios](experiencia.md).
 
 ## HACK-101 · Jeaneth · Plaza y colecciones A1, A2
 - **Type:** feature
@@ -32,8 +32,8 @@ Propuesta de reparto, sin reservas activas. Las pruebas y rutas se crean en cada
 - **Priority:** P0
 - **Estimate:** 150 min
 - **Rubric / Spec:** docs/plaza/experiencia.md, docs/plan-implementacion-plaza.md
-- **Depends on:** HACK-102
-- **Paths:** lambdas/bazar.py, lambdas/flujo.py, chicharra/apartados.py, tests/test_plaza_fila.py
+- **Depends on:** HACK-101, HACK-102
+- **Paths:** lambdas/bazar.py, lambdas/flujo.py, chicharra/apartados.py, plaza/fila/, tests/test_plaza_fila.py
 - **Freeze-Allowed:** no
 - **Acceptance:** Una sola asignación entre lote y apartado. Conservar unidades por variante y foto. Una aclaración actualiza la solicitud. Replay conserva el saldo por versión. Un acuse público no confirma respuesta privada.
 - **Tests:** apartado_unico, ambiguedad_por_foto, stock_tres_y_dos, aclaracion_unica, acuse_sin_respuesta, replay_sin_duplicados
