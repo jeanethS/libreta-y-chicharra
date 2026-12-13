@@ -34,7 +34,14 @@ class WooTest(unittest.TestCase):
         with patch.object(woo, "_abrir", side_effect=HTTPError("", 302, "redirect", {}, None)):
             with self.assertRaises(woo.WooError):
                 self.cliente.pedido("B1", self.piezas)
-        for datos in (b"{}", b"null", b'{"pedido_id":3,"estado":"pendiente"}'):
+        for codigo in (400, 409):
+            with patch.object(woo, "_abrir", side_effect=HTTPError("", codigo, "conflicto", {}, None)):
+                with self.assertRaises(woo.WooError):
+                    self.cliente.pedido("B1", self.piezas)
+                with self.assertRaises(woo.WooError):
+                    self.cliente.pagado("B1", self.piezas, "T1")
+        for datos in (b"{}", b"null", b'{"pedido_id":3,"estado":"pendiente"}',
+                      b'{"pedido_id":true,"estado":"pagado"}', b'{"pedido_id":0,"estado":"pagado"}'):
             with patch.object(woo, "_abrir", return_value=io.BytesIO(datos)):
                 with self.assertRaises(woo.WooError):
                     self.cliente.pagado("B1", self.piezas, "T1")
