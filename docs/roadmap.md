@@ -1,6 +1,6 @@
 # Roadmap de Libreta y Chicharra
 
-Actualizado: 16 de noviembre de 2026
+Para la entrega de diciembre de 2026 seguimos el [plan de bazar](plan-bazar.md) y el [reparto por fases](paralelo.md). Las fases 0 a 3 de abajo describen el plan original para el tianguis.
 
 Este roadmap ordena las features de [producto.md](./producto.md) y de la sesión de ideas del equipo. El orden sale de la tabla "Cada feature contra la rúbrica" de ese documento, con prioridad a las ideas de Jean, que son la base del producto. Las ideas de otros entran cuando suben score y caben en el mismo flujo.
 
@@ -156,7 +156,7 @@ Sin esto, una prueba con un puesto real puede perder un pago, contarlo doble o q
 
 ### C. Entrega del hackatón
 
-Postulación el 10 de diciembre y entrega el 12, las dos a las 23:59 de CDMX.
+El congelamiento y el cierre de entregas son el 15 de diciembre de 2026. Consultar el [calendario del equipo](paralelo.md) para el ensayo y la hora de envío prevista.
 
 | Brecha | Estado | Listo cuando |
 | --- | --- | --- |
@@ -165,7 +165,7 @@ Postulación el 10 de diciembre y entrega el 12, las dos a las 23:59 de CDMX.
 | Nombre y descripción, 500 palabras | Borrador en descripcion.md, dentro del máximo | Revisar y usar en la postulación; no afirma validación del piloto |
 | Instrucciones de prueba, 1000 palabras | Pasos en pruebas.md, dentro del máximo | Operador comparte URL y credenciales por canal privado; falta ejecutarlos en el despliegue |
 | Declaración de componentes previos y de terceros | Documentada en componentes.md | Incluye Varísimo, pey, Meta o Kapso y OpenRouter; confirmar proveedor y modelo usados en la entrega |
-| Lista de integrantes | Abierta: somos 12 y el máximo es 5 | Equipo definido antes del 10 de diciembre |
+| Lista de integrantes | Por confirmar | Verificar el equipo registrado antes del envío |
 | Métricas y testimonios | Nada todavía | Salen del piloto y del contador |
 
 ### Orden de ataque
