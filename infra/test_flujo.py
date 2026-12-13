@@ -99,3 +99,54 @@ class Flujo(unittest.TestCase):
         with patch("time.time", return_value=flujo.time.time()+601):
             self.mandar("", transactionId="t", centavos=1)
         self.Woo.return_value.pagado.assert_not_called()
+
+    def test_borrador_y_foto(self):
+        self.preparar()
+        foto = "https://example.org/wp-content/uploads/2026/12/aretes.jpg"
+        anterior = self.mandar("catálogo\nF1 aretes $5 "+foto).splitlines()[-1]
+        vigente = self.mandar("precio F1 aretes $4.50").splitlines()[-1]
+        self.mandar(anterior)
+        self.assertNotIn("aretes", b.catalogo({}, None)["body"])
+        self.mandar(vigente)
+        pieza = next(p for p in json.loads(b.catalogo({}, None)["body"])["piezas"] if p["id"] != "P1")
+        self.assertEqual((pieza["nombre"], pieza["precio_centavos"], pieza["imagen_url"]),
+                         ("F1 aretes", 450, foto))
+        self.assertIn("F1 aretes", self.mandar("qué queda"))
+        self.mandar("oculta F1 aretes")
+        self.assertNotIn("aretes", b.catalogo({}, None)["body"])
+
+    def test_entrega_y_cierre(self):
+        self.preparar()
+        publicar = self.mandar("catálogo\nF1 collar $5\nF2 tela $1").splitlines()[-1]
+        self.mandar(publicar)
+        confirmar = self.mandar("apartados\nF1 collar $5: Ana").splitlines()[-1]
+        ref = self.mandar(confirmar).split()[-1]
+        self.mandar("cierra la venta")
+        self.mandar(f"entrega {ref} 2026-12-19 Plaza Norte")
+        self.assertIn("Ana", self.mandar("entregas 2026-12-19 Plaza Norte"))
+        self.assertNotIn("Ana", self.mandar("entregas 2026-12-19 Sur"))
+        piezas = json.loads(b.catalogo({}, None)["body"])["piezas"]
+        self.assertEqual([p["estado"] for p in piezas], ["apartada"])
+        self.assertNotIn("Ana", str(piezas))
+        self.assertNotIn("Plaza", str(piezas))
+
+    def test_url_rechazada(self):
+        self.preparar()
+        for url in ("http://example.org/a.jpg", "https://example.org.evil/a.jpg",
+                    "https://example.org/wp-content/uploads/../a.jpg", "https://example.org/a.jpg?privado"):
+            self.assertNotIn("publicar ", self.mandar("catálogo\nF1 aretes $5 "+url))
+
+    def test_precio_fuera_de_woo(self):
+        self.preparar()
+        self.assertNotIn("publicar ", self.mandar("catálogo\nF1 aretes $5\nF1 aretes $5"))
+        self.assertNotIn("publicar ", self.mandar("catálogo\nF1 aretes $1000001"))
+
+    def test_lista_de_fotos(self):
+        self.preparar()
+        self.cfg["catalogo_url"] = "https://example.org/bazar/"
+        urls = ["https://example.org/wp-content/uploads/"+n+".png" for n in ("a","b")]
+        self.mandar("catálogo\nF1 aretes $5\nF2 collar $8")
+        publicar = self.mandar(f"fotos\nF2 {urls[1]}\nF1 {urls[0]}").splitlines()[-1]
+        self.assertIn(self.cfg["catalogo_url"], self.mandar(publicar))
+        self.assertEqual([p["imagen_url"] for p in json.loads(b.catalogo({}, None)["body"])["piezas"]
+                          if p["id"] != "P1"], urls)

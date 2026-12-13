@@ -61,3 +61,30 @@ autorizar 34567890
 Cada bloque es un mensaje privado. La versión de confirmación es un código de un solo uso que fija el lote y las versiones de las piezas durante dos minutos. Cada lote crea una bolsa por alias. No fusiona homónimos entre lotes. No repetir foto y variante de otra venta. Desempatar manualmente las piezas en revisión.
 
 La cola FIFO serializa la tienda. SQS puede retener mensajes 14 días. Procesar los fallidos con la misma referencia. Un timeout del QR deja la bolsa incierta, requiere revisión en pey y no permite reemisión. Pagos sin vínculo o tardíos requieren revisión. La sincronización y los avisos se reanudan sin crear otro cobro. Un timeout de Meta puede duplicar el aviso.
+
+## Operación del piloto
+
+En el mensaje de catálogo se admite una foto pública aprobada al final de cada línea. Ejemplo ficticio:
+
+```text
+catálogo
+F1 aretes $5 https://example.org/wp-content/uploads/2026/12/aretes.jpg
+F2 collar $80
+```
+
+También se pueden asociar varias imágenes al borrador con un solo mensaje. Todas las variantes de una foto reciben la misma URL. Se conserva la imagen anterior de las fotos omitidas. Publicar con el código nuevo.
+
+```text
+fotos
+F1 https://example.org/wp-content/uploads/2026/12/aretes.jpg
+F2 https://example.org/wp-content/uploads/2026/12/collar.png
+```
+
+En el secreto, configurar catalogo_url con la página HTTPS del shortcode en el mismo host de Woo. Al publicar se devuelve ese enlace o, si falta, woo_url.
+
+Usar el host HTTPS de woo_url, ruta /wp-content/uploads/ y archivo jpg, jpeg, png o webp sin parámetros. La función valida la ruta sin descargar la imagen. La dueña confirma que la foto es pública al publicar. Nunca usar capturas.
+
+- `precio F1 aretes $4.50` cambia el borrador vigente antes de publicar. Usar solo el nuevo código. Crear otro borrador también invalida el anterior.
+- `qué queda` muestra piezas disponibles. `oculta F1 aretes` retira una disponible. `cierra la venta` oculta todas las disponibles e invalida la publicación pendiente. Mantiene apartados, pagos y piezas en revisión. Máximo 98 disponibles por cierre atómico.
+- `entrega 123abc123abc 2026-12-19 Plaza Norte` programa o cambia la cita de la bolsita con esa referencia. Usar alias de prueba y puntos públicos, sin domicilios particulares.
+- `entregas 2026-12-19` lista las citas del día con alias, punto, piezas y estado de bolsa. Agregar el punto al final para filtrar. La agenda privada vence a los 30 días del apartado. Una cita no confirma el pago.
