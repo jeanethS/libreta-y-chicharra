@@ -1,3 +1,4 @@
+import { prepararMedicion } from './medir.mjs'
 import { coordenadas, verificar, seguir, detener, gemelo, editar } from './visual.mjs'
 import { api, entrar, salir, sesion } from './sesion.mjs'
 
@@ -63,7 +64,8 @@ function mostrar(conservar) {
         <label>Pieza y variante<input name="nombre" required maxlength="60"></label>
         <label>Precio en MXN<input type="number" name="precio" min="0.01" max="999999.99" step="0.01" required></label>
         <label>Unidades<input type="number" name="cantidad" min="1" max="100" value="1" required></label>
-        <button>Publicar pieza</button></form>`:''}</details>`
+        <button type="button" id="abrirMedida">Medir con foto</button><button>Publicar pieza</button></form>`:''}</details>`
+
   } else if (!datos.vende) $('#panel').replaceChildren()
   const anteriores = new Map([...document.querySelectorAll('.gemelo img')].map(img=>[img.parentElement.id,img.parentElement]))
   $('#lista').innerHTML = datos.puestos.map(puesto).join('') || '<p>Aún no hay puestos publicados en el piloto.</p>'
@@ -161,6 +163,7 @@ $('#lista').onclick = async e => {
   actualizar({accion,puesto,version:Number(s.dataset.version),[accion==='pedir'?'pieza':'pedido']:id})
 }
 
+prepararMedicion()
 try { token = await sesion() }
 catch { alert('Acceso incompleto. Vuelve a entrar.') }
 await actualizar()
