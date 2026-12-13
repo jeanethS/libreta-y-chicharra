@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar del puesto · Demo local</title>
+<style>
+  :root { --crema: #fffbf6; --rosa: #be164e; --tinta: #2a1a1f; --suave: #6b5a5f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--crema); color: var(--tinta); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 32rem; margin: 0 auto; padding: 1rem; }
+  h1, h2 { font-family: Georgia, 'Times New Roman', serif; margin: .25rem 0 .5rem; } h1 { font-size: 2rem; } h2 { font-size: 1.2rem; }
+  section { background: #fff; border: 1px solid #ecdfe2; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+  label { display: block; font-weight: 600; margin-top: .6rem; }
+  input { width: 100%; font: inherit; padding: .6rem; border: 1px solid #cdbcc1; border-radius: 8px; background: var(--crema); }
+  button { font: inherit; font-weight: 600; min-height: 44px; padding: .5rem 1rem; border-radius: 999px; border: 2px solid var(--rosa); background: var(--rosa); color: #fff; cursor: pointer; }
+  button.sec { background: #fff; color: var(--rosa); } :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+  .fila { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; } .fila > * { flex: 1; }
+  .demo, .estado { display: inline-block; border-radius: 999px; padding: .1rem .7rem; font-size: .9rem; font-weight: 700; }
+  .demo { background: var(--tinta); color: var(--crema); } .activo { background: var(--rosa); color: #fff; }
+  .vencido { background: #e6e0e1; } .pendiente { border: 2px solid var(--rosa); color: var(--rosa); }
+  .nota { color: var(--suave); font-size: .9rem; margin: .3rem 0 0; } .msg { color: var(--rosa); font-weight: 600; min-height: 1.5em; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem 0; border-top: 1px solid #f1e6e8; }
+</style>
+</head>
+<body>
+<main>
+  <span class="demo">Demo local</span>
+  <h1>Radar del puesto</h1>
+  <p class="nota">Jornada de hoy en Xochimilco. Sin GPS: solo la referencia que tú escribes.</p>
+  <section aria-labelledby="t-punto"><h2 id="t-punto">Dónde estoy</h2><div id="tarjeta" aria-live="polite"></div></section>
+  <section aria-labelledby="t-form">
+    <h2 id="t-form">Actualizar punto</h2>
+    <label for="referencia">Referencia visual (sin personas)</label><input id="referencia" required>
+    <label for="linea">Línea</label><input id="linea" required>
+    <label for="direccion">Dirección</label><input id="direccion" required>
+    <label for="vence">Me voy a las (hora local)</label><input id="vence" type="time" required>
+    <div class="fila"><button type="button" id="llegue">Ya llegué</button><button type="button" id="movi" class="sec">Me moví</button></div>
+    <p id="msg" class="msg" role="status"></p>
+  </section>
+  <section aria-labelledby="t-citas"><h2 id="t-citas">Citas de hoy</h2><ul id="citas"></ul></section>
+  <section aria-labelledby="t-ventanas">
+    <h2 id="t-ventanas">¿Coinciden las ventanas?</h2>
+    <div class="fila">
+      <div><label for="a1">Puesto de</label><input id="a1" type="time" value="12:00"><label for="a2">a</label><input id="a2" type="time" value="13:00"></div>
+      <div><label for="b1">Clienta de</label><input id="b1" type="time" value="12:30"><label for="b2">a</label><input id="b2" type="time" value="14:00"></div>
+    </div>
+    <p id="coincide" aria-live="polite"></p>
+  </section>
+  <section aria-labelledby="t-avisos">
+    <h2 id="t-avisos">Aviso de cercanía</h2>
+    <label for="aviso">Mensaje (dura 90 s)</label><input id="aviso" value="Estoy a una cuadra">
+    <div class="fila"><button type="button" id="avisar">Avisar</button></div>
+    <p id="msg-aviso" class="msg" role="status"></p><ul id="avisos"></ul>
+  </section>
+  <div class="fila"><button type="button" id="adelantar" class="sec">Adelantar reloj 30 s</button></div>
+</main>
+<script type="module">
+  import { crearRadar, coincidencia } from './entregas.mjs';
+
+  let desfase = 0;
+  const reloj = () => Date.now() + desfase;
+  const radar = crearRadar(reloj);
+  const $ = (id) => document.getElementById(id);
+  const ultimo = {};
+  const set = (id, html) => { if (ultimo[id] !== html) $(id).innerHTML = ultimo[id] = html; };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const hora = (ms) => new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  const aMs = (h) => { const d = new Date(reloj()); const [hh, mm] = h.split(':'); d.setHours(hh, mm, 0, 0); return +d; };
+  const leer = () => ({ referencia: $('referencia').value, linea: $('linea').value, direccion: $('direccion').value, vence: aMs($('vence').value || '00:00') });
+
+  radar.publicar({ referencia: 'Junto a la trajinera azul «Lupita»', linea: 'Tren Ligero, estación Xochimilco', direccion: 'Hacia el embarcadero Nuevo Nativitas', vence: Math.floor(reloj() / 60000) * 60000 + 3 * 3_600_000 });
+  radar.agregarCita('Ana · 2 pares de aretes');
+  radar.agregarCita('Lupe · collar de chaquira');
+  const p0 = radar.estado().punto;
+  for (const c of ['referencia', 'linea', 'direccion']) $(c).value = p0[c];
+  $('vence').value = new Date(p0.vence).toTimeString().slice(0, 5);
+
+  function intentar(msg, fn) {
+    try { $(msg).textContent = fn() ?? ''; } catch (e) { $(msg).textContent = e.message; }
+    pintar();
+  }
+
+  function pintar() {
+    const { punto, vencido, citas, avisos } = radar.estado();
+    set('tarjeta', punto
+      ? `<span class="estado activo">Activo</span><p><strong>${esc(punto.referencia)}</strong><br>${esc(punto.linea)} · ${esc(punto.direccion)}</p>
+         <p class="nota">Versión ${punto.version} · actualizado ${hora(punto.actualizado)} · vence ${hora(punto.vence)}</p>`
+      : `<span class="estado vencido">${vencido ? 'Vencido' : 'Sin publicar'}</span>
+         <p class="nota">${vencido ? 'Retiramos el punto. Tus citas y tu catálogo siguen aquí.' : 'Publica tu punto con «Ya llegué».'}</p>`);
+    set('citas', citas.map((c) => c.estado === 'confirmada'
+      ? `<li>${esc(c.nombre)} <span class="estado activo">Confirmada</span></li>`
+      : `<li>${esc(c.nombre)} <button type="button" class="sec" data-id="${c.id}">Reconfirmar</button></li>`).join(''));
+    set('avisos', avisos.length
+      ? avisos.map((a) => `<li>${esc(a.texto)} <span class="nota">vence en ${a.restante} s</span></li>`).join('')
+      : '<li class="nota">Sin avisos vigentes.</li>');
+    const v = (id) => $(id).value;
+    const c = v('a1') && v('a2') && v('b1') && v('b2') && coincidencia({ inicio: v('a1'), fin: v('a2') }, { inicio: v('b1'), fin: v('b2') });
+    set('coincide', c ? `<span class="estado activo">Coinciden</span> de ${c.inicio} a ${c.fin} (${c.minutos} min)`
+      : '<span class="estado pendiente">No coinciden</span> Propón otra hora.');
+  }
+
+  $('llegue').onclick = () => intentar('msg', () => { radar.publicar(leer()); return 'Punto publicado.'; });
+  $('movi').onclick = () => intentar('msg', () => {
+    const antes = radar.estado().punto?.version;
+    radar.mover(leer());
+    return radar.estado().punto.version === antes ? 'Sin cambios: el punto sigue igual.' : 'Punto actualizado. Pide reconfirmar tus citas.';
+  });
+  $('citas').onclick = (e) => { const id = Number(e.target.dataset?.id); if (id) intentar('msg', () => radar.reconfirmar(id)); };
+  $('avisar').onclick = () => intentar('msg-aviso', () => { radar.avisar($('aviso').value); return 'Aviso enviado. Vence en 90 s.'; });
+  $('adelantar').onclick = () => { desfase += 30_000; pintar(); };
+  for (const id of ['a1', 'a2', 'b1', 'b2']) $(id).oninput = pintar;
+  pintar();
+  setInterval(pintar, 1000);
+</script>
+</body>
+</html>
