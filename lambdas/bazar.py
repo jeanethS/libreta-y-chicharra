@@ -84,7 +84,7 @@ def eventos(origen, body, h, cfg):
             pago = {k: p[k] for k in ("type", "transactionId", "codiQrId", "bankAccountId") if k in p}
             if not p["transactionId"] or not all(isinstance(v, str) for v in pago.values()):
                 raise ValueError()
-            yield dict(origen="pey", id=h["webhook-id"], centavos=centavos(p["amount"]), **pago)
+            yield dict(origen="pey", firmado=int(h["webhook-timestamp"]), id=h["webhook-id"], centavos=centavos(p["amount"]), **pago)
         return
     if not whatsapp.firma_valida(cfg["wa"], body, h.get("x-hub-signature-256", "")):
         raise firma.FirmaInvalida()
@@ -101,10 +101,14 @@ def eventos(origen, body, h, cfg):
                     yield dict(origen="whatsapp", id=m["id"], texto=m["text"]["body"])
 
 
+def config():
+    return json.loads(boto3.client("secretsmanager").get_secret_value(
+            SecretId=os.environ["SECRETO"])["SecretString"])
+
+
 def webhook(event, context):
     try:
-        cfg = json.loads(boto3.client("secretsmanager").get_secret_value(
-            SecretId=os.environ["SECRETO"])["SecretString"])
+        cfg = config()
         if event.get("routeKey") == "GET /webhooks/whatsapp":
             q = event.get("queryStringParameters") or {}
             if (q.get("hub.mode") == "subscribe" and cfg.get("verificacion")
@@ -118,8 +122,10 @@ def webhook(event, context):
         if len(body) > 65536:
             return {"statusCode": 413}
         h = {k.lower(): v for k, v in event["headers"].items()}
+        from lambdas.flujo import identidad
         for tarea in eventos(event["rawPath"].split("/")[-1], body, h, cfg):
-            boto3.client("sqs").send_message(QueueUrl=os.environ["COLA"], MessageBody=json.dumps(tarea))
+            tarea["vinculo"] = identidad(cfg)
+            boto3.client("sqs").send_message(QueueUrl=os.environ["COLA"], MessageGroupId="tienda", MessageBody=json.dumps(tarea))
         return {"statusCode": 200}
     except firma.FirmaInvalida:
         return {"statusCode": 401}
@@ -130,16 +136,27 @@ def webhook(event, context):
 
 
 def procesar(event, context):
+    from lambdas.flujo import Flujo, identidad, leer, limite
+    cfg = config()
     t = tabla()
     for record in event["Records"]:
         item = json.loads(record["body"])
+        if item.pop("vinculo", None) != identidad(cfg):
+            raise ValueError("Revisar configuración de tienda")
         origen = item.pop("origen")
         clave = dict(pk=origen, sk=item.pop("id"))
         ahora = int(time.time())
         if origen == "pey":
+            pk, sk = "transaccion", item["transactionId"]
             aplicar(t, [nuevo(dict(**clave, expira=ahora+2592000)),
-                        nuevo(dict(pk="transaccion", sk=item["transactionId"], estado="pendiente",
+                        nuevo(dict(identidad=identidad(cfg), pk="transaccion", sk=item["transactionId"], estado="pendiente",
                                    webhook=clave["sk"], expira=ahora+2592000, **item))])
         else:
+            pk, sk = "entrada", clave["sk"]
             aplicar(t, [nuevo(dict(**clave, expira=ahora+2592000)),
-                        nuevo(dict(pk="entrada", sk=clave["sk"], estado="pendiente", expira=ahora+86400, **item))])
+                        limite("wa"+str(ahora//60), ahora+120, 10),
+                        nuevo(dict(identidad=identidad(cfg), pk="entrada", sk=clave["sk"], estado="pendiente", expira=ahora+86400, **item))])
+        fila = leer(t, pk, sk)
+        if (fila and fila["expira"] > ahora and fila.get("webhook", clave["sk"]) == clave["sk"]
+                and fila.get("identidad") == identidad(cfg)):
+            Flujo(t, cfg, fila).ejecutar()

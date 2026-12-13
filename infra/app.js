@@ -9,18 +9,19 @@ const table = new db.Table(stack, 'Inventario', {
   partitionKey: key('pk'), sortKey: key('sk'), timeToLiveAttribute: 'expira',
   billingMode: db.BillingMode.PAY_PER_REQUEST, removalPolicy: cdk.RemovalPolicy.RETAIN
 })
-const options = { enforceSSL: true, encryption: sqs.QueueEncryption.SQS_MANAGED,
+const options = { fifo: true, contentBasedDeduplication: true, enforceSSL: true, encryption: sqs.QueueEncryption.SQS_MANAGED,
   retentionPeriod: Duration.days(14) }
 const dlq = new sqs.Queue(stack, 'Fallidos', options)
 const queue = new sqs.Queue(stack, 'Eventos', {
-  ...options, visibilityTimeout: Duration.seconds(90),
+  ...options, visibilityTimeout: Duration.seconds(540),
   deadLetterQueue: { queue: dlq, maxReceiveCount: 3 }
 })
 const arn = new cdk.CfnParameter(stack, 'SecretoArn', { type: 'String', noEcho: true,
   allowedPattern: 'arn:aws:secretsmanager:us-east-2:[0-9]{12}:secret:.+' })
 const secret = cdk.aws_secretsmanager.Secret.fromSecretCompleteArn(stack, 'Config', arn.valueAsString)
 const dir = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'bazar-'))
-for (const file of ['lambdas/bazar.py', 'chicharra/firma.py', 'chicharra/whatsapp.py', 'chicharra/pey.py']) {
+for (const file of ['lambdas/flujo.py', 'chicharra/apartados.py', 'chicharra/woo.py', 'chicharra/png.py',
+  'lambdas/bazar.py', 'chicharra/firma.py', 'chicharra/whatsapp.py', 'chicharra/pey.py']) {
   fs.mkdirSync(dir + '/' + file.split('/')[0], { recursive: true })
   fs.copyFileSync('../' + file, dir + '/' + file)
 }
@@ -28,7 +29,7 @@ const code = lambda.Code.fromAsset(dir)
 function fn(handler, actions, environment = { TABLA: table.tableName }) {
   const f = new lambda.Function(stack, handler, {
     code, handler: 'lambdas.bazar.' + handler, runtime: lambda.Runtime.PYTHON_3_12,
-    timeout: Duration.seconds(15), environment
+    timeout: Duration.seconds(handler === "procesar" ? 90 : 15), environment
   })
   if (actions.length) f.addToRolePolicy(new iam.PolicyStatement({
     resources: [table.tableArn],
@@ -39,7 +40,9 @@ function fn(handler, actions, environment = { TABLA: table.tableName }) {
 }
 const catalog = fn('catalogo', ['Query'])
 const reserve = fn('apartar', ['GetItem', 'UpdateItem', 'PutItem'])
-const worker = fn('procesar', ['PutItem'])
+const worker = fn('procesar', ['PutItem', 'GetItem', 'UpdateItem'],
+  { TABLA: table.tableName, SECRETO: arn.valueAsString })
+secret.grantRead(worker)
 worker.addEventSource(new cdk.aws_lambda_event_sources.SqsEventSource(queue, { batchSize: 1 }))
 const receiver = fn('webhook', [], { SECRETO: arn.valueAsString, COLA: queue.queueUrl })
 secret.grantRead(receiver)
