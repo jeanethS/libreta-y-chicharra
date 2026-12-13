@@ -21,3 +21,15 @@ summary{cursor:pointer;font-weight:bold}
 .fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:2%;margin:1.5rem 0}
 img{width:100%;border-radius:1rem;aspect-ratio:1;object-fit:cover}
 @media(max-width:480px){nav{gap:.6rem;font-size:.9rem}.marca{font-size:1.15rem}#registro button{display:block;margin-bottom:.7rem}}
+aside:has(#gps:empty){display:none}
+aside{position:sticky;top:0;background:#ffedbd;padding:.6rem;z-index:2}
+dialog{color:inherit;border:0;border-radius:1rem;width:min(92%,620px)}
+dialog::backdrop{background:#32162c99}
+dialog form{border:none;justify-content:end;padding:0}
+canvas,select,output{width:100%;margin:.6rem 0;font:inherit}
+select{padding:.6rem}
+canvas{cursor:crosshair}
+.gemelo{position:relative;margin:1rem 0}
+.gemelo img{display:block;aspect-ratio:auto}
+.gemelo a{position:absolute;transform:translate(-50%,-50%);background:#ffef91;border:2px solid;border-radius:50%;padding:.45rem;text-decoration:none}
+article:target{outline:3px solid #821943;background:#fff4c5}

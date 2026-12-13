@@ -15,6 +15,17 @@
 <div id="registro"><button>Crear cuenta</button> Necesitas correo y una app de autenticación.</div>
 </section>
 <p role="status" id="estado">Conectando con la plaza…</p>
+<aside><span id="gps" role="status"></span> <button id="apagar">Detener GPS</button></aside>
+<dialog id="editor">
+<form method="dialog"><button>Cerrar</button></form>
+<h2>Gemelo del puesto</h2>
+<p>Usa una foto sin personas ni datos privados. Al publicar se reemplaza la foto anterior con todas sus marcas.</p>
+<label>Foto del puesto<input type="file" accept="image/jpeg,image/png,image/webp"></label>
+<label>Elige la pieza y toca su centro en la foto<select></select></label>
+<canvas hidden></canvas>
+<output></output>
+<button id="publicar" disabled>Revisé la foto, publicar</button>
+</dialog>
 <div id="panel"></div>
 <div id="lista"></div>
 <section id="demo"><small>RECORRIDO DE PRUEBA · DATOS FICTICIOS</small>
