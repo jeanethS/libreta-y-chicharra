@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es-MX">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fila por foto · Chicharra</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:640px;padding:18px 16px 48px;background:#fff9ef;color:#34221f;font:16px/1.45 system-ui}
+header,article,.acciones,label{display:flex;gap:10px;align-items:center}
+header,article{justify-content:space-between}
+header strong{font:bold 25px Georgia;color:#be164e}
+h1,h2{font:bold 32px Georgia;margin:24px 0 8px}
+h2{font-size:22px}
+p{margin:6px 0 12px}
+article{background:#422929;color:white;padding:16px;border-radius:18px}
+article strong{display:block;font:bold 21px Georgia}
+article span{min-width:80px;text-align:right}
+#saldo{font-size:32px}
+section,details{background:white;border:1px solid #eadcd2;border-radius:18px;padding:16px;margin-top:16px}
+summary{font-weight:700;cursor:pointer}
+textarea,button,select{border:1px solid #dec6ce;border-radius:12px;font:inherit;padding:10px;color:inherit;min-height:44px;background:white}
+textarea{display:block;width:100%;margin:10px 0}
+button,select,label{cursor:pointer}
+button{font-weight:650;color:#a30d43}
+button:disabled{color:#736864;background:#f4eee8;cursor:auto}
+button:not(:disabled):hover{background:#ffe3ee;color:#91133f}
+:focus-visible{outline:3px solid #136b5f;outline-offset:3px}
+.primary{background:#be164e;color:#fff;border:none;width:100%}
+ol{padding:0;list-style:none;margin:0}
+li{padding:14px 0;border-top:1px solid #eee1da;overflow-wrap:anywhere}
+li:first-child{border-top:none}
+.acciones{margin-top:8px;flex-wrap:wrap;gap:6px}
+.acciones select{flex:1}
+input{width:22px;height:22px;accent-color:#be164e;flex-shrink:0}
+label{margin:12px 0}
+#aviso,.duda{color:#a30d43;font-weight:650}
+#aviso:empty{margin:0}
+small{display:block;color:#665454;font-size:14px}
+</style>
+<main>
+<header><strong>chicharra</strong><button id="reinicio">Reiniciar</button></header>
+<h1>Fila por foto</h1>
+<p>Demo local · Solo alias inventados. Al recargar se borra el ensayo.</p>
+<article><div><strong>Aretes de corona</strong>Foto A1 · $35 MXN el par</div>
+<span><strong id="saldo">3 / 3</strong>libres</span></article>
+<details id="entrada">
+<summary>Copilot · Pegar hilo</summary>
+<label for="texto">Una línea por intervención. Usa «Autora» o «Respuesta» para separar respuestas de pedidos.</label>
+<textarea id="texto" rows="7" maxlength="4000" autocomplete="off" spellcheck="false">Luna: Yo pi [editado]
+Autora: lista
+Sol: Yo
+Autora: Anotado
+Nube: Mío
+Flor: Yo</textarea>
+<button id="importar" class="primary">Preparar borrador</button>
+</details>
+<p id="aviso" role="status"></p>
+<section>
+<strong id="resumen"></strong>
+<details id="respuestas"><summary id="cantidad"></summary><ol id="ecos"></ol></details>
+<ol id="fila" aria-label="Orden de solicitudes"></ol>
+<label><input type="checkbox" id="orden">Verifiqué el orden en la publicación y revisé las respuestas.</label>
+<button id="confirmar" class="primary">Confirmar apartados</button>
+</section>
+<details id="registro">
+<summary>Ver historial · Replay</summary>
+<ol id="eventos"></ol>
+</details>
+</main>
+<script type="module" src="./vista.mjs"></script>
+</html>
