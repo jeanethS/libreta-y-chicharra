@@ -15,3 +15,12 @@ Para publicar el gemelo se requiere un navegador que permita exportar WebP. La i
 Tocar Compartir y QR en la pieza. Copiar la publicación, abrir WhatsApp para elegir el grupo o descargar el QR. El enlace público conserva puesto y pieza aunque cambien el nombre o la disponibilidad. La ficha consulta el inventario al abrirse. Un comentario externo no reserva automáticamente.
 
 El script preparar.sh usa npm ci y copia el generador QR al sitio. Antes de promover cambios de rutas, abrir y recargar una URL /p/{puesto}/{pieza}/ con y sin diagonal final y comprobar que el código descargado apunta a esa misma ficha.
+
+## Probar la tarjeta con dos cuentas
+
+1. En el puesto de venta, abrir Lealtad y promociones y activar beneficios. Publicar un collar de $80 y aretes de $50 con sus respectivas categorías.
+2. Con la cuenta compradora, pedir las piezas y activar la tarjeta. La vista previa debe mostrar $110 si hay cupo.
+3. Confirmar la bolsa desde la cuenta de venta. Validar la compra al entregar. Comprobar un sello en Mi bolsita.
+4. Completar cinco bolsas y pedir otra pieza. Revisar el cupón de $15. Liberar antes de entregar devuelve la reserva. Los descuentos no se acumulan.
+
+El video de esta prueba usa datos ficticios. Para empaquetarlo, guardar bolsita.mp4 junto al video original antes de ejecutar preparar.sh.

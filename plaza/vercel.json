@@ -32,11 +32,6 @@
       "permanent": false
     },
     {
-      "source": "/bolsita/",
-      "destination": "/fila/",
-      "permanent": false
-    },
-    {
       "source": "/vender/",
       "destination": "/",
       "permanent": false
@@ -93,11 +88,28 @@
           "value": "no-referrer"
         }
       ]
+    },
+    {
+      "source": "/bolsita/",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; img-src 'self' data:; connect-src 'self' https://plaza-chicharra-890192513085.auth.us-east-2.amazoncognito.com https://ywd58wdnwk.execute-api.us-east-2.amazonaws.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
       "source": "/p/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/bolsita/",
       "destination": "/index.html"
     }
   ]

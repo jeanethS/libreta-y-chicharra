@@ -35,7 +35,7 @@ export async function sesion() {
     const {id_token} = await r.json()
     validar(t, q.get('state'),id_token)
     sessionStorage.setItem('sesion',id_token)
-    if (patron.test(t.retorno)) history.replaceState({},'',t.retorno)
+    if (patron.test(t.retorno) || t.retorno==='/bolsita/') history.replaceState({},'',t.retorno)
   }
   return sessionStorage.getItem('sesion')
 }
