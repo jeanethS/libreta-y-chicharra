@@ -133,3 +133,22 @@ test('con cruces finas sigue rechazando lo ambiguo',()=>{
   assert.throws(()=>revisarMarcas(escena({...fina,tapadas:[],sinCruz:[4],mancha:[4]}),l,l),/calibración.*4/i)
   assert.throws(()=>revisarMarcas(v,l,escena({...fina,tapaControl:true})),/control/)
 })
+
+// Caso de Safari en iPhone: lienzo 680x480, hoja 600x400 desde (40,40) y toques corridos igual en las tres fotos.
+const safari=(extra={})=>escena({...fina,w:680,h:480,puntos:[[40,40],[640,40],[640,440],[40,440]],...extra})
+const corrido=(foto,dx,dy)=>({...foto,puntos:foto.puntos.map(([x,y])=>[x+dx,y+dy])})
+
+test('tolera toques corridos +7 y -14 px en las tres fotos',()=>{
+  const fotos=[safari({tapadas:[],semilla:16}),safari({semilla:17}),safari({tapadas:[2,4,5],semilla:18})]
+  assert.deepEqual(revisarMarcas(...fotos),{descubiertas:[1,3],dudosas:[]})
+  assert.deepEqual(revisarMarcas(...fotos.map(f=>corrido(f,7,-14))),{descubiertas:[1,3],dudosas:[]})
+})
+
+test('con toques corridos sigue rechazando manchas, control tapado y desalineación grande',()=>{
+  const v=safari({tapadas:[],semilla:16}), l=safari({semilla:17})
+  const mover=fotos=>fotos.map(f=>corrido(f,7,-14))
+  assert.throws(()=>revisarMarcas(...mover([safari({tapadas:[],sinCruz:[4],mancha:[4]}),l,l])),/calibración.*4/i)
+  assert.throws(()=>revisarMarcas(...mover([v,l,safari({tapaControl:true})])),/control/)
+  assert.throws(()=>revisarMarcas(...mover([v,safari({tapadas:[1,2,4,5]}),l])),/calibración.*3/i)
+  assert.throws(()=>revisarMarcas(...[v,l,l].map(f=>corrido(f,60,-60))),/calibración|control/i)
+})
