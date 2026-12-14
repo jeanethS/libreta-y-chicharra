@@ -7,6 +7,10 @@ Las fichas son ficticias. El día de publicación es el 13 de diciembre de 2026 
 
 Las cuatro imágenes WebP son ilustrativas. Los JPG originales siguen en la portada.
 
+Al final del catálogo está el bazar colectivo de prueba de Xochimilco (`bazar.mjs`, `bazar.css`). «Buscar por foto» compara la foto elegida con las cuatro imágenes de demo en el navegador, con `similitud.mjs` (firma y distancia). La foto no se sube ni se guarda. El resultado es un orden aproximado por color y forma, con las piezas disponibles primero y enlaces a cada ficha. No identifica piezas ni garantiza coincidencias.
+
+«QR y enlace del bazar» muestra el enlace de esta página y un QR generado con `../piloto/qrcode.mjs`, que copia `preparar.sh`. Si ese archivo falta, solo queda copiar el enlace. Nada se envía.
+
 Desde la raíz, ejecutar `node --test plaza/publica/test_*.mjs`. Tras preparar el sitio, comprobar que salieron las imágenes, fuentes y licencias con `PLAZA_PAQUETE=/ruta/al/destino node --test plaza/publica/test_recursos.mjs`.
 
 El menú abre cuatro simulaciones independientes en `fila/`, `tarjetas/`, `entregas/` y `red/`. Usar Atrás para volver. Cada simulación usa datos en memoria y reinicia al recargar. Probar la navegación con los cuatro módulos presentes.

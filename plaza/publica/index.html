@@ -7,8 +7,10 @@
   <title>Chicharra · Plaza</title>
   <link rel="preload" href="fuentes/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="plaza.css">
+  <link rel="stylesheet" href="bazar.css">
   <link rel="icon" href="data:,">
   <script type="module" src="plaza.mjs"></script>
+  <script type="module" src="bazar.mjs"></script>
 </head>
 <body>
   <svg class="sellos" width="0" height="0" aria-hidden="true">
@@ -76,6 +78,31 @@
     </div>
     <div id="contenido" aria-live="polite"></div>
     <noscript>Activa JavaScript para explorar los puestos.</noscript>
+    <section id="bazar" aria-labelledby="bazar-titulo" hidden>
+      <h2 id="bazar-titulo">Bazar colectivo de prueba</h2>
+      <p>Xochimilco · puestos ficticios. La foto se compara en este dispositivo y no se sube. El parecido es aproximado.</p>
+      <div class="acciones">
+        <button type="button" id="bazar-buscar" aria-describedby="bazar-aviso">
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Buscar por foto
+        </button>
+        <button type="button" id="bazar-compartir" aria-expanded="false" aria-controls="bazar-enlace">
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"/></svg>
+          QR y enlace del bazar
+        </button>
+      </div>
+      <input type="file" id="bazar-foto" accept="image/jpeg,image/png,image/webp" hidden>
+      <p role="status" id="bazar-aviso"></p>
+      <div class="piezas" id="bazar-resultados"></div>
+      <div id="bazar-enlace" hidden>
+        <img id="bazar-qr" alt="Código QR del enlace del bazar" width="160" height="160" hidden>
+        <div>
+          <input id="bazar-url" readonly aria-label="Enlace del bazar">
+          <button type="button" id="bazar-copiar">Copiar enlace</button>
+          <p role="status" id="bazar-estado-enlace"></p>
+        </div>
+      </div>
+    </section>
   </main>
   <footer>Catálogo de prueba · Puestos y productos ficticios</footer>
 </body>

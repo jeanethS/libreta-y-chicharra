@@ -96,6 +96,7 @@ function mostrar() {
   portada.hidden = Boolean(pieza)
   if (!pieza) portada.prepend(rotulo)
   filtros.hidden = !inicio
+  document.querySelector('#bazar').hidden = !inicio
   disponibles.disabled = !navigator.onLine
   if (!navigator.onLine) disponibles.checked = false
   document.querySelector('#red').textContent = navigator.onLine ? ''
@@ -110,10 +111,11 @@ function mostrar() {
 }
 
 let regreso
-contenido.addEventListener('click', evento => {
+const resultados = document.querySelector('#bazar-resultados')
+for (const origen of [contenido,resultados]) origen.addEventListener('click', evento => {
   const enlace = evento.target.closest('a')
   if (enlace && !filtros.hidden)
-    regreso = { hash: enlace.hash, y: window.scrollY }
+    regreso = { origen, hash: enlace.hash, y: window.scrollY }
 })
 
 const reducir = matchMedia('(prefers-reduced-motion: reduce)')
@@ -129,8 +131,8 @@ filtros.oninput = evento => {
 }
 
 function fotoDe(hash) {
-  const enlace = [...contenido.querySelectorAll('.piezas a')].find(a => a.hash === hash)
-  return enlace?.querySelector('.foto') || contenido.querySelector('article .foto')
+  const enlace = [...(regreso?.origen===resultados ? resultados.querySelectorAll('a') : contenido.querySelectorAll('.piezas a'))].find(a => a.hash === hash)
+  return contenido.querySelector('article .foto') || enlace?.querySelector('.foto')
 }
 
 function moverFoto(foto, inicio) {
@@ -153,12 +155,12 @@ window.onhashchange = evento => {
   const inicio = animar && fotoDe(elegida)?.getBoundingClientRect()
   mostrar()
   const anterior = !filtros.hidden && regreso &&
-    [...contenido.querySelectorAll('a')].find(enlace => enlace.hash === regreso.hash)
+    [...regreso.origen.querySelectorAll('a')].find(enlace => enlace.hash === regreso.hash)
   const foco = anterior || titulo
   foco.focus({ preventScroll: true })
   window.scrollTo(0, anterior ? regreso.y : 0)
-  if (!filtros.hidden) regreso = undefined
   if (animar) moverFoto(fotoDe(elegida), inicio)
+  if (!filtros.hidden) regreso = undefined
 }
 window.onoffline = window.ononline = mostrar
 mostrar()
