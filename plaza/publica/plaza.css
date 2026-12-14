@@ -1,48 +1,112 @@
 * { box-sizing: border-box }
-:root { --rosa: #b70946; --tinta: #391c19; --borde: #e9dbd1; background: #fff8ef; color: var(--tinta); font: 16px/1.45 system-ui,sans-serif }
-body { max-width: 1080px; padding: 0 clamp(16px,4vw,50px); margin: auto }
+:root {
+  --rosa: #b70946; --rosa-osc: #8c0636; --tinta: #391c19; --suave: #714c45; --borde: #e9dbd1;
+  --papel: #fff8ef; --crema: #fae5d5; --verde: #126045;
+  background: var(--papel); color: var(--tinta); font: 16px/1.45 system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%
+}
+body { max-width: 1120px; margin: auto; padding: 0 clamp(16px, 4vw, 48px) env(safe-area-inset-bottom) }
 a { color: var(--rosa); text-underline-offset: 4px }
 a:hover { text-decoration: underline }
-:focus-visible { outline: 3px solid #125cb7; outline-offset: 3px }
+:focus-visible { outline: 3px solid #125cb7; outline-offset: 3px; border-radius: 6px }
+
+/* Barra superior: regreso a Plaza, marca y aviso de demo */
+.atajo { display: inline-flex; align-items: center; min-height: 44px; font-size: .88rem; font-weight: 600; text-decoration: none }
+.atajo::before { content: "←"; margin-right: 6px }
 header, .marca, #filtros:not([hidden]), label, section h2 a { display: flex; align-items: center; gap: 8px }
-header { justify-content: space-between; padding: 18px 0; border-bottom: 1px solid var(--borde) }
+header { justify-content: space-between; gap: 12px; padding: 6px 0 16px; border-bottom: 1px solid var(--borde) }
 .marca, section a, .piezas a { color: inherit; text-decoration: none }
 .marca, h1, h2 { font: bold 2rem/1.07 Georgia, serif; letter-spacing: -.045em; margin: 0 }
 .marca svg, #red { color: var(--rosa) }
-.demo, small, footer, section p, #zona { font-size: .86rem; color: #714c45 }
-.demo { text-align: right }
-nav:not(:empty) { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 15px }
-#red:empty { display: none }
-main { padding: 26px 0 }
-h1 { font-size: clamp(2.35rem,6vw,4rem) }
-#volver:not([hidden]) { display: inline-block; margin-bottom: 18px }
-#zona { margin: 7px 0 20px }
-input:not([type=checkbox]), button { font: inherit; border-radius: 14px; padding: 12px; width: 100%; min-width: 0; background: white; border: 1px solid var(--borde) }
-label { font-size: .88rem; min-height: 48px; cursor: pointer }
-input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--rosa) }
-#contenido { margin-top: 24px }
-.puestos, .piezas, article { display: grid; gap: 24px; grid-template-columns: repeat(2,minmax(0,1fr)) }
-.piezas { gap: 14px; margin-top: 14px }
-section h2 { font-size: 1.72rem }
-section p { margin: 5px 0 }
-i { width: 22px; height: 22px; border-radius: 50%; background: repeating-linear-gradient(60deg,#c32454 0 4px,#ffd0c6 4px 8px) }
-i.sol { background: repeating-conic-gradient(#bd601e 0 15deg,#ffd297 15deg 30deg) }
-.foto { position: relative; aspect-ratio: 4/5; border-radius: 18px; overflow: hidden; margin-bottom: 9px; background: #fae5d5 }
-img { display: block; width: 100%; height: 100%; object-fit: cover }
-.foto span { position: absolute; bottom: 10px; left: 9px; background: white; padding: 5px 10px; border-radius: 32px; font-size: .8rem; font-weight: 650 }
-.foto .libre { color: white; background: #126045 }
-strong { display: block; font-size: 1.06rem }
-article { align-items: center; margin-bottom: 40px }
-article h2 { margin: 10px 0 }
-button { background: var(--rosa); font-weight: 700; color: white; cursor: pointer }
-footer { border-top: 1px solid var(--borde); padding: 20px 0 }
-@media(max-width: 730px) {
+.demo { font-size: .78rem; font-weight: 650; color: var(--rosa-osc); background: #ffe3dc; border-radius: 999px; padding: 6px 12px; white-space: nowrap }
+small, footer, section p, #zona { font-size: .86rem; color: var(--suave) }
+
+/* Herramientas como chips desplazables */
+nav:not(:empty) { display: flex; gap: 8px; margin: 14px -4px 0; padding: 2px 4px 4px; overflow-x: auto; scrollbar-width: none }
+nav::-webkit-scrollbar { display: none }
+nav a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--borde);
+  border-radius: 999px; background: white; color: var(--tinta); font-size: .9rem; font-weight: 600; text-decoration: none }
+nav a:hover { border-color: var(--rosa); color: var(--rosa); text-decoration: none }
+#red:not(:empty) { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: #fff0c8; color: #6b3d00; font-size: .9rem; font-weight: 600 }
+
+main { padding: 28px 0 32px }
+h1 { font-size: clamp(2.3rem, 6.5vw, 4.2rem); scroll-margin-top: 16px }
+h1:focus { outline: none }
+#volver:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0 6px; font-weight: 600; text-decoration: none }
+#zona { margin: 8px 0 22px; font-size: .92rem }
+
+/* Búsqueda y filtro */
+#filtros:not([hidden]) { gap: 10px; position: sticky; top: 0; z-index: 3; padding: 10px 0; margin: 0 0 4px; background: var(--papel) }
+input:not([type=checkbox]), button { font: inherit; min-width: 0; width: 100% }
+[type=search] { flex: 1; min-height: 48px; padding: 10px 16px 10px 44px; border: 1px solid var(--borde); border-radius: 999px;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23714c45' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='6'/%3E%3Cpath d='m14 14 4 4'/%3E%3C/svg%3E") no-repeat 16px 50%;
+  color: inherit; -webkit-appearance: none; appearance: none }
+[type=search]::placeholder { color: #93736b }
+[type=search]:focus { border-color: var(--rosa); outline: none; box-shadow: 0 0 0 3px #b709462e }
+label { flex: none; min-height: 48px; padding: 0 16px 0 12px; border: 1px solid var(--borde); border-radius: 999px; background: white;
+  font-size: .9rem; font-weight: 600; cursor: pointer; white-space: nowrap }
+label:has(:checked) { background: var(--verde); border-color: var(--verde); color: white }
+label:has(:disabled) { opacity: .55; cursor: not-allowed }
+label:has(:focus-visible) { outline: 3px solid #125cb7; outline-offset: 3px }
+input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--verde) }
+
+/* Puestos y tarjetas: la foto manda */
+#contenido { margin-top: 18px }
+#contenido > p { padding: 28px 18px; border: 1px dashed var(--borde); border-radius: 18px; text-align: center; color: var(--suave) }
+.puestos { display: grid; gap: 40px 32px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+section h2 { font-size: 1.65rem }
+section h2 a:hover { color: var(--rosa) }
+section p { margin: 4px 0 0 }
+i { flex: none; width: 22px; height: 22px; border-radius: 50%; background: repeating-linear-gradient(60deg, #c32454 0 4px, #ffd0c6 4px 8px) }
+i.sol { background: repeating-conic-gradient(#bd601e 0 15deg, #ffd297 15deg 30deg) }
+.piezas { display: grid; gap: 22px 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px }
+.piezas a { display: block; border-radius: 18px; font-weight: 750; font-size: 1rem; font-variant-numeric: tabular-nums }
+.piezas a small { display: block; margin-top: 2px; font-weight: 500; font-size: .8rem; letter-spacing: .01em }
+.piezas a strong { display: block; margin: 1px 0 2px; font-weight: 500; font-size: .98rem; line-height: 1.3 }
+.foto { position: relative; aspect-ratio: 4/5; border-radius: 18px; overflow: hidden; margin-bottom: 9px; background: var(--crema) }
+img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease }
+.piezas a:hover img { transform: scale(1.035) }
+.foto span { position: absolute; top: 10px; left: 10px; padding: 5px 10px; border-radius: 999px; background: #ffffffe6;
+  box-shadow: 0 1px 6px #391c1922; font-size: .76rem; font-weight: 700; line-height: 1.2 }
+.foto .libre { color: white; background: var(--verde) }
+
+/* Ficha de pieza */
+article { display: grid; gap: 32px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; margin-bottom: 48px }
+article .foto { aspect-ratio: 1; margin: 0; border-radius: 24px }
+article .foto span { top: 14px; left: 14px; font-size: .85rem; padding: 7px 13px }
+article > div:last-child { display: flex; flex-direction: column; gap: 4px; padding-top: 6px }
+article > div:last-child > a { align-self: start; display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; text-decoration: none }
+article h2 { margin: 4px 0 6px; font-size: clamp(2.1rem, 5vw, 2.8rem); font-variant-numeric: tabular-nums }
+article p { margin: 4px 0 14px; color: var(--suave); font-size: .95rem }
+article p:first-of-type:not(:empty) { padding: 12px 14px; border-radius: 14px; background: white; border: 1px solid var(--borde); color: var(--tinta) }
+button { min-height: 52px; padding: 12px 20px; border: 0; border-radius: 999px; background: var(--rosa); color: white; font-weight: 700; cursor: pointer }
+button:hover { background: var(--rosa-osc) }
+article input { min-height: 48px; padding: 10px 14px; border: 1px solid var(--borde); border-radius: 14px; background: white }
+article [role=status]:empty { display: none }
+article [role=status] { margin-top: 8px; font-weight: 650; color: var(--verde) }
+article ~ h2 { font-size: 1.65rem; padding-top: 28px; border-top: 1px solid var(--borde) }
+article ~ .piezas { grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr)) }
+
+footer { border-top: 1px solid var(--borde); padding: 20px 0 28px }
+
+@media (min-width: 731px) {
+  article > div:last-child { position: sticky; top: 24px }
+}
+@media (max-width: 730px) {
   .puestos, article { grid-template-columns: 1fr }
+  .puestos { gap: 36px }
   .marca { font-size: 1.7rem }
-  article .foto { aspect-ratio: 1 }
-  article { gap: 10px }
+  article { gap: 14px; margin-bottom: 36px }
 }
-@media(max-width: 360px) {
-  #filtros { flex-wrap: wrap }
-  .foto span { font-size: .74rem; left: 4px }
+@media (max-width: 480px) {
+  #filtros:not([hidden]) { flex-wrap: wrap }
+  [type=search] { flex-basis: 100% }
 }
+@media (max-width: 360px) {
+  .marca { font-size: 1.45rem }
+  .marca svg { width: 26px }
+  .demo { padding: 5px 9px; font-size: .72rem }
+  .piezas { gap: 18px 10px }
+  .foto span { top: 7px; left: 7px; font-size: .7rem; padding: 4px 8px }
+}
+@media (prefers-reduced-motion: reduce) { img { transition: none } .piezas a:hover img { transform: none } }
