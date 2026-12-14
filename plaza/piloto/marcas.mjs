@@ -86,14 +86,22 @@ const tono=(celda,u,v)=>{
 // Una cruz deja tinta sobre los ejes y papel en las diagonales; un punto oscurece ambos.
 function brazos(celda) {
   const alto=Math.max(...celda), bajo=Math.min(...celda)
-  let suma=0, n=0
-  for (const r of [.08,.11,.14]) for (const [a,b] of [[1,0],[0,1],[-1,0],[0,-1]]) {
-    suma+=tono(celda,r*(a-b)*Math.SQRT1_2,r*(a+b)*Math.SQRT1_2)-tono(celda,r*a,r*b)
-    n++
-  }
-  return alto-bajo<20 ? 0 : suma/n/(alto-bajo)
+  // Cuenta el brazo más débil: una mancha corrida solo imita uno o dos.
+  const lados=[[1,0],[0,1],[-1,0],[0,-1]].map(([a,b])=>[.08,.11,.14].reduce((suma,r)=>
+    suma+tono(celda,r*(a-b)*Math.SQRT1_2,r*(a+b)*Math.SQRT1_2)-tono(celda,r*a,r*b),0)/3)
+  return alto-bajo<20 ? 0 : Math.min(...lados)/(alto-bajo)
 }
-const esCruz=celda=>mejor(celda,plantillas)>=.5 && brazos(celda)>=.12
+// Recorre la celda hasta MOVER casillas, repitiendo la orilla, igual que parecido.
+const desplazar=(celda,dx,dy)=>celda.map((_,k)=>celda[
+  Math.min(G-1,Math.max(0,Math.floor(k/G)+dy))*G+Math.min(G-1,Math.max(0,k%G+dx))])
+// Un toque corrido mueve la cruz fuera del centro; se busca centrada en algún corrimiento.
+function esCruz(celda) {
+  for (let dy=-MOVER;dy<=MOVER;dy++) for (let dx=-MOVER;dx<=MOVER;dx++) {
+    const c=desplazar(celda,dx,dy)
+    if (mejor(c,plantillas)>=.5 && brazos(c)>=.12) return true
+  }
+  return false
+}
 
 // Resta el promedio vecino: queda el trazo fino y se va el bulto de un objeto o una sombra.
 function forma(celda) {

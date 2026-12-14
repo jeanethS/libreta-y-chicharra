@@ -150,5 +150,6 @@ test('con toques corridos sigue rechazando manchas, control tapado y desalineaci
   assert.throws(()=>revisarMarcas(...mover([safari({tapadas:[],sinCruz:[4],mancha:[4]}),l,l])),/calibración.*4/i)
   assert.throws(()=>revisarMarcas(...mover([v,l,safari({tapaControl:true})])),/control/)
   assert.throws(()=>revisarMarcas(...mover([v,safari({tapadas:[1,2,4,5]}),l])),/calibración.*3/i)
-  assert.throws(()=>revisarMarcas(...[v,l,l].map(f=>corrido(f,60,-60))),/calibración|control/i)
+  // Casi un quinto de celda ya no se corrige: se rechaza en vez de adivinar.
+  assert.throws(()=>revisarMarcas(...[v,l,l].map(f=>corrido(f,-35,35))),/calibración|control/i)
 })
