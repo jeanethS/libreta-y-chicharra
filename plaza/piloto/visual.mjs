@@ -115,6 +115,14 @@ export function sinMetadatos(url) {
   throw Error('Para publicar la foto usa un navegador que exporte WebP.')
 }
 
+export function webp(canvas) {
+  for (const calidad of [.82,.62,.42,.25]) {
+    const foto = sinMetadatos(canvas.toDataURL('image/webp',calidad))
+    if (foto.length<=160000) return foto
+  }
+  throw Error('Prueba con una foto más pequeña o un navegador con WebP.')
+}
+
 export function editar(p,publicar) {
   const dialogo = document.querySelector('#editor')
   const selector = dialogo.querySelector('select')
@@ -136,12 +144,7 @@ export function editar(p,publicar) {
     salida.textContent = ''
     try {
       const canvas = await imagen(e.target.files[0])
-      for (const calidad of [.82,.62,.42,.25]) {
-        foto = sinMetadatos(canvas.toDataURL('image/webp',calidad))
-        if (foto.length<=160000) break
-      }
-      if (foto.length>160000)
-        throw Error('Prueba con una foto más pequeña o un navegador con WebP.')
+      foto = webp(canvas)
       vista.width = canvas.width
       vista.height = canvas.height
       vista.hidden = false

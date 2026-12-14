@@ -3,6 +3,7 @@ import { ficha, ruta, compartir } from './enlaces.mjs'
 import { prepararMedicion } from './medir.mjs'
 import { coordenadas, verificar, seguir, detener, gemelo, editar } from './visual.mjs'
 import { api, entrar, salir, sesion } from './sesion.mjs'
+import { abrirEscaner } from './editor-lote.mjs'
 
 const $ = s => document.querySelector(s)
 document.addEventListener('visibilitychange',()=>{ if (document.hidden) detener() })
@@ -43,6 +44,7 @@ function puesto(p,seleccion) {
     ${boton('compartir','Compartir puesto')}
     ${beneficios(p,pedidos,boton)}
     ${p.propio && p.piezas.length ? boton('editar','Crear o cambiar gemelo') : ''}
+    ${p.propio ? boton('escanear','Escanear puesto con foto') : ''}
     ${p.propio && p.revision ? boton('quitar','Retirar foto') : ''}
     ${p.revision ? `<div class="gemelo" id="foto-${p.id}">Cargando foto…</div>` : ''}
     ${p.piezas.map(x => {
@@ -122,7 +124,8 @@ async function actualizar(cambio) {
     }
     if (!r.ok) {
       if (r.status===409) setTimeout(()=>actualizar(),1000)
-      estado.textContent = r.status===409 ? 'Cambió la oferta, el inventario o el cupo. Revisa la bolsa.' : 'No se pudo guardar o consultar. Revisa los datos y tu acceso.'
+      estado.textContent = r.status===409 && cambio?.accion==='lote' ? 'El puesto cambió durante el escaneo. No se guardó nada. Escanea de nuevo.' :
+        r.status===409 ? 'Cambió la oferta, el inventario o el cupo. Revisa la bolsa.' : 'No se pudo guardar o consultar. Revisa los datos y tu acceso.'
       if (cambio) alert(estado.textContent)
       return
     }
@@ -186,6 +189,8 @@ $('#lista').onclick = async e => {
   }
   if (accion==='gps') return seguir(id,p,accion=>actualizar({accion,puesto,pedido:id,
     version:datos.puestos.find(x=>x.id===puesto).version}))
+  // La versión se fija al abrir: si el puesto cambia mientras se escanea, el servidor responde 409 y no se guarda nada.
+  if (accion==='escanear') { const version=p.version; return abrirEscaner(p,d=>actualizar({...d,accion:'lote',puesto,version})) }
   if (accion==='editar') return editar(p,d=>actualizar({...d,accion:'foto',puesto,version:p.version}))
   if (accion==='quitar' && confirm('¿Retirar la foto pública y sus marcas?'))
     return actualizar({accion:'foto',puesto,version:p.version,foto:null})
@@ -196,6 +201,7 @@ $('#lista').onclick = async e => {
 }
 
 prepararMedicion()
+$('#probarEscaner').onclick = () => abrirEscaner({piezas:[]},null)
 try { token = await sesion() }
 catch { alert('Acceso incompleto. Vuelve a entrar.') }
 await actualizar()

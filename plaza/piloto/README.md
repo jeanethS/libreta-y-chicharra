@@ -10,6 +10,14 @@ Abrir Probar medición con foto sin cuenta o Medir con foto en el formulario de 
 
 Para publicar el gemelo se requiere un navegador que permita exportar WebP. La imagen se publica por separado de la medición.
 
+## Escáner de puesto
+
+Sin cuenta, abrir Probar escáner de puesto, elegir una foto de piezas sobre fondo uniforme y revisar las propuestas. En la demo no se guarda nada. La detección usa contraste y puede omitir o juntar piezas, y nombre, categoría, precio y cantidad siempre se corrigen a mano.
+
+Con cuenta de venta, tocar Escanear puesto con foto, corregir las propuestas y publicar tras revisarlas. Se envía una sola acción `lote` con la versión del puesto al abrir el escáner. Se guarda todo o nada, la foto y las marcas anteriores se reemplazan y las piezas se agregan al inventario. Si el puesto cambia durante el escaneo (otra pestaña, otra pieza), el servidor responde 409, no se sobrescribe nada y hay que escanear de nuevo.
+
+Abrir Bazar colectivo desde la demo. Usa un catálogo ficticio de Xochimilco, compara la foto de forma visual en el celular y no la sube. El orden se basa en el color y la composición.
+
 ## Compartir una pieza
 
 Tocar Compartir y QR en la pieza. Copiar la publicación, abrir WhatsApp para elegir el grupo o descargar el QR. El enlace público conserva puesto y pieza aunque cambien el nombre o la disponibilidad. La ficha consulta el inventario al abrirse. Un comentario externo no reserva automáticamente.

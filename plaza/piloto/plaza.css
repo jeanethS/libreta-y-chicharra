@@ -44,3 +44,11 @@ article.seleccion{outline:3px solid #821943;background:#fff4c5}
 .sellos>div{font:clamp(1.6rem,6vw,2.5rem) Georgia;color:#ffcb72;padding:.5rem 0}
 .sellos details{padding:.6rem 0}
 .sellos p{margin:.5rem 0}
+dialog.lote{width:min(96%,760px)}
+dialog.lote form{display:block;padding:0;border:0;background:none}
+dialog.lote input[type=checkbox]{width:auto}
+dialog.lote fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem;margin:.7rem 0;padding:.8rem;border:1px solid #d9bdba;border-radius:1rem}
+dialog.lote legend{font-weight:750;padding:0 .4rem}
+dialog.lote canvas{cursor:crosshair;border-radius:1rem}
+dialog.lote input[type=file]{border:0;padding:0}
+dialog.lote :is(input,select,button):focus-visible{outline:3px solid #821943;outline-offset:2px}
