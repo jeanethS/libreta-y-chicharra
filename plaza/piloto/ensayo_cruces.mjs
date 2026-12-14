@@ -1,6 +1,10 @@
 // Batería sintética para revisarMarcas. La verdad de cada escena se conoce por construcción.
+import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { resolve } from 'node:path'
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 export const SEMILLA = 20261213
@@ -10,7 +14,9 @@ const BLANCO = [244, 242, 236]
 const COLORES = [[168, 40, 44], [30, 70, 150], [28, 28, 30], [34, 110, 70], [150, 100, 30], [45, 45, 50]]
 const TODAS = [1, 2, 3, 4, 5]
 // Mismas proporciones que la hoja de ejemplo de la página, en fracciones de celda.
-const BRAZO = .17, GROSOR = .035, PIEZA = .33
+// --cruz=brazo,grosor cambia la escala para verificar otro tamaño. La batería congelada usa .17,.035.
+let BRAZO = .17, GROSOR = .035
+const PIEZA = .33
 
 const BASE = [[70, 55], [650, 55], [650, 442], [70, 442]]
 const LADO = [[105, 75], [640, 40], [690, 455], [45, 415]]
@@ -258,7 +264,138 @@ function autoprueba() {
   return problemas
 }
 
-async function main(argumento) {
+// Flujo de cruces.html en Chrome sin ventana, con perfil temporal y fotos sintéticas.
+async function movil(raiz) {
+  const tipos = { '.html': 'text/html', '.mjs': 'text/javascript', '.css': 'text/css' }
+  const servidor = createServer(async (q, r) => {
+    try {
+      const ruta = join(raiz, decodeURIComponent(new URL(q.url, 'http://x').pathname))
+      const cuerpo = await readFile(ruta)
+      r.writeHead(200, { 'content-type': tipos[extname(ruta)] ?? 'application/octet-stream' }).end(cuerpo)
+    } catch { r.writeHead(404).end() }
+  }).listen(0, '127.0.0.1')
+  await new Promise(ok => servidor.once('listening', ok))
+  const perfil = await mkdtemp(join(tmpdir(), 'lona-chrome-'))
+  const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + perfil, '--no-first-run', 'about:blank'])
+  const puerto = await new Promise((ok, mal) => {
+    let log = ''
+    chrome.stderr.on('data', d => { log += d; const m = log.match(/127\.0\.0\.1:(\d+)/); if (m) ok(m[1]) })
+    setTimeout(() => mal(Error('Chrome no abrió')), 20000)
+  })
+  const hoja = (await (await fetch(`http://127.0.0.1:${puerto}/json/list`)).json()).find(t => t.type === 'page')
+  const ws = new WebSocket(hoja.webSocketDebuggerUrl)
+  await new Promise(ok => ws.onopen = ok)
+  let id = 0
+  const pendientes = new Map(), errores = []
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data)
+    if (m.method === 'Runtime.exceptionThrown') errores.push(m.params.exceptionDetails.text)
+    pendientes.get(m.id)?.(m); pendientes.delete(m.id)
+  }
+  const cdp = (method, params = {}) => new Promise((ok, mal) => {
+    pendientes.set(++id, m => m.error ? mal(Error(m.error.message)) : ok(m.result))
+    ws.send(JSON.stringify({ id, method, params }))
+  })
+  const js = async expression => (await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value
+  const esperar = ms => new Promise(ok => setTimeout(ok, ms))
+
+  await cdp('Runtime.enable')
+  await cdp('Page.enable')
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: true })
+
+  // Fotos derivadas de la hoja guía que dibuja la propia página.
+  async function fotos(brazo) {
+    const urls = await js(`(() => {
+      const guia = document.getElementById('vista')
+      const hacer = tapadas => {
+        const c = document.createElement('canvas'); c.width = 680; c.height = 480
+        const g = c.getContext('2d')
+        g.fillStyle = '#805c3e'; g.fillRect(0,0,680,480); g.translate(40,40)
+        if (${brazo}) {
+          g.fillStyle = '#fffdf5'; g.fillRect(0,0,600,400); g.fillStyle = '#42132d'
+          for (let i = 0; i < 6; i++) {
+            const x = 100+200*(i%3), y = i<3?100:300, b = ${brazo || 0}*200
+            g.fillRect(x-b, y-11, 2*b, 22); g.fillRect(x-11, y-b, 22, 2*b)
+          }
+        } else g.drawImage(guia, 0, 0)
+        const color = ['#a8282c','#1e4696','#1c1c1e','#226e46','#966420']
+        for (const n of tapadas) {
+          g.fillStyle = color[n-1]; g.beginPath()
+          g.arc(100+200*((n-1)%3), n<4?100:300, 72, 0, 7); g.fill()
+        }
+        return c.toDataURL('image/png')
+      }
+      return [hacer([]), hacer([1,2,3,4,5]), hacer([2,4,5])]
+    })()`)
+    const rutas = []
+    for (const [i, url] of urls.entries()) {
+      const ruta = join(perfil, `foto-${i}.png`)
+      await writeFile(ruta, Buffer.from(url.split(',')[1], 'base64'))
+      rutas.push(ruta)
+    }
+    return rutas
+  }
+
+  async function subir(ruta) {
+    const { root } = await cdp('DOM.getDocument')
+    const { nodeId } = await cdp('DOM.querySelector', { nodeId: root.nodeId, selector: '#galeria' })
+    await cdp('DOM.setFileInputFiles', { nodeId, files: [ruta] })
+    await esperar(700)
+    for (const [fx, fy] of [[0,0],[1,0],[1,1],[0,1]]) {
+      const p = await js(`(() => { const v = document.getElementById('vista'); v.scrollIntoView({block:'center'})
+        const r = v.getBoundingClientRect()
+        const x = (40 + 600*${fx}) / v.width, y = (40 + 400*${fy}) / v.height
+        return [r.x + v.clientLeft + x*v.clientWidth, r.y + v.clientTop + y*v.clientHeight] })()`)
+      for (const type of ['mousePressed', 'mouseReleased'])
+        await cdp('Input.dispatchMouseEvent', { type, x: p[0], y: p[1], button: 'left', clickCount: 1 })
+      await esperar(120)
+    }
+    if (await js(`document.getElementById('usar').hidden`)) return { error: await js(`document.getElementById('estado').textContent + ' | ' + document.getElementById('alerta').textContent`) }
+    await js(`document.getElementById('usar').click()`)
+    await esperar(500)
+    return js(`(() => { const t = i => document.getElementById(i).textContent
+      return { fase: t('fase'), estado: t('estado'), alerta: t('alerta'),
+        resultadoVisible: !document.getElementById('resultado').hidden,
+        descubiertas: t('descubiertas'), dudosas: t('dudosas'), sinCambio: t('sinCambio'),
+        desborde: document.documentElement.scrollWidth > innerWidth } })()`)
+  }
+
+  let bien = true
+  try {
+    for (const [nombre, brazo] of [['hoja guía de la app', 0], ['cruz de brazo 0.28', .28]]) {
+      await cdp('Page.navigate', { url: `http://127.0.0.1:${servidor.address().port}/piloto/cruces.html` })
+      await esperar(1500)
+      console.log('== ' + nombre + ' (retiradas reales: 1 y 3)')
+      let r
+      for (const [i, ruta] of (await fotos(brazo)).entries()) {
+        r = await subir(ruta)
+        console.log(['vacía', 'llena', 'actual'][i], JSON.stringify(r))
+        if (r.error || r.alerta) break
+      }
+      const pasa = r.descubiertas === 'Pieza 1Pieza 3' && r.dudosas === 'Ninguna' && !r.desborde
+      console.log(pasa ? 'PASA' : 'FALLA')
+      bien &&= pasa
+    }
+    console.log('excepciones de página:', errores.length)
+  } finally {
+    ws.close(); chrome.kill(); servidor.close()
+  }
+  return bien && !errores.length
+}
+
+async function main(argumento, carpeta) {
+  const cruz = argumento?.match(/^--cruz=([\d.]+),([\d.]+)$/)
+  if (cruz) {
+    [BRAZO, GROSOR] = [Number(cruz[1]), Number(cruz[2])]
+    console.log('Escala de diagnóstico: brazo ' + BRAZO + ', grosor ' + GROSOR)
+    argumento = carpeta
+  }
+  if (argumento === '--movil') {
+    process.exitCode = await movil(resolve(carpeta)) ? 0 : 1
+    return
+  }
   if (argumento === '--autoprueba') {
     const problemas = autoprueba()
     console.log(problemas.length ? problemas.join('\n') : `Autoprueba correcta: ${ESCENAS.length} escenas, 5 dobles.`)
@@ -279,4 +416,4 @@ async function main(argumento) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
-  await main(process.argv[2])
+  await main(process.argv[2], process.argv[3])
