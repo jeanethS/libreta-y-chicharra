@@ -1,0 +1,17 @@
+export function probarTienda() {
+  const $ = s => document.querySelector(s)
+  const tocar = s => $(s).click()
+  if (document.querySelectorAll('.card').length !== 12) throw Error('Faltan piezas')
+  tocar('.card')
+  tocar('[data-sumar]')
+  if (!document.querySelector('.entry')) throw Error('Falta la pieza de la bolsa')
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches && document.getAnimations().length)
+    throw Error('Hay movimiento en modo reducido')
+  tocar('.slide')
+  if (!$('#stage .firma') || !$('#stage h2').textContent.includes('Revisa'))
+    throw Error('Falta el sello de revisión')
+  tocar('.bar [data-do=bolsa]')
+  tocar('[data-quitar]')
+  if ($('.count').textContent !== '0' || $('.slide')) throw Error('No se vació la bolsa')
+  tocar('.bar [data-do=cerrar]')
+}
