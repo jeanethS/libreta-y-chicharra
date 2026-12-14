@@ -1,4 +1,6 @@
 /* Plaza pública. Dirección: docs/plaza/compra.png (crema, magenta, foto protagonista, toldo de tianguis). */
+/* Flechas como texto: Safari pinta ↗ como emoji si la fuente no la trae. */
+@font-face { font-family: Flecha; src: url(fuentes/flecha.woff2) format('woff2'); unicode-range: U+2190, U+2197 }
 * { box-sizing: border-box }
 :root {
   --rosa: #b3125a; --rosa-osc: #8a0c44; --rosa-claro: #fde3ea; --tinta: #3a1620; --suave: #75505a;
@@ -25,7 +27,7 @@ body::before {
 header, .marca, #filtros:not([hidden]), label, section h2 a { display: flex; align-items: center; gap: 8px }
 header { justify-content: space-between; gap: 12px; padding: 2px 0 14px }
 .marca, section a, .piezas a { color: inherit; text-decoration: none }
-.marca, h1, h2 { font: bold 2rem/1.07 Georgia, serif; letter-spacing: -.04em; margin: 0 }
+.marca, h1, h2 { font: bold 2rem/1.07 Flecha, Georgia, serif; letter-spacing: -.04em; margin: 0 }
 .marca svg { color: var(--rosa) }
 .demo { font-size: .76rem; font-weight: 700; color: var(--rosa-osc); background: var(--rosa-claro); border-radius: 999px; padding: 6px 12px; white-space: nowrap }
 small, footer, section p { font-size: .86rem; color: var(--suave) }
@@ -149,3 +151,6 @@ footer { border-top: 1px solid var(--borde); padding: 20px 0 28px }
   #herramientas a { font-size: .6rem }
 }
 @media (prefers-reduced-motion: reduce) { img { transition: none } .piezas a:hover img { transform: none } }
+
+article > div:last-child > a { font-family: Flecha, system-ui, sans-serif; font-variant-emoji: text }
+section h2 a { font-variant-emoji: text }
