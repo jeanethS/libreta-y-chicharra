@@ -6,6 +6,8 @@ import os
 import secrets
 import time
 from decimal import Decimal
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import boto3
 from boto3.dynamodb.conditions import Key
@@ -29,6 +31,82 @@ def identidad(event):
     return persona, hashlib.sha256(correo.encode()).hexdigest() in os.environ["VENDEDORAS"].split(",")
 
 
+def hora_cdmx():
+    return datetime.now(ZoneInfo("America/Mexico_City")).hour
+
+
+def tarjeta(p, persona):
+    identificador = p.get("socias", {}).get(persona)
+    if not identificador:
+        return None
+    movimientos = []
+    reservados = usados = 0
+    for a in p["pedidos"]:
+        if a["persona"] != persona or not a.get("socia"):
+            continue
+        cupon = a["oferta"]["regla"] == "cupon"
+        if a["estado"] == "entregado":
+            usados += int(cupon)
+            movimientos.append(dict(folio=a["id"], fecha=a["fecha"], canje=cupon))
+        elif a["estado"] == "confirmado" and cupon:
+            reservados += 1
+    sellos = len(movimientos)
+    return dict(id=identificador, sellos=sellos, movimientos=movimientos,
+                libres=sellos//5-usados-reservados, reservados=reservados)
+
+
+def restantes(p):
+    return p["cupo"] - sum(1 for a in p["pedidos"] if a["estado"] in ("confirmado","entregado")
+                           and a.get("oferta",{}).get("regla") in ("conjunto","horario"))
+
+
+def cotizar(p, persona):
+    bolsa = [a for a in p["pedidos"] if a["persona"] == persona and a["estado"] == "solicitado"]
+    ids = {a["pieza"] for a in bolsa}
+    piezas = [x for x in p["piezas"] if x["id"] in ids]
+    subtotal = sum(int(x["precio"]) for x in piezas)
+    opciones = [(0,"normal")]
+    if restantes(p) > 0:
+        if {"collar","aretes"} <= {x.get("categoria") for x in piezas}:
+            opciones.append((min(subtotal,2000),"conjunto"))
+        if hora_cdmx() == 16:
+            anillos = sum(int(x["precio"]) for x in piezas if x.get("categoria") == "anillo")
+            opciones.append((anillos//10,"horario"))
+    t = tarjeta(p, persona)
+    if t and t["libres"]:
+        opciones.append((min(subtotal,1500),"cupon"))
+    descuento, regla = max(opciones,key=lambda o:o[0])
+    return dict(bolsa=bolsa[0]["id"], subtotal=subtotal, regla=regla,
+                descuento=descuento, total=subtotal-descuento)
+
+
+def cerrar_bolsa(p, a, d, titular):
+    accion = d["accion"]
+    if accion == "confirmar":
+        exigir(titular,403)
+        exigir(a["estado"] == "solicitado",409)
+        oferta = cotizar(p,a["persona"])
+        exigir(d.get("oferta") == oferta and oferta["bolsa"] == a["id"],409)
+        a["oferta"] = oferta
+        a["socia"] = a["persona"] in p.get("socias",{})
+        for item in p["pedidos"]:
+            if item["persona"] == a["persona"] and item["estado"] == "solicitado":
+                item.update(estado="confirmado",bolsa=a["id"])
+        return
+    exigir(a["estado"] == "confirmado" and a["bolsa"] == a["id"],409)
+    if accion == "entregar":
+        exigir(titular,403)
+        exigir(d.get("validada") is True)
+        a["fecha"] = int(time.time())
+    for item in p["pedidos"]:
+        if item.get("bolsa") == a["id"]:
+            item.pop("aviso",None)
+            item.pop("vence",None)
+            item["estado"] = "entregado" if accion == "entregar" else "liberado"
+            if accion == "liberar":
+                next(x for x in p["piezas"] if x["id"] == item["pieza"])["disponibles"] += 1
+
+
 def consultar(tabla, persona, vende):
     salida = dict(puestos=[], pedidos=[], vende=vende)
     opciones = dict(KeyConditionExpression=Key("pk").eq("P"), ConsistentRead=True)
@@ -41,14 +119,25 @@ def consultar(tabla, persona, vende):
             for campo in ("geo","marcas","revision"):
                 if campo in p:
                     datos[campo] = p[campo]
+            if "cupo" in p:
+                datos.update(cupo=p["cupo"],restantes=restantes(p))
+                if persona and persona in p.get("socias",{}):
+                    datos["tarjeta"] = tarjeta(p,persona)
             salida["puestos"].append(datos)
+            ofertas = {}
             if persona:
                 for a in p["pedidos"]:
                     if titular or a["persona"] == persona:
                         if a.get("vence", 0) <= time.time():
                             a.pop("aviso", None)
                             a.pop("vence", None)
-                        salida["pedidos"].append({k:v for k,v in a.items() if k != "persona"})
+                        fila = {k:v for k,v in a.items() if k not in ("persona","socia")}
+                        if "cupo" in p and a["estado"] == "solicitado":
+                            cliente = a["persona"]
+                            if cliente not in ofertas:
+                                ofertas[cliente] = cotizar(p,cliente)
+                            fila.update(oferta=ofertas[cliente],bolsa=ofertas[cliente]["bolsa"])
+                        salida["pedidos"].append(fila)
         if "LastEvaluatedKey" not in lote:
             break
         opciones["ExclusiveStartKey"] = lote["LastEvaluatedKey"]
@@ -103,18 +192,31 @@ def operar(p, persona, vende, d):
         return
     exigir(p.get("titular"), 404)
     titular = vende and p["titular"] == persona
+    if accion == "programa":
+        exigir(titular,403)
+        cupo = d.get("cupo")
+        exigir(type(cupo) is int and 0 <= cupo <= 200)
+        exigir(cupo >= p.get("cupo",0),409)
+        p["cupo"] = cupo
+        return
+    if accion == "tarjeta":
+        exigir(not titular and "cupo" in p and any(a["persona"] == persona for a in p["pedidos"]),403)
+        p.setdefault("socias",{}).setdefault(persona,secrets.token_hex(10))
+        return
     if accion == "foto":
         exigir(titular,403)
         guardar_foto(p,d)
         return
     if accion == "pieza":
         exigir(titular,403)
+        categoria = d.get("categoria","otra")
+        exigir(categoria in ("otra","collar","anillo","aretes"))
         precio, cantidad = d.get("precio"),d.get("cantidad")
         exigir(type(precio) is int and 0 < precio <= 99999999)
         exigir(type(cantidad) is int and 1 <= cantidad <= 100)
         exigir(len(p["piezas"]) < 50, 409)
         p["piezas"].append(dict(id="F"+str(len(p["piezas"])+1), nombre=texto(d.get("nombre"),60),
-                                precio=precio, disponibles=cantidad))
+                                precio=precio, disponibles=cantidad,categoria=categoria))
         return
     if accion == "pedir":
         exigir(p["titular"] != persona,403)
@@ -122,7 +224,7 @@ def operar(p, persona, vende, d):
         exigir(pieza,404)
         exigir(pieza["disponibles"] > 0 and len(p["pedidos"]) < 200,409)
         exigir(not any(a["persona"] == persona and a["pieza"] == pieza["id"]
-                       and a["estado"] != "liberado" for a in p["pedidos"]),409)
+                       and a["estado"] in ("solicitado","confirmado") for a in p["pedidos"]),409)
         pieza["disponibles"] -= 1
         p["pedidos"].append(dict(id=secrets.token_hex(8), persona=persona, puesto=p["sk"],
                                  pieza=pieza["id"], estado="solicitado"))
@@ -135,6 +237,8 @@ def operar(p, persona, vende, d):
         exigir(a["estado"] == "confirmado",409)
         a.update(aviso=accion, vence=int(time.time())+90)
         return
+    if ("cupo" in p and accion == "confirmar") or a.get("bolsa"):
+        return cerrar_bolsa(p,a,d,titular)
     if accion == "liberar":
         exigir(a["estado"] in ("solicitado","confirmado"),409)
         next(x for x in p["piezas"] if x["id"] == a["pieza"])["disponibles"] += 1

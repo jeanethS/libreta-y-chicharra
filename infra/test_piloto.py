@@ -92,3 +92,84 @@ class Piloto(unittest.TestCase):
         self.assertEqual(self.llamar("sol")["pedidos"][0]["aviso"],"cerca")
         self.llamar("sol","puesto",nombre="Luna",punto="Otro",version=5)
         self.assertNotIn("aviso",self.llamar("sol")["pedidos"][0])
+
+    def programa(self):
+        self.crear()
+        self.v = 2
+        self.op("sol","programa",cupo=3)
+        self.op("sol","pieza",nombre="Collar",precio=8000,cantidad=9,categoria="collar")
+        self.op("sol","pieza",nombre="Aretes",precio=5000,cantidad=4,categoria="aretes")
+        self.op("ana","pedir",pieza="F2")
+        self.op("ana","tarjeta")
+
+    def op(self, usuario, accion, codigo=200, **datos):
+        r = self.llamar(usuario,accion,codigo,puesto=self.p,version=self.v,**datos)
+        if codigo == 200:
+            self.v += 1
+        return r
+
+    def confirmar(self):
+        a = next(a for a in self.llamar("sol")["pedidos"] if a["estado"]=="solicitado")
+        self.op("sol","confirmar",pedido=a["id"],oferta=a["oferta"])
+        return a["id"]
+
+    def test_conjunto_privado(self):
+        self.programa()
+        self.op("ana","programa",403,cupo=2)
+        self.op("ana","pedir",pieza="F3")
+        for quien in ("","luz","sol"):
+            self.assertNotIn("tarjeta",self.llamar(quien)["puestos"][0])
+        self.assertEqual(self.llamar("ana")["pedidos"][0]["oferta"]["total"],11000)
+        self.op("sol","confirmar",409,pedido=self.llamar("ana")["pedidos"][0]["id"],oferta={})
+        folio=self.confirmar()
+        self.op("ana","entregar",403,pedido=folio,validada=True)
+        self.op("sol","entregar",400,pedido=folio)
+        self.op("sol","entregar",pedido=folio,validada=True)
+        self.op("sol","entregar",409,pedido=folio,validada=True)
+        self.assertEqual(self.llamar("ana")["puestos"][0]["tarjeta"]["sellos"],1)
+
+    def test_cupon_y_liberacion(self):
+        self.programa()
+        for _ in range(5):
+            self.op("sol","entregar",pedido=self.confirmar(),validada=True)
+            self.op("ana","pedir",pieza="F2")
+        f=self.confirmar()
+        t=self.llamar("ana")["puestos"][0]["tarjeta"]
+        self.assertEqual((t["sellos"],t["libres"],t["reservados"]),(5,0,1))
+        self.op("ana","pedir",pieza="F3")
+        self.assertEqual(self.llamar("ana")["pedidos"][-1]["oferta"]["descuento"],0)
+        self.op("ana","liberar",pedido=f)
+        self.assertEqual(self.llamar("ana")["pedidos"][-1]["oferta"]["descuento"],1500)
+        self.op("sol","entregar",pedido=self.confirmar(),validada=True)
+        self.assertEqual(self.llamar("ana")["puestos"][0]["tarjeta"]["libres"],0)
+
+    def test_fin_de_horario(self):
+        self.programa()
+        self.op("sol","pieza",nombre="Anillo",precio=3599,cantidad=1,categoria="anillo")
+        self.op("ana","pedir",pieza="F4")
+        with patch("lambdas.plaza.hora_cdmx",return_value=16):
+            a=self.llamar("sol")["pedidos"][0]
+            self.assertEqual(a["oferta"]["descuento"],359)
+        with patch("lambdas.plaza.hora_cdmx",return_value=17):
+            self.op("sol","confirmar",409,pedido=a["id"],oferta=a["oferta"])
+
+    def test_cupo_y_cancelacion_de_bolsa(self):
+        self.programa()
+        self.op("ana","pedir",pieza="F3")
+        f=self.confirmar()
+        self.assertEqual(self.llamar()["puestos"][0]["restantes"],2)
+        self.op("luz","liberar",403,pedido=f)
+        self.op("ana","liberar",pedido=f)
+        self.op("ana","liberar",409,pedido=f)
+        publico=self.llamar()["puestos"][0]
+        self.assertEqual(publico["restantes"],3)
+        self.assertEqual([x["disponibles"] for x in publico["piezas"]],[1,9,4])
+        self.assertEqual(self.llamar("ana")["puestos"][0]["tarjeta"]["sellos"],0)
+
+    def test_otra_compradora_no_se_combina(self):
+        self.programa()
+        self.op("luz","pedir",pieza="F3")
+        self.op("sol","entregar",pedido=self.confirmar(),validada=True)
+        self.assertEqual(self.llamar("luz")["pedidos"][0]["estado"],"solicitado")
+        self.assertNotIn("tarjeta",self.llamar("luz")["puestos"][0])
+        self.assertEqual(self.llamar("ana")["pedidos"][0]["oferta"]["total"],8000)

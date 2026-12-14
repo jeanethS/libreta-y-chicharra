@@ -1,3 +1,4 @@
+import { agrupar, beneficios, resumen } from './lealtad.mjs'
 import { ficha, ruta, compartir } from './enlaces.mjs'
 import { prepararMedicion } from './medir.mjs'
 import { coordenadas, verificar, seguir, detener, gemelo, editar } from './visual.mjs'
@@ -17,17 +18,21 @@ function boton(accion, titulo, id='') {
   return `<button data-accion="${accion}" data-id="${id}">${titulo}</button>`
 }
 
-function pedido(a, p) {
-  const pieza = p.piezas.find(x => x.id === a.pieza)
+function pedido(filas, p) {
+  const a=filas[0]
+  const nombres=filas.map(f=>escapar(p.piezas.find(x=>x.id===f.pieza).nombre)).join(' + ')
   const solicitado = a.estado === 'solicitado'
   const confirmado = a.estado === 'confirmado'
   const aviso = a.aviso==='cerca' ? 'Cerca' : a.aviso === 'llegue' ? 'Ya llegué' : 'Voy en camino'
-  return `<article><div><b>${escapar(pieza.nombre)} · ${a.estado}</b><br>Folio ${a.id}
+  return `<article><div><b>${nombres} · ${a.estado}</b><br>Folio ${a.id}
+    ${resumen(a.oferta,precio)}
+    ${solicitado && a.oferta ? 'Estimación hasta confirmar la bolsa.' : ''}
     ${a.aviso ? `<br><span data-vence="${a.vence}">${aviso} · aviso temporal</span>` : ''}</div>
     ${p.propio && solicitado ? boton('confirmar','Confirmar',a.id) : ''}
-    ${confirmado ? p.propio ? boton('entregar','Marcar entregado',a.id) :
+    ${confirmado ? p.propio ? boton('entregar',a.oferta?'Validar compra y entrega':'Marcar entregado',a.id) :
       boton('en_camino','Voy en camino',a.id)+boton('llegue','Ya llegué',a.id)+(p.geo?boton('gps','Activar o detener GPS',a.id):'') : ''}
-    ${confirmado || solicitado ? boton('liberar','Liberar',a.id) : ''}</article>`
+    ${solicitado ? filas.map(f=>boton('liberar','Liberar '+f.pieza,f.id)).join('') : ''}
+    ${confirmado ? boton('liberar','Liberar bolsa',a.id) : ''}</article>`
 }
 
 function puesto(p,seleccion) {
@@ -36,16 +41,17 @@ function puesto(p,seleccion) {
     <small>${p.propio?'MI PUESTO':'PUESTO'}</small>
     <h2>${escapar(p.nombre)}</h2><p>Encuentro · ${escapar(p.punto)}</p>
     ${boton('compartir','Compartir puesto')}
+    ${beneficios(p,pedidos,boton)}
     ${p.propio && p.piezas.length ? boton('editar','Crear o cambiar gemelo') : ''}
     ${p.propio && p.revision ? boton('quitar','Retirar foto') : ''}
     ${p.revision ? `<div class="gemelo" id="foto-${p.id}">Cargando foto…</div>` : ''}
     ${p.piezas.map(x => {
-      const pedidoActual = pedidos.some(a=>a.pieza===x.id && a.estado!=='liberado')
+      const pedidoActual = pedidos.some(a=>a.pieza===x.id && ['solicitado','confirmado'].includes(a.estado))
       return `<article id="${p.id}-${x.id}" class="${seleccion===x?'seleccion':''}"><div><a href="${ruta(p,x)}">${x.id} · ${escapar(x.nombre)}</a><br>${precio.format(x.precio/100)} MXN · ${x.disponibles ? x.disponibles+' disponibles' : 'Agotada por ahora'}</div>
         ${boton('compartir','Compartir y QR',x.id)}
         ${!p.propio && x.disponibles && !pedidoActual ? boton('pedir',token?'Mío':'Entrar para pedir',x.id):''}</article>`
     }).join('') || '<p>Aún sin piezas.</p>'}
-    ${pedidos.length ? '<h3>Apartados</h3>'+pedidos.reverse().map(a=>pedido(a,p)).join(''):''}
+    ${pedidos.length ? '<h3>Apartados</h3>'+agrupar(pedidos).map(a=>pedido(a,p)).join(''):''}
   </section>`
 }
 
@@ -64,6 +70,7 @@ function mostrar(conservar) {
       </form>
       ${mio ? `<form id="pieza">
         <label>Pieza y variante<input name="nombre" required maxlength="60"></label>
+        <label>Categoría<select name="categoria"><option value="otra">Otra</option><option value="collar">Collar</option><option value="aretes">Aretes</option><option value="anillo">Anillo</option></select></label>
         <label>Precio en MXN<input type="number" name="precio" min="0.01" max="999999.99" step="0.01" required></label>
         <label>Unidades<input type="number" name="cantidad" min="1" max="100" value="1" required></label>
         <button type="button" id="abrirMedida">Medir con foto</button><button>Publicar pieza</button></form>`:''}</details>`
@@ -72,10 +79,12 @@ function mostrar(conservar) {
   const anteriores = new Map([...document.querySelectorAll('.gemelo img')].map(img=>[img.parentElement.id,img.parentElement]))
   const directa=location.pathname.startsWith('/p/')
   const elegida=ficha(location.pathname,datos.puestos)
-  const visibles=elegida ? [elegida.puesto] : datos.puestos
+  const bolsa=location.pathname==='/bolsita/'
+  const visibles=bolsa ? datos.puestos.filter(p=>p.tarjeta || datos.pedidos.some(a=>a.puesto===p.id)) :
+    elegida ? [elegida.puesto] : datos.puestos
   const aviso=directa && !elegida ? '<p>Esta ficha ya no está disponible. Explora los puestos activos.</p>' : ''
-  $('#lista').innerHTML = aviso+(directa?'<a href="/">Ver toda la plaza</a>':'')+
-    (visibles.map(p=>puesto(p,elegida?.pieza)).join('') || '<p>Aún no hay puestos publicados en el piloto.</p>')
+  $('#lista').innerHTML = aviso+(bolsa?'<h2>Mis tarjetas y apartados</h2>':'')+(directa || bolsa?'<a href="/">Ver toda la plaza</a>':'')+
+    (visibles.map(p=>puesto(p,elegida?.pieza)).join('') || (bolsa?'<p>Entra con tu cuenta y pide una pieza para ver tus apartados.</p>':'<p>Aún no hay puestos publicados en el piloto.</p>'))
   for (const p of visibles) {
     if (!p.revision) continue
     const caja = $('#foto-'+p.id)
@@ -113,7 +122,7 @@ async function actualizar(cambio) {
     }
     if (!r.ok) {
       if (r.status===409) setTimeout(()=>actualizar(),1000)
-      estado.textContent = r.status===409 ? 'Cambió el inventario o se alcanzó el límite. Revisa el puesto.' : 'No se pudo guardar o consultar. Revisa los datos y tu acceso.'
+      estado.textContent = r.status===409 ? 'Cambió la oferta, el inventario o el cupo. Revisa la bolsa.' : 'No se pudo guardar o consultar. Revisa los datos y tu acceso.'
       if (cambio) alert(estado.textContent)
       return
     }
@@ -153,6 +162,28 @@ $('#lista').onclick = async e => {
   const p = datos.puestos.find(p=>p.id===puesto)
   if (accion==='compartir') return compartir(p,p.piezas.find(x=>x.id===id))
   if (!token) return entrar()
+  if (accion==='programa') {
+    const valor=prompt('Cupo total de promociones del puesto (0 a 200). Al activar, las tarjetas quedan vigentes y solo podrás ampliar el cupo.',String(p.cupo??10))
+    if (valor===null) return
+    if (!/^\d{1,3}$/.test(valor) || +valor>200 || +valor<(p.cupo||0)) return alert('Revisa el cupo.')
+    return actualizar({accion,puesto,version:p.version,cupo:+valor})
+  }
+  if (accion==='tarjeta') {
+    if (confirm('¿Activar tu tarjeta privada en este puesto? Se registrarán tus próximas compras validadas.'))
+      return actualizar({accion,puesto,version:p.version})
+    return
+  }
+  const a=datos.pedidos.find(a=>a.id===id && a.puesto===puesto)
+  if (accion==='confirmar' && a?.oferta) {
+    if (confirm('¿Confirmar esta bolsa por '+precio.format(a.oferta.total/100)+' MXN?'))
+      return actualizar({accion,puesto,version:p.version,pedido:id,oferta:a.oferta})
+    return
+  }
+  if (accion==='entregar' && a?.oferta) {
+    if (confirm('¿Verificaste la compra y entregaste todas las piezas? Se aplicará el beneficio. No se hará ningún cobro.'))
+      return actualizar({accion,puesto,version:p.version,pedido:id,validada:true})
+    return
+  }
   if (accion==='gps') return seguir(id,p,accion=>actualizar({accion,puesto,pedido:id,
     version:datos.puestos.find(x=>x.id===puesto).version}))
   if (accion==='editar') return editar(p,d=>actualizar({...d,accion:'foto',puesto,version:p.version}))

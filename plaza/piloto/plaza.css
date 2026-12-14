@@ -38,3 +38,9 @@ dialog output{display:block;font-weight:700}
 #compartir img{width:min(100%,280px);image-rendering:pixelated}
 #compartir [download]:not([hidden]){display:block}
 article.seleccion{outline:3px solid #821943;background:#fff4c5}
+.beneficios,.sellos{margin:1rem 0;padding:1rem;border-radius:1.2rem;background:#fff0dc}
+.beneficios button{display:block;margin-top:1rem}
+.sellos{background:#521333;color:#fff8de;margin-bottom:0}
+.sellos>div{font:clamp(1.6rem,6vw,2.5rem) Georgia;color:#ffcb72;padding:.5rem 0}
+.sellos details{padding:.6rem 0}
+.sellos p{margin:.5rem 0}
