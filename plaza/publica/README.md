@@ -5,6 +5,8 @@ Buscar F1, comparar los dos puestos y copiar el enlace de una pieza. Con la pest
 
 Las fichas son ficticias. El día de publicación es el 13 de diciembre de 2026 en CDMX. La demo no reserva, no envía mensajes ni cobra.
 
-Pruebas con `node --test plaza/publica/test_catalogo.mjs`.
+Las cuatro imágenes WebP son ilustrativas. Los JPG originales siguen en la portada.
+
+Desde la raíz, ejecutar `node --test plaza/publica/test_*.mjs`. Tras preparar el sitio, comprobar que salieron las imágenes, fuentes y licencias con `PLAZA_PAQUETE=/ruta/al/destino node --test plaza/publica/test_recursos.mjs`.
 
 El menú abre cuatro simulaciones independientes en `fila/`, `tarjetas/`, `entregas/` y `red/`. Usar Atrás para volver. Cada simulación usa datos en memoria y reinicia al recargar. Probar la navegación con los cuatro módulos presentes.

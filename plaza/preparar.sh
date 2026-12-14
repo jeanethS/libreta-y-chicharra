@@ -17,7 +17,12 @@ for carpeta in publica fila tarjetas entregas red piloto; do
   for archivo in "$carpeta"/*; do
     case "$archivo" in
       */test_*) continue ;;
-      *.html|*.mjs|*.css|*.jpg) cp "$archivo" "$destino/$carpeta/" ;;
+      publica/fuentes)
+        mkdir "$destino/publica/fuentes"
+        for fuente in "$archivo"/*.woff2 "$archivo"/*-OFL.txt; do
+          if [ -f "$fuente" ]; then cp "$fuente" "$destino/publica/fuentes/"; fi
+        done ;;
+      *.html|*.mjs|*.css|*.jpg|*.webp) cp "$archivo" "$destino/$carpeta/" ;;
     esac
   done
 done
