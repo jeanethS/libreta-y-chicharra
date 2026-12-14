@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es-MX">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'">
+<title>Chicharra · Tienda de prueba</title>
+<link rel="stylesheet" href="estudio.css">
+<link rel="icon" href="../favicon.ico">
+<script type="module" src="estudio.mjs"></script>
+<body>
+<header>
+<button class="buscar" data-do="buscar" aria-label="Buscar y filtrar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 6 6"/></svg><span>Buscar</span></button>
+<button class="logo" data-do="limpiar" aria-label="Chicharra, volver al catálogo">
+<svg aria-hidden="true" viewBox="0 0 56 56" fill="none">
+<g class="delicate" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+<g id="wing"><path d="M28 17C21 6 9 6 3 8c0 12 4 26 24 31C24 26 14 17 3 8M7 12l14 5m-8 2 6 13M16 22l8 3M10 29l11 11M28 13q0-7-6-10"/><path d="M24 38q-2 9-9 12c-3-5-3-12-1-17"/></g>
+<use href="#wing" transform="translate(56) scale(-1 1)"/><path d="M28 13q-8 5 0 29 8-24 0-29" fill="currentColor"/><circle cx="28" cy="12" r="2.7" fill="currentColor"/></g>
+
+</svg><span>Chicharra</span></button>
+<button class="bag" data-do="bolsa" aria-label="Abrir mi bolsa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l1 14H3zM8 10V6a4 4 0 1 1 8 0v4"/></svg><span>Mi bolsa</span><span class="count">0</span></button>
+</header>
+<nav aria-label="Categorías"></nav>
+<section class="feature" aria-label="Piezas destacadas">
+<div class="actual"><div class="story"></div><div class="avance" aria-label="Más piezas destacadas"></div></div>
+<div class="turn"><button data-step="-1" aria-label="Pieza anterior"><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button><span id="number" aria-live="polite"></span><button data-step="1" aria-label="Pieza siguiente"><svg viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button></div>
+</section>
+<div class="line control"><div class="row heading"><h1>En la plaza</h1><span id="status" role="status"></span></div><button data-do="buscar"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>Filtros</button></div>
+<main class="grid"></main>
+<section class="enlaces" aria-label="Bazar colectivo">
+  <a href="./?buscar=foto">Buscar por foto</a>
+  <a href="./">Visitar puestos y compartir el bazar</a>
+</section>
+<dialog aria-label="Explorar la plaza" class="panel"><div class="bar line"><div class="row"><button data-do="buscar">Buscar</button><button data-do="bolsa">Bolsa · <span id="total">0</span></button></div><button data-do="cerrar">Cerrar ×</button></div><div id="contenido"></div></dialog>
+<footer>Catálogo de prueba con fotos ilustrativas. Puestos, precios y entregas ficticios. No se hacen pedidos ni cobros.</footer>
+</body>
+</html>
