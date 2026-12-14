@@ -1,13 +1,13 @@
 const puestos = [
   { id: 'aurora', nombre: 'Aurora', punto: 'Mercado de Xochimilco', color: 'rosa',
     piezas: [
-      { id: 'F1', nombre: 'Cuarzo morado', precio: 7500, foto: 'F1.jpg', estado: 'Disponible', variante: 'Morado' },
-      { id: 'F2', nombre: 'Collar de luna', precio: 8000, foto: 'F2.jpg', estado: 'Vendida', variante: 'Dorado' },
+      { id: 'F1', nombre: 'Cuarzo morado', precio: 7500, foto: 'cuarzo-morado.webp', estado: 'Disponible', variante: 'Morado' },
+      { id: 'F2', nombre: 'Collar de luna', precio: 8000, foto: 'collar-luna.webp', estado: 'Vendida', variante: 'Dorado' },
     ] },
   { id: 'sol', nombre: 'Casa Sol', punto: 'Jardín del Arte', color: 'sol',
     piezas: [
-      { id: 'F1', nombre: 'Anillo de sol', precio: 3500, foto: 'F3.jpg', estado: 'Disponible', variante: 'Dorado' },
-      { id: 'F2', nombre: 'Cuarzo violeta', precio: 5500, foto: 'F1.jpg', estado: 'Apartada', variante: 'Violeta' },
+      { id: 'F1', nombre: 'Anillo de sol', precio: 3500, foto: 'anillo-sol.webp', estado: 'Disponible', variante: 'Dorado' },
+      { id: 'F2', nombre: 'Cuarzo violeta', precio: 5500, foto: 'cuarzo-violeta.webp', estado: 'Apartada', variante: 'Violeta' },
     ] },
 ]
 
