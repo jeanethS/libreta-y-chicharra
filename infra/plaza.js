@@ -6,6 +6,26 @@ const stack = new cdk.Stack(app, 'PlazaPiloto', {
   env: {region: 'us-east-2'}, synthesizer: new cdk.BootstraplessSynthesizer()
 })
 const web = 'https://bazar-chicharra.vercel.app'
+const rutas = require('../plaza/vercel.json')
+const sitio = new cdk.aws_amplify.CfnApp(stack,'PlazaEstatica',{
+  name:'bazar-chicharra', platform:'WEB',
+  customRules:[
+    {source:'/p/<*>',target:'/index.html',status:'200'},
+    {source:'/bolsita',target:'/index.html',status:'200'},
+    {source:'/bolsita/',target:'/index.html',status:'200'},
+    ...rutas.redirects.map(r=>({source:r.source,target:r.destination,status:'302'}))
+  ],
+  customHeaders:JSON.stringify({customHeaders:['/','/index.html','/p/**','/bolsita','/bolsita/'].map(pattern=>({
+    pattern, headers:rutas.headers[0].headers
+  }))})
+})
+new cdk.aws_amplify.CfnBranch(stack,'PilotoWeb',{
+  appId:sitio.attrAppId,branchName:'plaza',enableAutoBuild:false
+})
+const piloto='https://plaza.'+sitio.attrDefaultDomain
+const portales=[web,piloto]
+const retornos=portales.map(url=>url+'/')
+new cdk.CfnOutput(stack,'Sitio',{value:piloto})
 const pool = new auth.CfnUserPool(stack, 'Personas', {
   usernameAttributes: ['email'], usernameConfiguration: {caseSensitive: false},
   autoVerifiedAttributes: ['email'], enabledMfas: ['SOFTWARE_TOKEN_MFA'], mfaConfiguration: 'ON',
@@ -17,7 +37,7 @@ pool.applyRemovalPolicy(cdk.RemovalPolicy.RETAIN)
 const client = new auth.CfnUserPoolClient(stack, 'Web', {
   userPoolId: pool.ref, supportedIdentityProviders: ['COGNITO'], generateSecret: false,
   allowedOAuthFlowsUserPoolClient: true, allowedOAuthFlows: ['code'], allowedOAuthScopes: ['openid','email'],
-  callbackUrLs: [web+'/'], logoutUrLs: [web+'/'], preventUserExistenceErrors: 'ENABLED',
+  callbackUrLs: retornos, logoutUrLs: retornos, preventUserExistenceErrors: 'ENABLED',
   explicitAuthFlows: ['ALLOW_REFRESH_TOKEN_AUTH','ALLOW_USER_SRP_AUTH'],
   idTokenValidity: 1, accessTokenValidity: 1, refreshTokenValidity: 1
 })
@@ -37,7 +57,7 @@ const fn = new lambda.Function(stack,'Operar',{
 })
 data.grant(fn,'dynamodb:GetItem','dynamodb:Query','dynamodb:PutItem','dynamodb:UpdateItem')
 const api = new http.HttpApi(stack,'Api',{corsPreflight:{
-  allowOrigins:[web],allowMethods:[http.CorsHttpMethod.GET,http.CorsHttpMethod.POST],
+  allowOrigins:portales,allowMethods:[http.CorsHttpMethod.GET,http.CorsHttpMethod.POST],
   allowHeaders:['authorization','content-type']
 }})
 api.defaultStage.node.defaultChild.defaultRouteSettings = {throttlingBurstLimit:20,throttlingRateLimit:10}

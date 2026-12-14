@@ -2,7 +2,9 @@ import { patron } from './enlaces.mjs'
 const dominio = 'https://plaza-chicharra-890192513085.auth.us-east-2.amazoncognito.com'
 const client_id = '17dvhcsql41bja7rhoc50grf9'
 export const api = 'https://ywd58wdnwk.execute-api.us-east-2.amazonaws.com/plaza'
-const inicio = 'https://bazar-chicharra.vercel.app/'
+export const retorno = origen => origen==='https://plaza.d1f5xx56p4e02g.amplifyapp.com'
+  ? origen+'/' : 'https://bazar-chicharra.vercel.app/'
+const inicio = retorno(globalThis.location?.origin)
 const base64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
 const azar = () => base64(crypto.getRandomValues(new Uint8Array(32)))
 export const desafio = async valor => base64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(valor)))

@@ -79,7 +79,7 @@ function mostrar(conservar) {
   const anteriores = new Map([...document.querySelectorAll('.gemelo img')].map(img=>[img.parentElement.id,img.parentElement]))
   const directa=location.pathname.startsWith('/p/')
   const elegida=ficha(location.pathname,datos.puestos)
-  const bolsa=location.pathname==='/bolsita/'
+  const bolsa=/^\/bolsita\/?$/.test(location.pathname)
   const visibles=bolsa ? datos.puestos.filter(p=>p.tarjeta || datos.pedidos.some(a=>a.puesto===p.id)) :
     elegida ? [elegida.puesto] : datos.puestos
   const aviso=directa && !elegida ? '<p>Esta ficha ya no está disponible. Explora los puestos activos.</p>' : ''
