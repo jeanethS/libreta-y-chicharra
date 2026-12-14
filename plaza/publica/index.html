@@ -48,6 +48,27 @@
         <p id="zona">Xochimilco · CDMX</p>
         <h1 tabindex="-1">Explora la plaza</h1>
       </div>
+      <svg class="vuelo" viewBox="0 0 170 84" aria-hidden="true">
+        <defs>
+          <path id="camino" d="M5 65C40 70 82 10 52 22S65 98 137 30" pathLength="1"/>
+          <mask id="tinta">
+            <use href="#camino" class="rastro" stroke="white" stroke-width="5" stroke-dasharray="1"/>
+          </mask>
+        </defs>
+        <use href="#camino" stroke-dasharray=".016 .03" mask="url(#tinta)"/>
+        <g class="viaje">
+          <g transform="rotate(48)">
+            <path d="M-4-9Q-5-16-11-16M4-9Q5-16 11-16"/>
+            <ellipse rx="6" ry="12" fill="#ffce75"/>
+            <path d="M-6-3H6M-6 2H6M-5 7H5"/>
+            <g class="alas" fill="#ffd9d6">
+              <path d="M-2-5C-16-14-28 19-16 18Q-7 17-2-5Z"/>
+              <path d="M2-5C16-14 28 19 16 18Q7 17 2-5Z"/>
+            </g>
+          </g>
+        </g>
+        <path class="destello" d="M98 14q0 8-7 8 7 0 7 8 0-8 7-8-7 0-7-8Zm45 40v10m-5-5h10"/>
+      </svg>
       <div id="filtros" role="search">
         <input type="search" aria-label="Buscar piezas y puestos" placeholder="Buscar piezas">
         <label><input type="checkbox"> Disponibles</label>

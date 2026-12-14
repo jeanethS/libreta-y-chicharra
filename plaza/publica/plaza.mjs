@@ -53,7 +53,8 @@ function detalle(puesto, pieza) {
       ${vendedor(puesto)}${pedido}
       <button type="button">
         <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6m-4-2 3-3a5 5 0 1 1 7 7l-3 3m-5 3-3 3a5 5 0 1 1-7-7l3-3"/></svg>
-        Copiar enlace
+        <svg class="paloma" width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m3 13 6 6L21 5"/></svg>
+        <span>Copiar enlace</span>
       </button>
       <input readonly hidden aria-label="Enlace de la pieza">
       <p role="status"></p>
@@ -62,11 +63,24 @@ function detalle(puesto, pieza) {
   contenido.querySelector('.datos').prepend(rotulo)
   const copia = contenido.querySelector('input')
   const aviso = contenido.querySelector('[role=status]')
-  contenido.querySelector('button').onclick = async () => {
+  const boton = contenido.querySelector('button')
+  const etiqueta = boton.querySelector('span')
+  let restaurar
+  function listo() {
+    boton.classList.remove('copiado')
+    etiqueta.textContent = 'Copiar enlace'
+    aviso.textContent = ''
+  }
+  boton.onclick = async () => {
+    clearTimeout(restaurar)
+    listo()
+    copia.hidden = true
     copia.value = location.href
     try {
       await navigator.clipboard.writeText(copia.value)
-      aviso.textContent = 'Enlace copiado'
+      boton.classList.add('copiado')
+      etiqueta.textContent = aviso.textContent = 'Enlace copiado'
+      restaurar = setTimeout(listo, 2000)
     } catch {
       copia.hidden = false
       copia.select()
@@ -102,8 +116,41 @@ contenido.addEventListener('click', evento => {
     regreso = { hash: enlace.hash, y: window.scrollY }
 })
 
-filtros.oninput = explorar
-window.onhashchange = () => {
+const reducir = matchMedia('(prefers-reduced-motion: reduce)')
+
+filtros.oninput = evento => {
+  explorar()
+  if (!reducir.matches && evento.target === disponibles) {
+    contenido.querySelectorAll('.piezas a').forEach((pieza, i) => {
+      pieza.animate?.([{ opacity: .55, translate: '0 6px' }, { opacity: 1, translate: 'none' }],
+        { duration: 230, delay: i * 32, easing: 'ease-out', fill: 'backwards' })
+    })
+  }
+}
+
+function fotoDe(hash) {
+  const enlace = [...contenido.querySelectorAll('.piezas a')].find(a => a.hash === hash)
+  return enlace?.querySelector('.foto') || contenido.querySelector('article .foto')
+}
+
+function moverFoto(foto, inicio) {
+  if (!foto || !inicio?.width || inicio.bottom < 0 || inicio.top > innerHeight) return
+  const fin = foto.getBoundingClientRect()
+  if (!fin.width || fin.bottom < 0 || fin.top > innerHeight) return
+  const x = inicio.left - fin.left
+  const y = inicio.top - fin.top
+  foto.animate([
+    { transform: `translate(${x}px,${y}px) scale(${inicio.width / fin.width})`, zIndex: 1 },
+    { transform: 'none', zIndex: 1 }
+  ], { duration: 420, easing: 'cubic-bezier(.2,.8,.18,1)' })
+}
+
+window.onhashchange = evento => {
+  const previa = new URL(evento.oldURL).hash
+  const destino = location.hash
+  const elegida = resolver(destino)?.pieza ? destino : previa
+  const animar = !reducir.matches && resolver(elegida)?.pieza && Element.prototype.animate
+  const inicio = animar && fotoDe(elegida)?.getBoundingClientRect()
   mostrar()
   const anterior = !filtros.hidden && regreso &&
     [...contenido.querySelectorAll('a')].find(enlace => enlace.hash === regreso.hash)
@@ -111,6 +158,20 @@ window.onhashchange = () => {
   foco.focus({ preventScroll: true })
   window.scrollTo(0, anterior ? regreso.y : 0)
   if (!filtros.hidden) regreso = undefined
+  if (animar) moverFoto(fotoDe(elegida), inicio)
 }
 window.onoffline = window.ononline = mostrar
 mostrar()
+
+// La ilustración y la línea de tinta siguen la misma curva.
+if (!reducir.matches && !filtros.hidden && Element.prototype.animate) {
+  const camino = document.querySelector('#camino')
+  const longitud = camino.getTotalLength()
+  const recorrido = Array.from({ length: 51 }, (_, i) => {
+    const { x, y } = camino.getPointAtLength(longitud * i / 50)
+    return { transform: `translate(${x}px, ${y}px) scale(${Math.min(1, i / 12)})` }
+  })
+  const tiempo = { duration: 1050, easing: 'ease-in-out' }
+  document.querySelector('.viaje').animate(recorrido, tiempo)
+  document.querySelector('.rastro').animate({ strokeDashoffset: [1, 0] }, tiempo)
+}
