@@ -1,0 +1,34 @@
+body{max-width:680px;padding:0 max(16px,env(safe-area-inset-right)) 3rem max(16px,env(safe-area-inset-left))}
+header{border-bottom:1px solid #ddcbbf}
+h1{font-size:clamp(2.1rem,9vw,3.4rem);margin:.3em 0 .2em}
+h2{font-size:1.6rem;margin:.4rem 0}
+h3{margin:0;font-size:1.05rem}
+p{margin:.5rem 0 1rem}
+progress{display:block;width:100%;height:8px;accent-color:#821943;margin-top:.4rem}
+button{min-height:48px}
+button:focus-visible,canvas:focus-visible,h2:focus-visible{outline:3px solid #157065;outline-offset:3px}
+[hidden]{display:none!important}
+.sec{background:transparent;color:#74183f;border:1px solid #b48593}
+.sec:hover,.sec:focus-visible{background:#ffded2}
+nav button{flex:1 1 9rem}
+#estado{font-size:1rem;font-weight:650;color:#521732;line-height:1.35}
+#alerta{color:#972600;font-weight:650}
+#alerta:empty,#estado:empty{display:none}
+figure{margin:1rem 0;background:#eaddc9;padding:10px;border-radius:16px}
+canvas{display:block;margin:auto;width:100%;height:auto;max-height:56svh;object-fit:contain;border-radius:8px;touch-action:manipulation}
+canvas[tabindex="-1"]{cursor:default}
+figcaption{text-align:center;font-size:.86rem;padding-top:6px}
+.listas{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.7rem}
+.listas article{display:block;margin:0}
+.listas p{font-size:.88rem;margin:.2rem 0 .5rem}
+.listas ul{margin:0;padding-left:1.2rem;font-weight:700;font-size:1.1rem}
+.descubiertas{border-left:6px solid #972600!important}
+.dudosas{border-left:6px solid #a86f00!important;border-style:dashed}
+#opciones{display:flex;gap:6px;margin:1rem 0}
+#opciones button{flex:1;padding:.5rem;background:#fff;color:#42132d;border:1px solid}
+#opciones [aria-pressed=true]{background:#821943;color:white}
+#veredicto{display:block;margin-top:.8rem;font-weight:650}
+section{border-top:1px solid #ddcbbf;padding-top:.8rem;margin-top:1rem}
+footer{margin-top:1.25rem;border-top:1px solid #ddcbbf;color:#684257;font-size:.9rem}
+#reiniciar{padding:0 10px}
+@media(max-width:360px){h1{font-size:2rem}#opciones{gap:4px}}

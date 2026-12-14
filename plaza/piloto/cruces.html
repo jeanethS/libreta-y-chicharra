@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es-MX">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Lona de cruces · Chicharra</title>
+<link rel="stylesheet" href="plaza.css">
+<link rel="stylesheet" href="cruces.css">
+<header><span class="marca">✳ Chicharra</span><button class="sec" id="reiniciar" type="button" hidden>Empezar de nuevo</button></header>
+<main>
+<small id="fase">FOTO 1 DE 3 · HOJA VACÍA</small>
+<progress id="progreso" max="3" value="0" aria-label="Avance de la prueba"></progress>
+<h1>Lona de cruces</h1>
+<p id="guia"></p>
+<figure><canvas id="vista" width="600" height="400" tabindex="-1"></canvas>
+<figcaption id="pie"></figcaption></figure>
+<p role="status" id="estado"></p>
+<p role="alert" id="alerta"></p>
+<nav id="captura" aria-label="Agregar foto">
+<input id="camara" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+<input id="galeria" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<button id="btn-camara" type="button">Tomar foto</button>
+<button id="btn-galeria" type="button" class="sec">Elegir de la galería</button>
+</nav>
+<nav id="marcado" aria-label="Marcar esquinas" hidden>
+<button id="usar" type="button" hidden>Usar foto</button>
+<button id="deshacer" type="button" class="sec" hidden>Deshacer marca</button>
+<button id="cambiar" type="button" class="sec">Cambiar foto</button>
+</nav>
+<section id="resultado" hidden aria-labelledby="titulo-resultado">
+<h2 id="titulo-resultado" tabindex="-1">Resultado</h2>
+<div class="listas">
+<article class="descubiertas"><h3>Cruces descubiertas</h3><p>Probablemente falta la pieza.</p><ul id="descubiertas"></ul></article>
+<article class="dudosas"><h3>Dudas</h3><p>Revísalas en la mesa.</p><ul id="dudosas"></ul></article>
+</div>
+<p id="sinCambio"></p>
+<button id="otra" type="button">Otra foto de revisión</button>
+</section>
+<section id="manual" hidden aria-labelledby="titulo-manual">
+<h2 id="titulo-manual">Revisión manual</h2>
+<p>Marca las piezas que de verdad quitaste. Deja todo en blanco si no quitaste ninguna.</p>
+<div id="opciones" role="group" aria-label="Piezas retiradas"></div>
+<button id="evaluar" type="button">Comparar</button>
+<output id="veredicto" aria-live="polite"></output>
+</section>
+<footer><p>Prueba local. Las fotos se quedan en la memoria de esta pestaña y se borran al recargar. No registra ventas ni cambia existencias.</p></footer>
+</main>
+<script type="module">
+import { montar } from './cruces.mjs'
+let revisar=null
+try { ({revisarMarcas:revisar}=await import('./marcas.mjs')) } catch {}
+montar(document,revisar)
+</script>
+</html>
