@@ -176,3 +176,44 @@ footer { padding: 20px 0 30px; margin-top: 40px; border-top: 1px solid var(--lin
   .venta { flex-direction: column; align-items: start; align-self: start; margin: 0; gap: 4px }
   .datos > :is(.puesto, p, button, input) { grid-column: 1 / -1; margin: 0 }
 }
+
+/* La chicharra de la portada */
+.vuelo { display: none; color: var(--rosa); pointer-events: none }
+#volver[hidden] + #portada .vuelo { display: block; width: min(15vw, 165px); height: 80px; margin-right: auto; min-width: 0 }
+#portada #rotulo, #filtros { flex-shrink: 0 }
+.destello { stroke: #c56808 }
+@media (max-width: 760px) {
+  #volver[hidden] + #portada { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px }
+  #volver[hidden] + #portada .vuelo { width: 100%; max-width: 164px; height: 58px }
+  #filtros { grid-column: 1 / -1 }
+}
+.foto { transform-origin: top left; position: relative }
+.viaje { transform: translate(137px, 30px) }
+.datos button .paloma, .datos button.copiado svg:first-child { display: none }
+.datos button.copiado { background: var(--verde) }
+.datos button.copiado .paloma { display: block }
+.datos button.copiado ~ [role=status] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
+
+@media (prefers-reduced-motion: no-preference) {
+  body::before { transform-origin: top; animation: toldo .55s both }
+  .alas { animation: aleteo .13s ease-in-out 8 alternate }
+  .destello { transform-box: fill-box; transform-origin: center; animation: brillo .42s .74s both }
+  .puesto:is(:hover,:focus-visible) .sello { animation: giro .52s ease-out }
+  .piezas a:active img { transform: scale(.97) }
+  label:has(:checked) input { animation: sello .28s ease-out }
+  .piezas a:active .foto { outline: 2px solid var(--rosa); outline-offset: 2px }
+  .datos .paloma { animation: sello .38s ease-out }
+  .datos > :is(#rotulo,.venta,.puesto,.pedido,button) { animation: ficha .32s .08s backwards }
+  .datos > :is(.puesto,.pedido,button) { animation-delay: .14s }
+  .datos button { transition: background-color .18s, scale .16s }
+  .datos button:active { scale: .97 }
+  .copiado .paloma path { stroke-dasharray: 1; animation: trazo .32s ease-out }
+  #herramientas a:active svg { scale: .85 }
+}
+@keyframes toldo { from { transform: scaleY(.1) } 65% { transform: scaleY(1.22) } }
+@keyframes aleteo { to { transform: scaleX(.52) } }
+@keyframes sello { from { transform: scale(.7) } 55% { transform: scale(1.17) } }
+@keyframes brillo { from { transform: scale(0) } 65% { transform: scale(1.2) } }
+@keyframes giro { 50% { transform: rotate(-22deg) } 80% { transform: rotate(6deg) } }
+@keyframes ficha { from { opacity: 0; translate: 0 10px } }
+@keyframes trazo { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
