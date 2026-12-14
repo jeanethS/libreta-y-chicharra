@@ -1,11 +1,12 @@
 // Batería sintética para revisarMarcas. La verdad de cada escena se conoce por construcción.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const SEMILLA = 20261213
 const ANCHO = 720, ALTO = 500
@@ -233,6 +234,12 @@ export function correr(motor, escenas = ESCENAS) {
 // Verifica el generador sin motor: cruces visibles donde se espera y fotos repetibles.
 function autoprueba() {
   const problemas = []
+  // Invocado por una ruta con enlace simbólico (como /var en macOS) no debe salir callado.
+  const carpeta = mkdtempSync(join(tmpdir(), 'lona-ruta-'))
+  symlinkSync(fileURLToPath(new URL('.', import.meta.url)), join(carpeta, 'enlace'))
+  const sonda = spawnSync(process.execPath, [join(carpeta, 'enlace', 'ensayo_cruces.mjs'), '--sonda'], { encoding: 'utf8' })
+  if (sonda.stdout.trim() !== 'sonda') problemas.push('por una ruta con enlace simbólico no se ejecuta')
+  rmSync(carpeta, { recursive: true })
   const vacia = pintar({ ruido: 0 }, 1)
   const h = homografia(BASE)
   const oscuro = (foto, u, v) => {
@@ -399,6 +406,7 @@ async function main(argumento, carpeta) {
     console.log('Escala de diagnóstico: brazo ' + BRAZO + ', grosor ' + GROSOR)
     argumento = carpeta
   }
+  if (argumento === '--sonda') return console.log('sonda')
   if (argumento === '--movil') {
     process.exitCode = await movil(resolve(carpeta)) ? 0 : 1
     return

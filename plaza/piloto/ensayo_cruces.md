@@ -66,4 +66,3 @@ Con la batería congelada, las 9 escenas de error "pasan" solo porque el motor r
 | Diagnóstico (0.28) | 20 | 0 | 0 | 1 | 79 | Pasa |
 
 Las 9 escenas inválidas se rechazan por el defecto que inyecta cada una. En el flujo móvil pasan la hoja guía, la cruz 0.28 y el control tapado, sin excepciones de página. `node --test plaza/piloto/test_*.mjs` en la carpeta combinada: 31 pasan.
-
