@@ -1,0 +1,18 @@
+/* Bazar colectivo de prueba: se apoya en los estilos de plaza.css */
+#bazar { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--linea) }
+#bazar [hidden] { display: none }
+#bazar h2 { font-size: 1.75rem }
+#bazar > p:not([role]) { margin: 6px 0 16px; color: var(--suave) }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px }
+#bazar button { width: auto; min-height: 48px; padding: 0 18px; border: 1px solid var(--rosa); border-radius: 9px; background: #fff; color: var(--rosa); font-weight: 650; cursor: pointer }
+#bazar button:hover { background: #fff1f3 }
+#bazar-foto + [role=status]:not(:empty) { margin-top: 14px; font-weight: 600; color: var(--verde) }
+#bazar .piezas:empty { display: none }
+#bazar .piezas { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 18px }
+#bazar-enlace:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 16px }
+#bazar-enlace img { width: 160px; height: 160px; padding: 6px; border: 1px solid var(--linea); border-radius: 8px; background: #fff; image-rendering: pixelated }
+#bazar-enlace > div { display: grid; gap: 10px; flex: 1 1 240px; max-width: 420px }
+#bazar-url { min-height: 44px; padding: 10px; border: 1px solid var(--linea); border-radius: 8px }
+#bazar-enlace [role=status] { color: var(--verde); font-weight: 600 }
+@media (min-width: 761px) { #bazar .piezas { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
+@media (max-width: 480px) { #bazar button { flex: 1 1 100% } }
