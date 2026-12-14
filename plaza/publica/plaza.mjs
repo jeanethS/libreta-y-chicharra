@@ -95,11 +95,22 @@ function mostrar() {
   else contenido.innerHTML = '<p>Esta ficha no existe. <a href="#/">Buscar en la plaza</a></p>'
 }
 
+let regreso
+contenido.addEventListener('click', evento => {
+  const enlace = evento.target.closest('a')
+  if (enlace && !filtros.hidden)
+    regreso = { hash: enlace.hash, y: window.scrollY }
+})
+
 filtros.oninput = explorar
 window.onhashchange = () => {
   mostrar()
-  titulo.focus({ preventScroll: true })
-  window.scrollTo(0, 0)
+  const anterior = !filtros.hidden && regreso &&
+    [...contenido.querySelectorAll('a')].find(enlace => enlace.hash === regreso.hash)
+  const foco = anterior || titulo
+  foco.focus({ preventScroll: true })
+  window.scrollTo(0, anterior ? regreso.y : 0)
+  if (!filtros.hidden) regreso = undefined
 }
 window.onoffline = window.ononline = mostrar
 mostrar()
