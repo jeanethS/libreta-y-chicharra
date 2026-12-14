@@ -89,6 +89,35 @@ Ejemplo de aviso privado `{"operacion":"op-demo-18","secuencia":3,"estado":"cerc
 
 Cada captura usa una secuencia por dispositivo y puesto. Cada pulso usa otra por sesión de cita. Cada mutación lleva `operacion` única. Repetir la misma solicitud autorizada devuelve el resultado anterior. Reutilizar el id con otro cuerpo, saltar una secuencia de captura o confirmar una versión vieja devuelve 409 con instrucción para revisar. Distinguir sesión ausente (401), falta de permiso (403), entrada inválida (400) y saturación (429 con espera). Al reconectar, descartar pulsos vencidos y enviar solo el estado vigente de una sesión activa.
 
+## Propuestas aceptadas
+
+El [primer corte](plan-implementacion-plaza.md#propuestas-aceptadas-y-primer-corte) conecta la captura de un puesto (1) con la publicación por lote. En paralelo, el bazar colectivo de prueba (9) permite buscar por foto (7) entre dos catálogos ficticios. Se mantienen los límites de cobro y privacidad.
+
+| # | Propuesta | Objetivo y límite | Responsables propuestos |
+|---|---|---|---|
+| 1 | Escáner de puesto | De una foto de la lona a piezas numeradas que la dueña corrige. Después, IA para sugerir categorías y descripciones, siempre con revisión. | Jeaneth cliente, Gio API |
+| 2 | Capturas de hilos FB a fila | La dueña sube capturas propias y obtiene filas revisables. No confirma ni guarda la imagen. | Jeaneth |
+| 3 | Probador virtual AR | Ver una pieza a escala con la cámara, local. Sin subir video. Mantener medidas escritas. | Gio |
+| 4 | Ruta multipedido | Ordenar las paradas de una compradora o recolectora por horarios y puntos públicos. Permitir reordenar sin seguimiento continuo. | Gio |
+| 5 | Radar de oportunidades | Mostrar puestos abiertos cerca de la compradora y piezas disponibles de sus categorías favoritas. Elegir zona manualmente o calcular distancia en el celular con permiso. | Jeaneth |
+| 6 | Inventario por voz | Dictar nombre, cantidades y precio por pieza, con lectura de vuelta del borrador y confirmación antes de publicar. | Jeaneth |
+| 7 | Búsqueda visual entre puestos | Encontrar piezas parecidas en la plaza a partir de una foto. | Gio |
+| 8 | Recolectora inteligente | Sugerir asignaciones y horarios. La solicitante decide. | Gio |
+| 9 | Bazar colectivo temporal | Vitrina con piezas de puestos que se suman por voluntad propia, con vigencia y QR. | Jeaneth demo, Gio reglas |
+
+La dueña elige la foto que hace pública. Las imágenes de búsqueda, las capturas de comentarios y las vistas de cámara permanecen en el dispositivo. Los resultados de similitud son sugerencias y nunca apartan una pieza.
+
+### Contrato del primer corte (propuesto)
+
+- `plaza/piloto/escaner.mjs` exporta `detectar(imageData)`. Devuelve hasta 20 pares `[x,y]` enteros normalizados de 0 a 10000, con la misma convención de marcas que el gemelo. Separa candidatos por contraste sobre fondo uniforme. Piezas que se tocan pueden aparecer juntas. La dueña puede corregir las marcas.
+- `plaza/piloto/editor-lote.mjs` exporta `abrirEscaner(p, publicar)`. Crea su propio diálogo con selector de archivo y propone piezas numeradas con nombre, categoría, precio en MXN, cantidad y marca, todo editable. Tras revisión explícita llama `await publicar({foto, items})`, que devuelve booleano. En la demo `p={piezas:[]}` y `publicar=null` permiten probar sin guardar.
+- `POST /plaza` con `{accion:'lote', puesto, version, foto, items}`. `foto` es WebP en base64 sin metadatos. Cada item lleva `nombre`, `categoria`, `precio` en centavos, `cantidad` y `marca:[x,y]`. Guarda todo o nada por titular. Reemplaza foto y marcas y agrega inventario sin tocar piezas existentes.
+- La sesión debe pertenecer a la titular del puesto indicado. Se aplican las reglas de alta individual (1 a 99 999 999 centavos, 1 a 100 unidades y categoría válida), hasta 20 altas por lote y 50 piezas en total por puesto. La foto reemplaza el gemelo anterior, incluidas sus marcas. Los apartados existentes se conservan. Un lote inválido devuelve 400, una versión antigua o falta de capacidad devuelve 409, una sesión ausente devuelve 401 y un intento de otra cuenta devuelve 403. Tras un timeout se consulta el puesto antes de volver a intentar.
+
+### Bazar colectivo inicial
+
+Demo local en `plaza/publica/` sobre el catálogo ficticio de Xochimilco. La búsqueda por foto compara color y composición en el teléfono con una heurística. La foto no se sube ni se guarda. El resultado se llama «parecidos», no coincidencia. QR y enlace compartible llevan a la misma vista. La versión con puestos reales exige que cada uno se sume, fije vigencia y pueda retirarse, y pasa antes por los [guardrails](guardrails.md).
+
 ## Datos y límites
 
 | Clave de partición propuesta | Clave de orden y contenido |
