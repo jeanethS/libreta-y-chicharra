@@ -2,7 +2,8 @@ import { plano } from './medir.mjs'
 
 // Cada celda se rectifica a una rejilla fija y se compara por correlación,
 // que no cambia con la ganancia ni el brillo de la foto.
-const G=16, MARGEN=.08
+// Casillas de 1/20 de celda: una cruz fina de la guía queda en más de una casilla.
+const G=20, MARGEN=.08, MOVER=3, VECINO=3
 const VISIBLE=.8, PARCIAL=.3, CONTROL=.55
 
 function rejilla({width,height,data,puntos},nombre) {
@@ -43,10 +44,10 @@ function correlacion(a,b) {
   return aa/a.length<4 || bb/b.length<4 ? 0 : ab/Math.sqrt(aa*bb)
 }
 
-// Mejor correlación moviendo una rejilla hasta dos casillas: absorbe toques imprecisos en las esquinas.
+// Mejor correlación moviendo una rejilla hasta tres casillas: absorbe toques imprecisos en las esquinas.
 function parecido(a,b) {
   let mejor=-1
-  for (let dy=-2;dy<=2;dy++) for (let dx=-2;dx<=2;dx++) {
+  for (let dy=-MOVER;dy<=MOVER;dy++) for (let dx=-MOVER;dx<=MOVER;dx++) {
     const x=[], y=[]
     for (let j=Math.max(0,-dy);j<Math.min(G,G-dy);j++)
       for (let i=Math.max(0,-dx);i<Math.min(G,G-dx);i++) { x.push(a[j*G+i]); y.push(b[(j+dy)*G+i+dx]) }
@@ -61,18 +62,46 @@ function papel(celdas) {
   return Math.max(1,tonos[Math.floor(tonos.length*.9)])
 }
 
-const plantilla=Array.from({length:G*G},(_,k)=>{
-  const u=MARGEN+(k%G+.5)/G*(1-2*MARGEN)-.5, v=MARGEN+(Math.floor(k/G)+.5)/G*(1-2*MARGEN)-.5
-  return (Math.abs(u)<.08 && Math.abs(v)<.32) || (Math.abs(v)<.08 && Math.abs(u)<.32) ? 0 : 255
-})
+// Cruces centradas de varios tamaños: la hoja impresa y la dibujada a mano no miden igual.
+// Cada casilla guarda la fracción de papel que cubre, para no perder trazos más finos que ella.
+function cruz(brazo,grosor) {
+  return Array.from({length:G*G},(_,k)=>{
+    let tinta=0
+    for (let s=0;s<16;s++) {
+      const u=MARGEN+(k%G+(s%4+.5)/4)/G*(1-2*MARGEN)-.5
+      const v=MARGEN+(Math.floor(k/G)+(Math.floor(s/4)+.5)/4)/G*(1-2*MARGEN)-.5
+      if ((Math.abs(u)<grosor && Math.abs(v)<brazo) || (Math.abs(v)<grosor && Math.abs(u)<brazo)) tinta++
+    }
+    return 255*(1-tinta/16)
+  })
+}
+// Brazos de al menos 3.5 veces su grosor, para que un punto o una mancha no pasen por cruz.
+const plantillas=[.15,.2,.25,.3,.35].flatMap(b=>[.025,.04,.06,.08].filter(g=>b>=3.5*g).map(g=>cruz(b,g)))
+const mejor=(celda,lista)=>Math.max(...lista.map(p=>correlacion(celda,p)))
+// Tono en un punto de la celda, en coordenadas desde su centro.
+const tono=(celda,u,v)=>{
+  const x=Math.floor(((u+.5)-MARGEN)/(1-2*MARGEN)*G), y=Math.floor(((v+.5)-MARGEN)/(1-2*MARGEN)*G)
+  return celda[Math.min(G-1,Math.max(0,y))*G+Math.min(G-1,Math.max(0,x))]
+}
+// Una cruz deja tinta sobre los ejes y papel en las diagonales; un punto oscurece ambos.
+function brazos(celda) {
+  const alto=Math.max(...celda), bajo=Math.min(...celda)
+  let suma=0, n=0
+  for (const r of [.08,.11,.14]) for (const [a,b] of [[1,0],[0,1],[-1,0],[0,-1]]) {
+    suma+=tono(celda,r*(a-b)*Math.SQRT1_2,r*(a+b)*Math.SQRT1_2)-tono(celda,r*a,r*b)
+    n++
+  }
+  return alto-bajo<20 ? 0 : suma/n/(alto-bajo)
+}
+const esCruz=celda=>mejor(celda,plantillas)>=.5 && brazos(celda)>=.12
 
 // Resta el promedio vecino: queda el trazo fino y se va el bulto de un objeto o una sombra.
 function forma(celda) {
   return celda.map((t,k)=>{
     const x=k%G, y=Math.floor(k/G)
     let s=0, n=0
-    for (let j=Math.max(0,y-2);j<=Math.min(G-1,y+2);j++)
-      for (let i=Math.max(0,x-2);i<=Math.min(G-1,x+2);i++) { s+=celda[j*G+i]; n++ }
+    for (let j=Math.max(0,y-VECINO);j<=Math.min(G-1,y+VECINO);j++)
+      for (let i=Math.max(0,x-VECINO);i<=Math.min(G-1,x+VECINO);i++) { s+=celda[j*G+i]; n++ }
     return t-s/n
   })
 }
@@ -80,7 +109,7 @@ function forma(celda) {
 export function revisarMarcas(vacia,llena,actual) {
   const [V,L,A]=[[vacia,'vacía'],[llena,'llena'],[actual,'actual']].map(([f,n])=>rejilla(f,n))
   const [v,l,a]=[V,L,A].map(celdas=>celdas.map(forma))
-  for (let n=0;n<6;n++) if (correlacion(V[n],plantilla)<.5)
+  for (let n=0;n<6;n++) if (!esCruz(V[n]))
     throw Error('Calibración ambigua: no veo la cruz '+(n+1)+' en la foto vacía.')
   for (let n=0;n<5;n++) if (parecido(v[n],l[n])>PARCIAL)
     throw Error('Calibración ambigua: la cruz '+(n+1)+' se ve en la foto llena.')

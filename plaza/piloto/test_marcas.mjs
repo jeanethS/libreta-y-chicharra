@@ -16,7 +16,8 @@ function girar(puntos,angulo) {
 
 // Hoja 3x2 con una cruz gruesa a mano por celda. Las tapadas llevan un objeto rayado encima.
 function escena({w=320,h=230,puntos=[[10,10],[310,12],[308,214],[12,212]],tapadas=[1,2,3,4,5],
-  luz=1,sombra=()=>1,ruido=4,semilla=1,papel=[],corridas={},sinCruz=[],tapaControl=false}={}) {
+  luz=1,sombra=()=>1,ruido=4,semilla=1,papel=[],corridas={},sinCruz=[],tapaControl=false,
+  brazo=.3,grosor=.06,mancha=[]}={}) {
   const ubicar=plano(puntos,3,2), r=azar(semilla)
   const data=new Uint8ClampedArray(w*h*4)
   for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
@@ -27,8 +28,9 @@ function escena({w=320,h=230,puntos=[[10,10],[310,12],[308,214],[12,212]],tapada
       const giro=((n*7)%5-2)*.07, dx=(n%3-1)*.03, dy=((n+1)%3-1)*.025
       const a=(fu-.5-dx)*Math.cos(giro)+(fv-.5-dy)*Math.sin(giro)
       const b=-(fu-.5-dx)*Math.sin(giro)+(fv-.5-dy)*Math.cos(giro)
-      const cruz=!sinCruz.includes(n) && ((Math.abs(a)<.06 && Math.abs(b)<.3) || (Math.abs(b)<.06 && Math.abs(a)<.3))
+      const cruz=!sinCruz.includes(n) && ((Math.abs(a)<grosor && Math.abs(b)<brazo) || (Math.abs(b)<grosor && Math.abs(a)<brazo))
       color=cruz ? [38,36,48] : [245,240,228]
+      if (mancha.includes(n) && Math.hypot(fu-.5,fv-.5)<.12) color=[38,36,48]
       const corrida=corridas[n]||0
       if ((tapadas.includes(n) || (n===6 && tapaControl)) && Math.hypot(fu-.5-corrida,fv-.5)<.38)
         color=[[200,60,40],[40,110,190],[70,150,80],[180,150,40],[120,60,150],[90,90,90]][n-1]
@@ -114,4 +116,20 @@ test('con toques más torpes se equivoca hacia la duda, nunca hacia un retiro',(
     const {descubiertas}=revisarMarcas(vacia,llena,{...actual,puntos})
     assert.ok(!descubiertas.includes(1) && !descubiertas.includes(5),'semilla '+s)
   }
+})
+
+// Proporciones de la guía impresa (cruces.mjs): brazo .17 y semigrosor .035 de celda.
+const fina={brazo:.17,grosor:.035}
+test('acepta las cruces finas de la guía impresa',()=>{
+  const v=escena({...fina,tapadas:[],semilla:12}), l=escena({...fina,semilla:13})
+  const actual=escena({...fina,tapadas:[2,4],luz:.8,semilla:14,puntos:[[18,14],[306,8],[312,216],[6,208]]})
+  assert.deepEqual(revisarMarcas(v,l,actual),{descubiertas:[1,3,5],dudosas:[]})
+  assert.deepEqual(revisarMarcas(v,l,escena({...fina,semilla:15})),{descubiertas:[],dudosas:[]})
+})
+
+test('con cruces finas sigue rechazando lo ambiguo',()=>{
+  const v=escena({...fina,tapadas:[],semilla:12}), l=escena({...fina,semilla:13})
+  assert.throws(()=>revisarMarcas(v,escena({...fina,tapadas:[1,2,4,5]}),l),/calibración.*3/i)
+  assert.throws(()=>revisarMarcas(escena({...fina,tapadas:[],sinCruz:[4],mancha:[4]}),l,l),/calibración.*4/i)
+  assert.throws(()=>revisarMarcas(v,l,escena({...fina,tapaControl:true})),/control/)
 })
