@@ -29,7 +29,7 @@ node plaza/piloto/ensayo/ensayo_cruces.mjs --cruz=0.28,0.055 "$T/plaza/piloto/ma
 node plaza/piloto/ensayo/ensayo_cruces.mjs --movil "$T/plaza"
 ```
 
-La batería congelada dibuja la cruz con brazo 0.17 y grosor 0.035 de celda. La hoja guía de la app usa esas medidas más puntas redondas (brazo efectivo 0.205). `--cruz` solo cambia la escala para diagnóstico. `--movil` necesita Chrome (o la ruta en `CHROME`): abre `cruces.html` sin ventana, a 390x844, y exige descubiertas 1 y 3 con la hoja guía y con una cruz de brazo 0.28, y rechazo cuando el control sale tapado. Es una simulación, no un teléfono físico.
+La batería congelada dibuja la cruz con brazo 0.17 y grosor 0.035 de celda. La hoja guía de la app usa esas medidas más puntas redondas (brazo efectivo 0.205). `--cruz` solo cambia la escala para diagnóstico. `--movil` necesita Chrome (o la ruta en `CHROME`): abre `cruces.html` sin ventana, a 390x844, y exige descubiertas 1 y 3 con la hoja guía y con una cruz de brazo 0.28, y rechazo cuando el control sale tapado. Espera estados de la página con límite de tiempo y decide por el paso, el resultado por pieza y la presencia de alerta, no por sus textos. Las capturas quedan en la carpeta `CAPTURAS` o en una temporal, y se imprime la ruta. Es una simulación, no un teléfono físico.
 
 ## Escenas
 
@@ -65,4 +65,4 @@ Con la batería congelada, las 9 escenas de error "pasan" solo porque el motor r
 | Guía con puntas redondas (0.205) | 19 | 0 | 0 | 2 | 79 | Pasa |
 | Diagnóstico (0.28) | 20 | 0 | 0 | 1 | 79 | Pasa |
 
-Las 9 escenas inválidas se rechazan por el defecto que inyecta cada una. En el flujo móvil pasan la hoja guía, la cruz 0.28 y el control tapado, sin excepciones de página. `node --test plaza/piloto/test_*.mjs` en la carpeta combinada: 31 pasan.
+Las 9 escenas inválidas se rechazan por el defecto que inyecta cada una. En el flujo móvil pasan la hoja guía, la cruz 0.28 y el control tapado (rechaza y conserva la calibración), sin excepciones de página. Con el motor 213646b el mismo flujo falla en la hoja guía y en el control, así que la prueba sí puede reprobar. `node --test plaza/piloto/test_*.mjs` en la carpeta combinada: 31 pasan.

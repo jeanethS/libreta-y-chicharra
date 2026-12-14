@@ -2,7 +2,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
-import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
@@ -285,14 +285,19 @@ async function movil(raiz) {
   const perfil = await mkdtemp(join(tmpdir(), 'lona-chrome-'))
   const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + perfil, '--no-first-run', 'about:blank'])
-  const puerto = await new Promise((ok, mal) => {
-    let log = ''
-    chrome.stderr.on('data', d => { log += d; const m = log.match(/127\.0\.0\.1:(\d+)/); if (m) ok(m[1]) })
-    setTimeout(() => mal(Error('Chrome no abrió')), 20000)
+  process.once('exit', () => chrome.kill())
+  const dentroDe = (promesa, que, ms = 20000) => new Promise((ok, mal) => {
+    const reloj = setTimeout(() => mal(Error('Se agotó el tiempo: ' + que)), ms)
+    promesa.then(ok, mal).finally(() => clearTimeout(reloj))
   })
+  const puerto = await dentroDe(new Promise((ok, mal) => {
+    let log = ''
+    chrome.once('error', mal)
+    chrome.stderr.on('data', d => { log += d; const m = log.match(/127\.0\.0\.1:(\d+)/); if (m) ok(m[1]) })
+  }), 'Chrome no abrió')
   const hoja = (await (await fetch(`http://127.0.0.1:${puerto}/json/list`)).json()).find(t => t.type === 'page')
   const ws = new WebSocket(hoja.webSocketDebuggerUrl)
-  await new Promise(ok => ws.onopen = ok)
+  await dentroDe(new Promise(ok => ws.onopen = ok), 'no conecté con Chrome')
   let id = 0
   const pendientes = new Map(), errores = []
   ws.onmessage = e => {
@@ -300,12 +305,19 @@ async function movil(raiz) {
     if (m.method === 'Runtime.exceptionThrown') errores.push(m.params.exceptionDetails.text)
     pendientes.get(m.id)?.(m); pendientes.delete(m.id)
   }
-  const cdp = (method, params = {}) => new Promise((ok, mal) => {
+  const cdp = (method, params = {}) => dentroDe(new Promise((ok, mal) => {
     pendientes.set(++id, m => m.error ? mal(Error(m.error.message)) : ok(m.result))
     ws.send(JSON.stringify({ id, method, params }))
-  })
+  }), method)
   const js = async expression => (await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value
-  const esperar = ms => new Promise(ok => setTimeout(ok, ms))
+  // Sondea la condición hasta que se cumpla; nunca espera un tiempo fijo.
+  async function hasta(condicion, que, ms = 10000) {
+    const limite = Date.now() + ms
+    while (!await js(condicion)) {
+      if (Date.now() > limite) throw Error('Nunca ocurrió: ' + que)
+      await new Promise(ok => setTimeout(ok, 25))
+    }
+  }
 
   await cdp('Runtime.enable')
   await cdp('Page.enable')
@@ -313,7 +325,7 @@ async function movil(raiz) {
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true })
 
   // Fotos derivadas de la hoja guía que dibuja la propia página.
-  async function fotos(brazo, quedan = [2,4,5]) {
+  async function fotos(nombre, brazo, quedan = [2,4,5]) {
     const urls = await js(`(() => {
       const guia = document.getElementById('vista')
       const hacer = tapadas => {
@@ -338,59 +350,72 @@ async function movil(raiz) {
     })()`)
     const rutas = []
     for (const [i, url] of urls.entries()) {
-      const ruta = join(perfil, `foto-${i}.png`)
+      const ruta = join(perfil, `${nombre}-${i}.png`)
       await writeFile(ruta, Buffer.from(url.split(',')[1], 'base64'))
       rutas.push(ruta)
     }
     return rutas
   }
 
+  // Estado de la página: paso (0 vacía, 1 llena, 2 actual, 3 resultado), alerta y resultado por pieza.
+  const estado = () => js(`(() => {
+    const el = i => document.getElementById(i)
+    const piezas = i => [...el(i).querySelectorAll('li')].flatMap(li => li.textContent.match(/[1-5]/g) ?? []).map(Number)
+    return { paso: el('progreso').value, alerta: el('alerta').textContent, resultado: !el('resultado').hidden,
+      descubiertas: piezas('descubiertas'), dudosas: piezas('dudosas'),
+      desborde: document.documentElement.scrollWidth > innerWidth } })()`)
+
   async function subir(ruta) {
     const { root } = await cdp('DOM.getDocument')
     const { nodeId } = await cdp('DOM.querySelector', { nodeId: root.nodeId, selector: '#galeria' })
     await cdp('DOM.setFileInputFiles', { nodeId, files: [ruta] })
-    await esperar(700)
+    await hasta(`!document.getElementById('marcado').hidden`, 'la foto cargada')
     for (const [fx, fy] of [[0,0],[1,0],[1,1],[0,1]]) {
+      const antes = await js(`document.getElementById('estado').textContent`)
       const p = await js(`(() => { const v = document.getElementById('vista'); v.scrollIntoView({block:'center'})
         const r = v.getBoundingClientRect()
         const x = (40 + 600*${fx}) / v.width, y = (40 + 400*${fy}) / v.height
         return [r.x + v.clientLeft + x*v.clientWidth, r.y + v.clientTop + y*v.clientHeight] })()`)
       for (const type of ['mousePressed', 'mouseReleased'])
         await cdp('Input.dispatchMouseEvent', { type, x: p[0], y: p[1], button: 'left', clickCount: 1 })
-      await esperar(120)
+      await hasta(`document.getElementById('estado').textContent !== ${JSON.stringify(antes)}`, 'la esquina marcada')
     }
-    if (await js(`document.getElementById('usar').hidden`)) return { error: await js(`document.getElementById('estado').textContent + ' | ' + document.getElementById('alerta').textContent`) }
+    await hasta(`!document.getElementById('usar').hidden`, 'las cuatro esquinas')
     await js(`document.getElementById('usar').click()`)
-    await esperar(500)
-    return js(`(() => { const t = i => document.getElementById(i).textContent
-      return { fase: t('fase'), estado: t('estado'), alerta: t('alerta'),
-        resultadoVisible: !document.getElementById('resultado').hidden,
-        descubiertas: t('descubiertas'), dudosas: t('dudosas'), sinCambio: t('sinCambio'),
-        desborde: document.documentElement.scrollWidth > innerWidth } })()`)
+    await hasta(`document.getElementById('marcado').hidden`, 'la foto procesada')
+    return estado()
   }
 
   let bien = true
   const capturas = process.env.CAPTURAS ?? await mkdtemp(join(tmpdir(), 'lona-capturas-'))
+  const exacto = e => e.paso === 3 && e.resultado && !e.alerta && !e.desborde &&
+    String(e.descubiertas) === '1,3' && !e.dudosas.length
   try {
-    for (const [nombre, brazo, control] of [['hoja guía de la app', 0], ['cruz de brazo 0.28', .28], ['hoja guía, control tapado', 0, true]]) {
-      await cdp('Page.navigate', { url: `http://127.0.0.1:${servidor.address().port}/piloto/cruces.html` })
-      await esperar(1500)
-      console.log('== ' + nombre + (control ? ' (se espera rechazo)' : ' (retiradas reales: 1 y 3)'))
-      let r
-      for (const [i, ruta] of (await fotos(brazo, control ? [2,4,5,6] : undefined)).entries()) {
-        r = await subir(ruta)
-        console.log(['vacía', 'llena', 'actual'][i], JSON.stringify(r))
-        if (r.error || r.alerta) break
+    const casos = [['hoja guía de la app', 0], ['cruz de brazo 0.28', .28], ['hoja guía, control tapado', 0, true]]
+    for (const [indice, [nombre, brazo, control]] of casos.entries()) {
+      await cdp('Page.navigate', { url: `http://127.0.0.1:${servidor.address().port}/piloto/cruces.html?caso=${indice}` })
+      await hasta(`location.search === '?caso=${indice}' && document.readyState === 'complete' &&
+        document.getElementById('guia').textContent !== ''`, 'la página montada')
+      console.log('== ' + nombre + (control ? ' (se espera rechazo y luego 1 y 3)' : ' (retiradas reales: 1 y 3)'))
+      const buenas = await fotos('buena', brazo)
+      const tapadas = control ? await fotos('control', brazo, [2,4,5,6]) : null
+      const guion = control ? [...buenas.slice(0, 2), tapadas[2], buenas[2]] : buenas
+      const vistos = []
+      for (const ruta of guion) {
+        vistos.push(await subir(ruta))
+        console.log('foto', vistos.length, JSON.stringify(vistos.at(-1)))
+        // Una alerta solo se tolera en la foto con el control tapado.
+        if (vistos.at(-1).alerta && !(control && vistos.length === 3)) break
       }
-      const pasa = !r.desborde && (control
-        ? r.alerta === 'El control está tapado en la foto actual.' && !r.resultadoVisible && r.fase === 'FOTO DE REVISIÓN'
-        : r.descubiertas === 'Pieza 1Pieza 3' && r.dudosas === 'Ninguna')
+      const rechazo = vistos[2]
+      const pasa = vistos.length === guion.length && vistos[0].paso === 1 && vistos[1].paso === 2 &&
+        exacto(vistos.at(-1)) && (!control || (rechazo.paso === 2 && !rechazo.resultado && rechazo.alerta !== ''))
       console.log(pasa ? 'PASA' : 'FALLA')
       bien &&= pasa
-    const captura = await cdp('Page.captureScreenshot', { captureBeyondViewport: true })
-    const destino = join(capturas, nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\W+/g, '-') + '.png')
-    await writeFile(destino, Buffer.from(captura.data, 'base64'))
-    console.log('captura', destino)
+      const captura = await cdp('Page.captureScreenshot', { captureBeyondViewport: true })
+      const destino = join(capturas, nombre.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\W+/g, '-') + '.png')
+      await writeFile(destino, Buffer.from(captura.data, 'base64'))
+      console.log('captura', destino)
     }
     console.log('excepciones de página:', errores.length)
   } finally {
@@ -430,5 +455,5 @@ async function main(argumento, carpeta) {
   process.exitCode = fallas.length ? 1 : 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href)
   await main(process.argv[2], process.argv[3])
