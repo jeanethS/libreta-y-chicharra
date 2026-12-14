@@ -5,9 +5,9 @@ Batería sintética para `revisarMarcas`. Es una simulación: no sustituye la pr
 ## Comandos
 
 ```sh
-node plaza/piloto/ensayo_cruces.mjs --autoprueba
-node plaza/piloto/ensayo_cruces.mjs
-node plaza/piloto/ensayo_cruces.mjs /ruta/a/marcas.mjs
+node plaza/piloto/ensayo/ensayo_cruces.mjs --autoprueba
+node plaza/piloto/ensayo/ensayo_cruces.mjs
+node plaza/piloto/ensayo/ensayo_cruces.mjs /ruta/a/marcas.mjs
 ```
 
 La autoprueba no necesita motor: revisa las cruces dibujadas, que la semilla repita las fotos y que la puntuación responda bien ante cinco dobles.
@@ -20,15 +20,16 @@ Desde la raíz del repo, combina motor y app en una carpeta temporal, sin merges
 MOTOR=213646b APP=94ae788
 T=$(mktemp -d)
 git archive 65d4754 plaza | tar -x -C "$T"
-git archive $MOTOR plaza/piloto/marcas.mjs | tar -x -C "$T"
-git archive $APP plaza/piloto/cruces.html plaza/piloto/cruces.css plaza/piloto/cruces.mjs | tar -x -C "$T"
-node plaza/piloto/ensayo_cruces.mjs "$T/plaza/piloto/marcas.mjs"
-node plaza/piloto/ensayo_cruces.mjs --cruz=0.205,0.035 "$T/plaza/piloto/marcas.mjs"
-node plaza/piloto/ensayo_cruces.mjs --cruz=0.28,0.055 "$T/plaza/piloto/marcas.mjs"
-node plaza/piloto/ensayo_cruces.mjs --movil "$T/plaza"
+for S in $MOTOR $APP; do
+  git diff --name-only --diff-filter=d 65d4754 $S | xargs git archive $S | tar -x -C "$T"
+done
+node plaza/piloto/ensayo/ensayo_cruces.mjs "$T/plaza/piloto/marcas.mjs"
+node plaza/piloto/ensayo/ensayo_cruces.mjs --cruz=0.205,0.035 "$T/plaza/piloto/marcas.mjs"
+node plaza/piloto/ensayo/ensayo_cruces.mjs --cruz=0.28,0.055 "$T/plaza/piloto/marcas.mjs"
+node plaza/piloto/ensayo/ensayo_cruces.mjs --movil "$T/plaza"
 ```
 
-La batería congelada dibuja la cruz con brazo 0.17 y grosor 0.035 de celda. La hoja guía de la app usa esas medidas más puntas redondas (brazo efectivo 0.205). `--cruz` solo cambia la escala para diagnóstico. `--movil` necesita Chrome (o la ruta en `CHROME`): abre `cruces.html` sin ventana, a 390x844, y exige descubiertas 1 y 3 con la hoja guía y con una cruz de brazo 0.28. Es una simulación, no un teléfono físico.
+La batería congelada dibuja la cruz con brazo 0.17 y grosor 0.035 de celda. La hoja guía de la app usa esas medidas más puntas redondas (brazo efectivo 0.205). `--cruz` solo cambia la escala para diagnóstico. `--movil` necesita Chrome (o la ruta en `CHROME`): abre `cruces.html` sin ventana, a 390x844, y exige descubiertas 1 y 3 con la hoja guía y con una cruz de brazo 0.28, y rechazo cuando el control sale tapado. Es una simulación, no un teléfono físico.
 
 ## Escenas
 
@@ -55,3 +56,14 @@ Cada cruz del 1 al 5 de una escena cae en una categoría: acierto, falsa alerta,
 | Diagnóstico (0.28) | 20 | 0 | 0 | 1 | 79 | Pasa, la duda es en sombra fuerte |
 
 Con la batería congelada, las 9 escenas de error "pasan" solo porque el motor rechaza todo por la cruz 1: no prueban el control. En el flujo móvil, la hoja guía se acepta como vacía y falla en la foto 2 con «no veo la cruz 1 en la foto vacía»; para repetir la vacía hay que tocar «Empezar de nuevo».
+
+## Resultado con motor b03ecc0 y app 94ae788
+
+| Corrida | Aciertos | Falsas | Omisiones | Abstenciones | Sin cambio correcto | Veredicto |
+| --- | --- | --- | --- | --- | --- | --- |
+| Batería congelada (0.17) | 19 | 0 | 0 | 2 | 79 | Pasa |
+| Guía con puntas redondas (0.205) | 19 | 0 | 0 | 2 | 79 | Pasa |
+| Diagnóstico (0.28) | 20 | 0 | 0 | 1 | 79 | Pasa |
+
+Las 9 escenas inválidas se rechazan por el defecto que inyecta cada una. En el flujo móvil pasan la hoja guía, la cruz 0.28 y el control tapado, sin excepciones de página. `node --test plaza/piloto/test_*.mjs` en la carpeta combinada: 31 pasan.
+

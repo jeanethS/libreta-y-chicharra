@@ -306,7 +306,7 @@ async function movil(raiz) {
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true })
 
   // Fotos derivadas de la hoja guía que dibuja la propia página.
-  async function fotos(brazo) {
+  async function fotos(brazo, quedan = [2,4,5]) {
     const urls = await js(`(() => {
       const guia = document.getElementById('vista')
       const hacer = tapadas => {
@@ -320,14 +320,14 @@ async function movil(raiz) {
             g.fillRect(x-b, y-11, 2*b, 22); g.fillRect(x-11, y-b, 22, 2*b)
           }
         } else g.drawImage(guia, 0, 0)
-        const color = ['#a8282c','#1e4696','#1c1c1e','#226e46','#966420']
+        const color = ['#a8282c','#1e4696','#1c1c1e','#226e46','#966420','#2d2d32']
         for (const n of tapadas) {
           g.fillStyle = color[n-1]; g.beginPath()
           g.arc(100+200*((n-1)%3), n<4?100:300, 72, 0, 7); g.fill()
         }
         return c.toDataURL('image/png')
       }
-      return [hacer([]), hacer([1,2,3,4,5]), hacer([2,4,5])]
+      return [hacer([]), hacer([1,2,3,4,5]), hacer(${JSON.stringify(quedan)})]
     })()`)
     const rutas = []
     for (const [i, url] of urls.entries()) {
@@ -363,20 +363,27 @@ async function movil(raiz) {
   }
 
   let bien = true
+  const capturas = process.env.CAPTURAS ?? await mkdtemp(join(tmpdir(), 'lona-capturas-'))
   try {
-    for (const [nombre, brazo] of [['hoja guía de la app', 0], ['cruz de brazo 0.28', .28]]) {
+    for (const [nombre, brazo, control] of [['hoja guía de la app', 0], ['cruz de brazo 0.28', .28], ['hoja guía, control tapado', 0, true]]) {
       await cdp('Page.navigate', { url: `http://127.0.0.1:${servidor.address().port}/piloto/cruces.html` })
       await esperar(1500)
-      console.log('== ' + nombre + ' (retiradas reales: 1 y 3)')
+      console.log('== ' + nombre + (control ? ' (se espera rechazo)' : ' (retiradas reales: 1 y 3)'))
       let r
-      for (const [i, ruta] of (await fotos(brazo)).entries()) {
+      for (const [i, ruta] of (await fotos(brazo, control ? [2,4,5,6] : undefined)).entries()) {
         r = await subir(ruta)
         console.log(['vacía', 'llena', 'actual'][i], JSON.stringify(r))
         if (r.error || r.alerta) break
       }
-      const pasa = r.descubiertas === 'Pieza 1Pieza 3' && r.dudosas === 'Ninguna' && !r.desborde
+      const pasa = !r.desborde && (control
+        ? r.alerta === 'El control está tapado en la foto actual.' && !r.resultadoVisible && r.fase === 'FOTO DE REVISIÓN'
+        : r.descubiertas === 'Pieza 1Pieza 3' && r.dudosas === 'Ninguna')
       console.log(pasa ? 'PASA' : 'FALLA')
       bien &&= pasa
+    const captura = await cdp('Page.captureScreenshot', { captureBeyondViewport: true })
+    const destino = join(capturas, nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\W+/g, '-') + '.png')
+    await writeFile(destino, Buffer.from(captura.data, 'base64'))
+    console.log('captura', destino)
     }
     console.log('excepciones de página:', errores.length)
   } finally {
@@ -402,7 +409,7 @@ async function main(argumento, carpeta) {
     process.exitCode = problemas.length ? 1 : 0
     return
   }
-  const ruta = resolve(argumento ?? new URL('./marcas.mjs', import.meta.url).pathname)
+  const ruta = resolve(argumento ?? new URL('../marcas.mjs', import.meta.url).pathname)
   const { revisarMarcas } = await import(pathToFileURL(ruta))
   if (typeof revisarMarcas !== 'function') throw Error('El motor no exporta revisarMarcas.')
   const { total, filas, fallas } = correr(revisarMarcas)
