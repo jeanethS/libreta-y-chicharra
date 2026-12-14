@@ -5,7 +5,9 @@ Buscar F1, comparar los dos puestos y copiar el enlace de una pieza. Con la pest
 
 Las fichas son ficticias. El día de publicación es el 13 de diciembre de 2026 en CDMX. La demo no reserva, no envía mensajes ni cobra.
 
-Las cuatro imágenes WebP son ilustrativas. Los JPG originales siguen en la portada.
+En [la tienda](estudio.html), cambiar de pieza con las flechas o deslizar, abrir una ficha y añadirla a la bolsa. Deslizar o tocar para revisar. La selección se pierde al recargar. El enlace «Buscar por foto» abre el bazar colectivo, que compara únicamente las cuatro piezas de los puestos.
+
+Las imágenes WebP son ilustrativas. Los JPG originales siguen en la portada.
 
 Al final del catálogo está el bazar colectivo de prueba de Xochimilco (`bazar.mjs`, `bazar.css`). «Buscar por foto» compara la foto elegida con las cuatro imágenes de demo en el navegador, con `similitud.mjs` (firma y distancia). La foto no se sube ni se guarda. El resultado es un orden aproximado por color y forma, con las piezas disponibles primero y enlaces a cada ficha. No identifica piezas ni garantiza coincidencias.
 
