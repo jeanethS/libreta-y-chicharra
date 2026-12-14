@@ -4,6 +4,10 @@ Dentro de infra ejecutar npm ci, node_modules/.bin/cdk synth --app 'node plaza.j
 
 Usar las salidas Login, Cliente y ApiUrl en la web. Registrar una cuenta con correo y autenticador. Publicar solo referencias públicas de encuentro. El aviso de llegada se oculta a los 90 segundos. El historial permanece en DynamoDB. Cada puesto admite 50 piezas y 200 solicitudes acumuladas. Migrar el historial a filas independientes antes de ampliar el piloto. No hay cobros.
 
+## Carga por lote
+
+La acción lote de POST /plaza la usa solo la titular con la versión vigente del puesto. Recibe foto (WebP en base64 sin metadatos, con las mismas reglas que la acción foto) e items de 1 a 20 piezas con nombre, categoría, precio en centavos, cantidad y marca [x,y] entre 0 y 10000. Se guarda todo o nada en una sola escritura condicionada por versión. Reemplaza la foto y las marcas, y agrega las piezas al final del inventario. Las piezas existentes conservan ids, stock y reservas, pero dejan de tener marca. Responde 409 si el puesto pasaría de 50 piezas o si la versión cambió. El cuerpo admite 180 000 caracteres para incluir la foto de hasta 160 000 caracteres y 20 nombres con escapes JSON.
+
 ## Lealtad del piloto
 
 La titular activa el programa para su puesto y elige el cupo compartido de las promociones de conjunto y horario. El cupo solo aumenta. Las tarjetas son opcionales y privadas. Cada bolsa reúne solicitudes abiertas de una cuenta en ese puesto. Las confirmadas anteriormente siguen su flujo anterior. La cotización se verifica en el servidor al confirmar. Solo la titular valida la compra al entregar la bolsa. La entrega no llama a proveedores de pago.

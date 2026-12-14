@@ -84,6 +84,42 @@ Registrar versión, dispositivos, latencias, duplicados, correcciones y resultad
 - Bloquear la salida por fuga entre puestos, doble asignación, pérdida de pendientes, rastreo sin consentimiento o cualquier cobro. Desactivar primero las escrituras nuevas, conservar pendientes para conciliación y volver a la versión pública anterior. Mantener las fichas compartidas en modo lectura hasta resolverlas.
 - Al finalizar, revocar accesos de prueba, retirar sesiones de ubicación y eliminar datos sintéticos después de conciliar. Requerir revisión de otra persona antes del merge. El despliegue se decide aparte.
 
+## Propuestas aceptadas y primer corte
+
+Ver [contratos y límites](spec-plaza.md#propuestas-aceptadas). Se propone revisión cruzada entre Jeaneth y Gio. Cada fase incluye una prueba de aceptación y PRs de menos de 400 líneas.
+
+| Estado | Qué hay |
+|---|---|
+| Base del piloto | Lona con marcas, gemelo y medición en `plaza/piloto`, enlaces por pieza, sellos y promociones. |
+| Primer incremento | Detección local, editor revisable y alta de lote. Búsqueda visual y QR del bazar sobre el catálogo de prueba. |
+
+No dar un ítem por hecho hasta verlo con su prueba en verde en `main`. Una demo local no acredita la versión con datos reales.
+
+### Primer corte
+
+| Fase | Dependencia | Prueba de salida |
+|---|---|---|
+| P1. Detección | Ninguna | `detectar` sobre imágenes sintéticas devuelve 0 a 20 pares enteros en 0 a 10000, ordenados de forma estable, y 0 en fondo uniforme. Con 25 objetos recorta a 20. Verificar corrección manual de sombras y piezas juntas. |
+| P2. Editor | P1 | `abrirEscaner` con `p={piezas:[]}` y `publicar=null` no guarda nada. Cada propuesta se edita. Sin revisión explícita no llama a `publicar`. Si `publicar` devuelve `false`, conserva el borrador. Operable con teclado y legible con lector de pantalla. |
+| P3. API de lote | B1, B2 | Todo o nada por titular. Si falla una pieza se descarta el lote completo. Otra titular, sesión vencida, versión vieja, foto con EXIF o GPS, precio fuera del rango del catálogo y más de 20 items se rechazan con su código. Repetir el lote no duplica inventario. Una dueña no modifica el puesto de otra ni consulta sus pedidos. |
+| P4. Bazar demo | A1 | Búsqueda por foto sobre catálogo ficticio sin ninguna petición con la imagen, comprobado en la pestaña de red. QR y enlace abren la misma vista. Texto sin «IA», porcentaje de acierto ni puestos reales. |
+
+P1 y P4 no dependen entre sí y corren en paralelo. P2 puede avanzar con detección simulada. P3 espera a la identidad de puesto de B1 y se integra con la tabla de B2. Archivos por dueño según [paralelo](paralelo.md). Medir con diez fotos de lona ficticias cuántas marcas corrige la dueña y cuánto tarda, frente a marcarlas a mano. Si el escáner no ahorra tiempo, conservar el marcado manual y no ampliar.
+
+### Fases siguientes
+
+| Propuesta | Después de | Prueba de salida |
+|---|---|---|
+| 1 IA para categorías y descripciones | P3 y revisión de privacidad | La foto sale del dispositivo solo con consentimiento de la dueña. Todo texto sugerido se edita antes de publicar. Medir correcciones. |
+| 2 Hilos FB a fila | B4, B5 | Diez capturas sintéticas a filas con alias, pieza y orden, todas revisadas. Sin lectura automática de grupos. Conservar ids y no guardar la imagen. |
+| 6 Inventario por voz | P3 | Dictado a borrador con cantidades. Procesar en el dispositivo o con aviso explícito. Sin red, caer a captura manual. |
+| 3 Probador AR | A1 | Prueba de escala con una pieza de medidas conocidas. Si la cámara falla, mostrar medidas escritas. |
+| 4 Ruta multipedido | C3 | Ordenar cinco recogidas por proximidad y ventanas. Señalar horarios incompatibles, permitir reordenar y comparar el tiempo con la ruta manual. |
+| 8 Recolectora inteligente | 4, HACK-108 | Proponer agrupaciones compatibles con la ruta y capacidad declaradas. Solo compartir detalles de bolsas aceptadas. Probar rechazo y revocación sin doble asignación. |
+| 5 Radar de oportunidades | P4, C1 | Filtrar puestos por categoría y distancia al punto público. Probar permiso denegado, horario vencido y pieza agotada. Ningún resultado muestra la ubicación de una persona. |
+| 7 Búsqueda visual entre puestos | P4 y B3 | Solo piezas públicas de puestos que lo aceptan. Medir aciertos con fotos ficticias antes de describirla en pantalla. |
+| 9 Bazar colectivo real | P4, B6 | Cada puesto se suma y se retira. Vigencia, QR por jornada y revisión de [guardrails](guardrails.md). Cero datos reales sin esa revisión. |
+
 ## Después del piloto
 
 Después de HACK-108, Jeaneth evalúa Crowd con datos sintéticos y Gio revisa la agregación. Usar zonas y semanas fijas, mínimo propuesto de cinco participantes distintos por indicador y ningún filtro que permita reconstruir grupos menores. Mantenerlo apagado con datos reales hasta revisar privacidad, consentimiento y retiro. La apertura a comercios reales, la sincronización por puesto con WooCommerce y cualquier integración de pagos requieren una revisión separada de los [guardrails](guardrails.md).

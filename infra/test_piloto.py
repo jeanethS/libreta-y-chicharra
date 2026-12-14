@@ -83,6 +83,47 @@ class Piloto(unittest.TestCase):
         self.assertEqual(self.llamar()["puestos"][0]["geo"],[19000000,-99000000])
         self.llamar("sol","puesto",400,nombre="Luna",punto="Metro",version=4,geo=[90000001,0])
 
+    FOTO = "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA"
+
+    def lote(self, codigo=200, items=None, **datos):
+        datos = dict(dict(foto=self.FOTO, items=[self.nueva()] if items is None else items), **datos)
+        return self.op("sol","lote",codigo,**datos)
+
+    def nueva(self, **kw):
+        return dict(dict(nombre="Rebozo",categoria="otra",precio=9000,cantidad=2,marca=[10,20]), **kw)
+
+    def test_lote(self):
+        self.crear()
+        self.v = 2
+        self.op("ana","pedir",pieza="F1")
+        self.llamar("ana","lote",403,puesto=self.p,version=3,foto=self.FOTO,items=[self.nueva()])
+        self.llamar("sol","lote",409,puesto=self.p,version=2,foto=self.FOTO,items=[self.nueva()])
+        self.lote(items=[self.nueva(), self.nueva(nombre="Collar",categoria="collar",marca=[0,10000])])
+        puesto = self.llamar("sol")["puestos"][0]
+        self.assertEqual([(x["id"],x["disponibles"]) for x in puesto["piezas"]],[("F1",0),("F2",2),("F3",2)])
+        self.assertEqual(puesto["marcas"],{"F2":[10,20],"F3":[0,10000]})
+        self.assertEqual(puesto["revision"],self.v)
+        self.assertEqual(self.llamar("sol")["pedidos"][0]["estado"],"solicitado")
+        self.lote(items=[self.nueva(marca=[5,5])])
+        self.assertEqual(self.llamar()["puestos"][0]["marcas"],{"F4":[5,5]})
+
+    def test_lote_invalido_no_guarda_nada(self):
+        self.crear()
+        self.v = 2
+        malos = [dict(items=[]), dict(foto=None), dict(foto="invalida"), dict(items=[self.nueva()]*21),
+                 dict(items=[self.nueva(), self.nueva(marca=[0,10001])]), dict(items=[self.nueva(), self.nueva(precio=True)]),
+                 dict(items=[self.nueva(), dict(self.nueva(), extra=1)]), dict(items=[self.nueva(), "x"]),
+                 dict(items=[self.nueva(categoria="otro")]), dict(items=[self.nueva(cantidad=0)]),
+                 dict(items=[self.nueva(marca=[1])])]
+        for mal in malos:
+            self.lote(400,**mal)
+        self.op("sol","lote",400,items=[self.nueva()])
+        puesto = self.llamar()["puestos"][0]
+        self.assertEqual((len(puesto["piezas"]),puesto["version"],"marcas" in puesto),(1,2,False))
+        for n in (20,20,10):
+            self.lote(409 if n == 10 else 200,items=[self.nueva()]*n)
+        self.assertEqual(len(self.llamar()["puestos"][0]["piezas"]),41)
+
     def test_cerca(self):
         self.crear()
         self.llamar("ana","pedir",puesto=self.p,pieza="F1",version=2)
@@ -173,3 +214,10 @@ class Piloto(unittest.TestCase):
         self.assertEqual(self.llamar("luz")["pedidos"][0]["estado"],"solicitado")
         self.assertNotIn("tarjeta",self.llamar("luz")["puestos"][0])
         self.assertEqual(self.llamar("ana")["pedidos"][0]["oferta"]["total"],8000)
+
+    def test_lote_con_nombres_escapados_y_foto_maxima(self):
+        self.crear()
+        self.v = 2
+        items = [self.nueva(nombre="Á"*60, marca=[i, i]) for i in range(20)]
+        with patch("lambdas.plaza.validar_foto"):
+            self.lote(items=items, foto="A"*160000)

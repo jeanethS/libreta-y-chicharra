@@ -150,12 +150,7 @@ def par(valores, limites):
         exigir(type(valor) is int and menor <= valor <= mayor)
 
 
-def guardar_foto(p, d):
-    foto = d.get("foto")
-    if foto is None and "foto" in d:
-        for k in ("foto","marcas","revision"):
-            p.pop(k, None)
-        return
+def validar_foto(foto):
     exigir(isinstance(foto, str) and 0 < len(foto) <= 160000)
     b = base64.b64decode(foto, validate=True)
     # Solo WebP con un bloque VP8 sin EXIF, XMP ni animación.
@@ -165,11 +160,43 @@ def guardar_foto(p, d):
     exigir(n + n % 2 == len(b)-20)
     for i in (26,28):
         exigir(0 < int.from_bytes(b[i:i+2],"little") <= 1600)
+
+
+def guardar_foto(p, d):
+    foto = d.get("foto")
+    if foto is None and "foto" in d:
+        for k in ("foto","marcas","revision"):
+            p.pop(k, None)
+        return
+    validar_foto(foto)
     marcas = d.get("marcas")
     exigir(isinstance(marcas,dict) and marcas and marcas.keys() <= {x["id"] for x in p["piezas"]})
     for xy in marcas.values():
         par(xy, [(0,10000)]*2)
     p.update(foto=foto, marcas=marcas, revision=p["version"]+1)
+
+
+def pieza_nueva(id, d):
+    categoria = d.get("categoria","otra")
+    exigir(categoria in ("otra","collar","anillo","aretes"))
+    precio, cantidad = d.get("precio"),d.get("cantidad")
+    exigir(type(precio) is int and 0 < precio <= 99999999)
+    exigir(type(cantidad) is int and 1 <= cantidad <= 100)
+    return dict(id=id, nombre=texto(d.get("nombre"),60), precio=precio, disponibles=cantidad, categoria=categoria)
+
+
+def guardar_lote(p, d):
+    items = d.get("items")
+    exigir(isinstance(items, list) and 1 <= len(items) <= 20)
+    exigir(len(p["piezas"]) + len(items) <= 50, 409)
+    validar_foto(d.get("foto"))
+    piezas, marcas = list(p["piezas"]), {}
+    for it in items:
+        exigir(isinstance(it, dict) and it.keys() == {"nombre","categoria","precio","cantidad","marca"})
+        piezas.append(pieza_nueva("F"+str(len(piezas)+1), it))
+        par(it["marca"], [(0,10000)]*2)
+        marcas[piezas[-1]["id"]] = it["marca"]
+    p.update(piezas=piezas, foto=d["foto"], marcas=marcas, revision=p["version"]+1)
 
 
 def operar(p, persona, vende, d):
@@ -207,16 +234,14 @@ def operar(p, persona, vende, d):
         exigir(titular,403)
         guardar_foto(p,d)
         return
+    if accion == "lote":
+        exigir(titular,403)
+        guardar_lote(p,d)
+        return
     if accion == "pieza":
         exigir(titular,403)
-        categoria = d.get("categoria","otra")
-        exigir(categoria in ("otra","collar","anillo","aretes"))
-        precio, cantidad = d.get("precio"),d.get("cantidad")
-        exigir(type(precio) is int and 0 < precio <= 99999999)
-        exigir(type(cantidad) is int and 1 <= cantidad <= 100)
         exigir(len(p["piezas"]) < 50, 409)
-        p["piezas"].append(dict(id="F"+str(len(p["piezas"])+1), nombre=texto(d.get("nombre"),60),
-                                precio=precio, disponibles=cantidad,categoria=categoria))
+        p["piezas"].append(pieza_nueva("F"+str(len(p["piezas"])+1), d))
         return
     if accion == "pedir":
         exigir(p["titular"] != persona,403)
@@ -269,7 +294,7 @@ def handler(event, context):
             return respuesta(200,consultar(tabla,None,False))
         persona, vende = identidad(event)
         body = event.get("body") or ""
-        exigir(len(body) <= 164000 and not event.get("isBase64Encoded"))
+        exigir(len(body) <= 180000 and not event.get("isBase64Encoded"))
         d = json.loads(body)
         exigir(isinstance(d,dict) and isinstance(d.get("accion"),str))
         if d["accion"] != "ver":
