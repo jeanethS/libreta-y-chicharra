@@ -1,3 +1,4 @@
+import { abrirMapa } from './mapa.mjs'
 import { agrupar, beneficios, resumen } from './lealtad.mjs'
 import { ficha, ruta, compartir } from './enlaces.mjs'
 import { prepararMedicion } from './medir.mjs'
@@ -48,7 +49,7 @@ function puesto(p,seleccion) {
     ${p.propio && p.piezas.length ? boton('editar','Crear o cambiar gemelo') : ''}
     ${p.propio ? boton('escanear','Escanear puesto con foto') : ''}
     ${p.propio && p.revision ? boton('quitar','Retirar foto') : ''}
-    ${p.revision ? `<div class="gemelo" id="foto-${p.id}">Cargando foto…</div>` : ''}
+    ${p.revision ? `<div class="gemelo" id="foto-${p.id}">Cargando foto…</div>${boton('mapa','Ver mapa 3D')}` : ''}
     ${p.piezas.map(x => {
       const pedidoActual = pedidos.some(a=>a.pieza===x.id && ['solicitado','confirmado'].includes(a.estado))
       return `<article id="${p.id}-${x.id}" class="${seleccion===x?'seleccion':''}"><div><a href="${ruta(p,x)}">${x.id} · ${escapar(x.nombre)}</a>${x.descripcion ? `<br>${escapar(x.descripcion)}` : ''}<br>${precio.format(x.precio/100)} MXN · ${x.disponibles ? x.disponibles+' disponibles' : 'Agotada por ahora'}</div>
@@ -165,6 +166,11 @@ $('#lista').onclick = async e => {
   const s = e.target.closest('section')
   const puesto = s.id.slice(2)
   const p = datos.puestos.find(p=>p.id===puesto)
+  if (accion==='mapa') {
+    const foto=s.querySelector('.gemelo img')
+    if(foto) abrirMapa(foto,p)
+    return
+  }
   if (accion==='compartir') return compartir(p,p.piezas.find(x=>x.id===id))
   if (!token) return entrar()
   if (accion==='programa') {
@@ -212,6 +218,11 @@ $('#lista').onclick = async e => {
   actualizar({accion,puesto,version:Number(s.dataset.version),[accion==='pedir'?'pieza':'pedido']:id})
 }
 
+window.addEventListener('hashchange',()=>{
+  if(location.hash==='#mapa' && !$('#mapa').open) abrirMapa()
+  else if(location.hash!=='#mapa') $('#mapa').close()
+})
+if(location.hash==='#mapa') abrirMapa()
 prepararMedicion()
 $('#probarEscaner').onclick = () => abrirEscaner({piezas:[]},null)
 try { token = await sesion() }
