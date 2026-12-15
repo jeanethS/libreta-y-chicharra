@@ -36,13 +36,30 @@ label{margin:12px 0}
 #aviso,.duda{color:#a30d43;font-weight:650}
 #aviso:empty{margin:0}
 small{display:block;color:#665454;font-size:14px}
+#foto{width:100%;height:auto;font:inherit}
+#previa{max-width:100%;height:auto}
+#pieza{width:90px;height:44px;font:inherit}
 </style>
 <main><a href="/">Volver a Plaza</a>
 <header><strong>chicharra</strong><button id="reinicio">Reiniciar</button></header>
 <h1>Fila por foto</h1>
-<p>Demo local · Solo alias inventados. Al recargar se borra el ensayo.</p>
-<article><div><strong>Aretes de corona</strong>Foto A1 · $35 MXN el par</div>
+<p>Demo local · Solo alias inventados. Solo los totales quedan en esta pestaña.</p>
+<article><div><strong>Aretes de corona</strong><span id="codigo">Foto A1</span> · $35 MXN el par</div>
 <span><strong id="saldo">3 / 3</strong>libres</span></article>
+<details id="captura">
+<summary>Leer captura de Facebook</summary>
+<p>Elige una captura ficticia de una pieza. La imagen se procesa aquí. No se guarda ni se sube. Se descarta al preparar la fila o al cancelar.</p>
+<label for="foto">Captura opcional (PNG, JPG o WebP)</label>
+<input id="foto" type="file" accept="image/png,image/jpeg,image/webp" autocomplete="off">
+<img id="previa" hidden alt="Vista previa de la captura">
+<p id="lectura" role="status"></p>
+<label>Código de pieza <input id="pieza" value="A1" maxlength="7" autocomplete="off"></label>
+<label for="extraido">Revisa, pega o transcribe el texto. Usa «Sol: Yo» o escribe el alias y el comentario en líneas consecutivas.</label>
+<small>Marca cada respuesta con «Respuesta:» o «Autora:». Quita los botones y las horas. Al preparar solo quedan turnos anónimos y etiquetas.</small>
+<textarea id="extraido" rows="6" autocomplete="off" spellcheck="false" autocorrect="off" placeholder="Sol: Yo&#10;Autora: Anotado&#10;Luz: Mío"></textarea>
+<button id="preparar" class="primary">Preparar fila anónima</button>
+<button id="cancelar">Cancelar captura</button>
+</details>
 <details id="entrada">
 <summary>Copilot · Pegar hilo</summary>
 <label for="texto">Una línea por intervención. Usa «Autora» o «Respuesta» para separar respuestas de pedidos.</label>
@@ -55,13 +72,14 @@ Flor: Yo</textarea>
 <button id="importar" class="primary">Preparar borrador</button>
 </details>
 <p id="aviso" role="status"></p>
-<section>
+<section id="borrador">
 <strong id="resumen"></strong>
 <details id="respuestas"><summary id="cantidad"></summary><ol id="ecos"></ol></details>
 <ol id="fila" aria-label="Orden de solicitudes"></ol>
 <label><input type="checkbox" id="orden">Verifiqué el orden en la publicación y revisé las respuestas.</label>
 <button id="confirmar" class="primary">Confirmar apartados</button>
 </section>
+<p id="impacto" hidden><a href="../impacto/">Terminar medición y ver impacto</a></p>
 <details id="registro">
 <summary>Ver historial · Replay</summary>
 <ol id="eventos"></ol>

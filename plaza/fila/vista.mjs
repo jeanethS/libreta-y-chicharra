@@ -1,7 +1,22 @@
-import {leer, confirmar, liberar, saldo} from './fila.mjs'
+import {leer, leerCaptura, textoDetectado, confirmar, liberar, saldo} from './fila.mjs'
 
 const el = id => document.getElementById(id)
-let lote
+let lote, inicio
+
+function guardarImpacto() {
+  const segundos = Math.ceil((performance.now() - inicio) / 1000)
+  const liberaciones = lote.eventos.filter(e => e.estado === 'liberado').length
+  const apartados = lote.eventos.length - liberaciones
+  try {
+    sessionStorage.setItem('plaza.impacto.v1', JSON.stringify({segundos, apartados, liberaciones}))
+  } catch {
+    el('aviso').textContent += ' No se pudieron guardar los totales en esta pestaña.'
+  }
+}
+el('impacto').querySelector('a').onclick = () => {
+  if (inicio !== null) guardarImpacto()
+  inicio = null
+}
 
 function agregar(padre, etiqueta, texto) {
   const nodo = document.createElement(etiqueta)
@@ -12,6 +27,8 @@ function agregar(padre, etiqueta, texto) {
 
 function mostrar(mensaje = '') {
   el('aviso').textContent = mensaje
+  el('codigo').textContent = 'Foto ' + (lote.fila[0].pieza || 'A1')
+  el('captura').hidden = lote.eventos.length > 0
   el('saldo').textContent = saldo(lote) + ' / 3'
   el('orden').checked = false
   el('texto').disabled = el('importar').disabled = lote.eventos.length > 0
@@ -27,7 +44,7 @@ function mostrar(mensaje = '') {
   for (const [i, pedido] of lote.fila.entries()) {
     const item = agregar(el('fila'), 'li', '')
     agregar(item, 'strong', (i+1) + '. ' + pedido.alias)
-    agregar(item, 'small', pedido.texto)
+    agregar(item, 'small', pedido.pieza ? `Línea ${pedido.linea} · ${pedido.pieza} · ${pedido.texto}` : pedido.texto)
     const acciones = agregar(item, 'div', '')
     acciones.className = 'acciones'
     if (version === 0) {
@@ -61,6 +78,7 @@ function mostrar(mensaje = '') {
           if (confirm('¿Liberar el par de ' + pedido.alias + '?')) {
             liberar(lote, pedido.alias, version)
             mostrar('Par liberado. Confirma de nuevo para pasar al siguiente turno.')
+            el('impacto').hidden = inicio === null
           }
         }
       }
@@ -83,35 +101,99 @@ function actualizar() {
   el('confirmar').textContent = pendientes ? 'Revisa la fila antes de confirmar' : pares ? `Confirmar ${pares} de ${pedidos} solicitudes` : 'Sin apartados pendientes'
 }
 
-function cargar() {
+const foto = el('foto'), previa = el('previa'), extraido = el('extraido')
+
+function descartar() {
+  if (previa.hasAttribute('src')) URL.revokeObjectURL(previa.src)
+  previa.removeAttribute('src')
+  previa.hidden = true
+  foto.value = extraido.value = el('lectura').textContent = ''
+  extraido.disabled = el('preparar').disabled = false
+}
+
+function editar(captura) {
+  el('orden').checked = false
+  el('confirmar').disabled = true
+  el('borrador').hidden = true
+  el('entrada').hidden = captura
+  el('captura').hidden = !captura
+  el('aviso').textContent = 'Prepara el nuevo borrador antes de confirmar.'
+}
+
+foto.onchange = async () => {
+  const archivo = foto.files[0]
+  if (!archivo) return
+  editar(true)
+  descartar()
+  if (!['image/jpeg','image/png','image/webp'].includes(archivo.type)) {
+    el('lectura').textContent = 'Elige un archivo JPG, PNG o WebP.'
+    return
+  }
+  const url = URL.createObjectURL(archivo)
+  previa.src = url
+  extraido.disabled = el('preparar').disabled = true
+  el('lectura').textContent = 'Leyendo la captura…'
   try {
-    lote = leer(el('texto').value)
+    await previa.decode()
+    if (previa.src !== url) return
+    previa.hidden = false
+    if (window.TextDetector) {
+      const bloques = await new TextDetector().detect(previa)
+      if (previa.src === url) extraido.value = textoDetectado(bloques)
+    }
+  } catch {
+    if (previa.src === url && previa.hidden) {
+      descartar()
+      el('lectura').textContent = 'No se pudo abrir la imagen. Prueba otra o pega el texto.'
+    }
+  } finally {
+    if (previa.src === url) {
+      extraido.disabled = el('preparar').disabled = false
+      el('lectura').textContent = extraido.value ? 'Comprueba el orden y corrige el texto.'
+        : 'Sin lectura automática. Copia el texto desde Fotos o transcribe la captura.'
+    }
+  }
+}
+
+function cerrarCaptura() {
+  descartar()
+  el('captura').open = el('entrada').hidden = el('borrador').hidden = false
+}
+extraido.oninput = el('pieza').oninput = () => editar(true)
+el('cancelar').onclick = () => {
+  cerrarCaptura()
+  el('aviso').textContent = 'Captura descartada.'
+}
+
+function cargar(captura = false) {
+  try {
+    lote = captura ? leerCaptura(extraido.value, el('pieza').value.trim().toUpperCase()) : leer(el('texto').value)
+    inicio = performance.now()
+    cerrarCaptura()
     el('entrada').open = false
     mostrar()
   } catch (error) {
     el('aviso').textContent = error.message
   }
 }
-el('texto').oninput = () => {
-  el('orden').checked = false
-  el('orden').disabled = el('confirmar').disabled = true
-  el('aviso').textContent = 'Prepara el nuevo borrador antes de confirmar.'
-}
-el('importar').onclick = () => {
-  cargar()
-  el('orden').disabled = el('entrada').open
-}
+el('texto').oninput = () => editar(false)
+el('importar').onclick = () => cargar()
+el('preparar').onclick = () => cargar(true)
+window.addEventListener('pagehide', descartar)
 el('orden').onchange = actualizar
 el('confirmar').onclick = () => {
   lote.dudas = []
   confirmar(lote, lote.eventos.length)
   mostrar('Apartados simulados. La confirmación privada sigue pendiente.')
+  el('impacto').hidden = inicio === null
   el('registro').open = true
 }
 el('reinicio').onclick = () => {
   if (confirm('¿Borrar el ensayo y volver al ejemplo?')) {
+    try { sessionStorage.removeItem('plaza.impacto.v1') } catch {}
+    el('impacto').hidden = true
+    el('pieza').value = 'A1'
     el('texto').value = el('texto').defaultValue
-    el('orden').disabled = false
     cargar()
   }
 }
