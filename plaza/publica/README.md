@@ -16,3 +16,9 @@ Al final del catálogo está el bazar colectivo de prueba de Xochimilco (`bazar.
 Desde la raíz, ejecutar `node --test plaza/publica/test_*.mjs`. Tras preparar el sitio, comprobar que salieron las imágenes, fuentes y licencias con `PLAZA_PAQUETE=/ruta/al/destino node --test plaza/publica/test_recursos.mjs`.
 
 El menú abre cuatro simulaciones independientes en `fila/`, `tarjetas/`, `entregas/` y `red/`. Usar Atrás para volver. Cada simulación usa datos en memoria y reinicia al recargar. Probar la navegación con los cuatro módulos presentes.
+
+## La última pieza
+
+Abre [la prueba de dos pagos](ultima.html). Aparta el cuarzo para Ana, intenta entregarlo antes de la confirmación y simula el pago A. Repite el aviso A y luego simula un pago B al mismo QR. Debe quedar una venta y un pago por revisar. Registra la entrega para ver un solo sello. Activa el sonido si quieres escuchar el timbre de la primera venta.
+
+La escena funciona en el navegador con datos ficticios. No llama al bot, a WooCommerce ni a pey. La prueba separada `infra.test_ultima_pieza` recorre el flujo de Bazar con proveedores simulados. La grabación de producción se hace aparte.

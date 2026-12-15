@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La última pieza · Libreta y Chicharra</title>
+<link rel="stylesheet" href="ultima.css">
+</head>
+<body>
+<header>
+  <div class="marca">
+<svg aria-hidden="true" viewBox="0 0 56 56" fill="none">
+<g class="delicate" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+<g id="wing"><path d="M28 17C21 6 9 6 3 8c0 12 4 26 24 31C24 26 14 17 3 8M7 12l14 5m-8 2 6 13M16 22l8 3M10 29l11 11M28 13q0-7-6-10"/><path d="M24 38q-2 9-9 12c-3-5-3-12-1-17"/></g>
+<use href="#wing" transform="translate(56) scale(-1 1)"/><path d="M28 13q-8 5 0 29 8-24 0-29" fill="currentColor"/><circle cx="28" cy="12" r="2.7" fill="currentColor"/></g>
+
+</svg><span>Chicharra</span></div>
+  <span class="prueba">Simulación · Sin dinero real</span>
+  <div class="controles">
+  <button id="sonido" aria-label="Sonido de venta" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="mute" d="m17 10 5 5m0-5-5 5"/><path class="ondas" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg>
+    <span>Sonido</span>
+  </button>
+  <button id="reiniciar" aria-label="Reiniciar la demostración">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.3 M3 4v8h8"/></svg>
+    <span>Reiniciar</span>
+  </button>
+  </div>
+</header>
+<main>
+  <figure>
+    <img src="cuarzo-morado.webp" alt="Un cuarzo morado sobre la mesa del puesto">
+    <div class="sello" aria-hidden="true"><span id="estado">Última<br>pieza</span></div>
+    <figcaption>
+      <span><b>Ana</b> ¡Mío! <time>12:03</time></span>
+      <span><b>Laura</b> ¡Mío también! <time>12:04</time></span>
+    </figcaption>
+  </figure>
+  <section aria-label="La última pieza">
+    <div class="linea"><span>Puesto Aurora &nbsp; / &nbsp; F1</span><span id="paso">01 / 04</span></div>
+    <div class="progreso" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div aria-live="polite" aria-atomic="true">
+      <h1 id="titulo">Un cuarzo.<br>Dos «mío».</h1>
+      <p id="mensaje">Ana lo pidió primero. Confirma el orden del chat para guardar su pieza y dejar a Laura en fila.</p>
+    </div>
+    <div class="recibo">
+      <div class="renglon"><b id="bolsa">Cuarzo morado</b> <span>$0.01 MXN</span></div>
+      <div class="renglon" id="historial">1 pieza disponible</div>
+      <dl>
+        <div><dt>Ventas</dt><dd id="ventas">0</dd></div>
+        <div><dt>Entregas</dt><dd id="entregas">0</dd></div>
+        <div><dt>Por revisar</dt><dd id="revision">0</dd></div>
+      </dl>
+    </div>
+    <button id="avanzar"><span>Apartar para Ana</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg>
+    </button>
+    <button id="intentar" hidden>Intentar entregar antes del pago</button>
+    <div class="alternas" hidden>
+      <button id="repetir">Repetir aviso A</button>
+      <button id="otro">Simular otro pago B</button>
+    </div>
+    <noscript>Activa JavaScript para probar el recorrido.</noscript>
+  </section>
+</main>
+<footer><span>Libreta y Chicharra · Bazar de prueba</span><span>Datos ficticios. No se genera ningún QR ni se envían pagos.</span></footer>
+<script>
+const $ = s => document.querySelector(s)
+const pasos = [
+  ['Un cuarzo.\nDos «mío».', $('#mensaje').textContent, 'Última\npieza', 'Apartar para Ana'],
+  ['«Ya pagué».\n¿Lo entrego?', 'La vendedora autorizó el QR de prueba. El mensaje de Ana no confirma el pago. Espera el aviso de pey.', 'Apartado', 'Simular pago A por CoDi'],
+  ['Vendido.\nUna sola vez.', 'pey confirmó el pago A. El pedido de Ana está pagado. Prueba qué ocurre con otro aviso o con un segundo pago.', 'Vendido', 'Registrar entrega a Ana'],
+  ['Una entrega.\nUn sello.', 'Ana recibió el cuarzo. Su bolsa suma un solo sello. La pieza ya no está disponible.', 'Entregado', 'Volver a probar']
+]
+const chat = $('figcaption').innerHTML
+let paso = 0, revisar = false
+const sonido = $('#sonido')
+sonido.hidden = !window.AudioContext
+sonido.onclick = () => sonido.setAttribute('aria-pressed', sonido.getAttribute('aria-pressed') === 'false')
+function timbre() {
+  if (sonido.getAttribute('aria-pressed') !== 'true') return
+  const audio = new AudioContext()
+  const nota = audio.createOscillator(), volumen = audio.createGain()
+  const inicio = audio.currentTime
+  nota.connect(volumen).connect(audio.destination)
+  nota.frequency.setValueAtTime(660, inicio)
+  nota.frequency.setValueAtTime(990, inicio + .095)
+  volumen.gain.setValueAtTime(.001, inicio)
+  volumen.gain.exponentialRampToValueAtTime(.085, inicio + .015)
+  volumen.gain.exponentialRampToValueAtTime(.001, inicio + .47)
+  nota.onended = () => audio.close()
+  nota.start()
+  nota.stop(inicio + .5)
+}
+function mostrar(titulo, mensaje) {
+  const [nombre, texto, estado, accion] = pasos[paso]
+  document.body.dataset.paso = paso
+  $('#titulo').textContent = titulo || nombre
+  $('#mensaje').textContent = mensaje || texto
+  $('#estado').textContent = estado
+  $('#paso').textContent = '0' + (paso + 1) + ' / 04'
+  $('#avanzar span').textContent = accion
+  $('#intentar').hidden = paso !== 1
+  $('.alternas').hidden = paso < 2
+  const pago = '<span><b>Pago A</b> $0.01 aplicado</span>'
+  const segundo = revisar ? '<span><b>Pago B</b> $0.01 por revisar</span>' : ''
+  $('figcaption').innerHTML = [
+    chat,
+    '<span><b>Ana</b> ¡Ya pagué!</span><span><b>Bolsa F1</b> En espera de pey</span>',
+    pago + segundo,
+    '<span><b>F1</b> Entregada a Ana</span>' + segundo
+  ][paso]
+  $('#bolsa').textContent = paso ? 'Bolsa de Ana · F1' : 'Cuarzo morado'
+  $('#historial').textContent = ['1 pieza disponible', 'Pago pendiente · Laura en fila', 'Pago A aplicado', 'Pago A aplicado · 1 sello'][paso]
+    + (revisar ? ' · B en revisión' : '')
+  $('#ventas').textContent = Number(paso >= 2)
+  $('#entregas').textContent = Number(paso === 3)
+  $('#revision').textContent = Number(revisar)
+  $('#revision').parentElement.classList.toggle('alerta', revisar)
+  document.querySelectorAll('i').forEach((el, i) => el.classList.toggle('lleno', i <= paso))
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('.sello').animate([{scale: '1.25', opacity: .2}, {scale: '.94'}, {scale: '1'}], {duration: 310})
+  }
+}
+function reiniciar() {
+  paso = 0
+  revisar = false
+  mostrar()
+}
+$('#reiniciar').onclick = reiniciar
+$('#avanzar').onclick = () => {
+  if (paso === 3) return reiniciar()
+  paso++
+  mostrar()
+  if (paso === 2) timbre()
+}
+$('#intentar').onclick = () => mostrar('Todavía no.', 'El pago sigue pendiente. Conserva el cuarzo apartado para Ana hasta que pey confirme la operación.')
+$('#repetir').onclick = () => mostrar('El mismo aviso.\nLa misma venta.', 'Es el mismo pago A. Aunque el aviso vuelva a llegar, la venta se cuenta una sola vez.')
+$('#otro').onclick = () => {
+  revisar = true
+  mostrar('Dos pagos.\nUna venta.', 'B es otra transferencia al mismo QR. Hay que revisar el pago B en pey. No genera otra venta ni una devolución automática.')
+}
+mostrar()
+</script>
+</body>
+</html>
