@@ -1,0 +1,94 @@
+const exigir = (ok, mensaje) => { if (!ok) throw Error(mensaje) }
+const esperar = async condicion => {
+  const fin = Date.now()+4000
+  while (!condicion()) {
+    if (Date.now()>fin) throw Error('No avanzó el alta de venta')
+    await new Promise(r=>setTimeout(r,25))
+  }
+}
+
+export async function probarVenta() {
+  const enlace = document.querySelector('.portada a[href="/#vender"]')
+  exigir(enlace, 'Falta la entrada a la beta desde la portada')
+  enlace.click()
+  await esperar(()=>document.querySelector('#vender button[data-registro]'))
+  exigir(!document.querySelector('#puesto'), 'Una visita no puede abrir un puesto')
+  exigir(document.querySelector('#vender').textContent.includes('invitación'), 'Falta explicar el acceso')
+  const marco = document.createElement('iframe')
+  marco.width = 320
+  document.body.append(marco)
+  const titular = 'a'.repeat(24), ajena = 'b'.repeat(24)
+  const otra = {id:ajena,nombre:'Otro bazar',punto:'Centro',version:2,piezas:[],propio:false}
+  const datos = {vende:false,puestos:[otra],pedidos:[]}
+  const acciones = []
+  let sinRed = true
+  const simulada = async (_, opciones) => {
+    if (sinRed) throw Error('Sin red')
+    const d = JSON.parse(opciones.body)
+    acciones.push(d.accion)
+    if (d.accion==='puesto') datos.puestos.push({id:titular,propio:true,nombre:d.nombre,punto:d.punto,version:1,piezas:[]})
+    if (d.accion==='pieza' && d.puesto===titular) {
+      datos.puestos[1].piezas.push({id:'F1',nombre:d.nombre,precio:d.precio,disponibles:1})
+      datos.puestos[1].version++
+    }
+    return Response.json(datos)
+  }
+  try {
+    const pagina = await (await fetch('/')).text()
+    const cargar = async () => {
+      await new Promise(resolve=>{
+        marco.onload = resolve
+        marco.srcdoc = pagina.replace('<script type="module" src="/piloto/app.mjs"></script>','')
+      })
+      const w = marco.contentWindow
+      w.fetch = simulada
+      w.location.hash='vender'
+      const script = w.document.createElement('script')
+      script.type='module'
+      script.src='/piloto/app.mjs'
+      w.document.head.append(script)
+      await esperar(()=>!w.document.querySelector('#estado').textContent.startsWith('Conectando'))
+      exigir(w.document.querySelector('#acceso').textContent==='Salir', 'Se perdió el acceso a la sesión')
+      return selector=>w.document.querySelector(selector)
+    }
+    sessionStorage.setItem('sesion','sesion-ficticia')
+    let $ = await cargar()
+    exigir(!$('#panel form') && !$('#vender').hidden && $('#estado').textContent.includes('Sin conexión'), 'La sesión debe seguir visible sin conexión')
+    sinRed=false
+    $ = await cargar()
+    exigir($('#vender [data-solicitud]') && !$('#panel form'), 'Falta la solicitud privada sin acceso de venta')
+    exigir(!$('#lista .puesto'), 'La vista de venta muestra puestos de otra persona')
+    Object.defineProperty(marco.contentWindow.navigator, 'clipboard', {value:null})
+    $('#vender [data-solicitud]').click()
+    exigir($('#vender output').textContent.includes('quiero abrir mi puesto'), 'Falta el mensaje si no se puede copiar')
+    datos.vende=true
+    $ = await cargar()
+    exigir($('#puesto') && !$('#pieza'), 'El puesto se crea antes de publicar')
+    $('#puesto [name=nombre]').value='Yayita'
+    $('#puesto [name=punto]').value='Metro Chabacano, sábado'
+    $('#puesto').requestSubmit()
+    await esperar(()=>$('#pieza'))
+    $('#pieza [name=nombre]').value='Aretes'
+    $('#pieza [name=precio]').value='20'
+    $('#pieza').requestSubmit()
+    await esperar(()=>$('#vender [data-compartir]'))
+    exigir($('#lista .puesto').id==='p-'+titular && !$('#p-'+ajena), 'El panel debe aislar la tienda propia')
+    $('#vender [data-compartir]').click()
+    exigir($('#compartir textarea').value.includes('/p/'+titular+'/'), 'El enlace debe abrir el puesto de la titular')
+    $('#compartir').close()
+    exigir($('#vender').textContent.includes('Sin cobros'), 'Falta aclarar el alcance de la beta')
+    exigir($('#vender').scrollWidth<=$('#vender').clientWidth+1, 'La guía se desborda en celular')
+    datos.pedidos = [{id:'P1',puesto:titular,pieza:'F1',estado:'solicitado'}]
+    $ = await cargar()
+    exigir($('#vender [data-apartados]') && $('[data-accion=confirmar]'), 'El apartado debe llegar al panel de la titular')
+    $('#vender [data-apartados]').click()
+    exigir($('.apartados')===marco.contentDocument.activeElement, 'No se llegó a los apartados')
+    marco.width=1240
+    exigir(!$('#demo').getClientRects().length, 'La demo no debe aparecer en el panel de escritorio')
+    exigir(acciones.join(',')==='ver,ver,puesto,pieza,ver','Acción inesperada durante el alta')
+  } finally {
+    sessionStorage.removeItem('sesion')
+    marco.remove()
+    location.hash=''
+  }
+}

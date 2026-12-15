@@ -1,3 +1,4 @@
+import { mostrarVenta } from './venta.mjs'
 import { abrirMapa } from './mapa.mjs'
 import { agrupar, beneficios, resumen } from './lealtad.mjs'
 import { ficha, ruta, compartir, patron } from './enlaces.mjs'
@@ -14,7 +15,7 @@ const estado = $('#estado')
 const escapar = texto => texto.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const precio = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'})
 let token, datos, ocupado = false, pendiente = null
-$('#registro button').onclick = () => entrar(true)
+$('#registro').onclick = () => entrar(true)
 $('#acceso').onclick = () => token ? salir() : entrar()
 
 function boton(accion, titulo, id='') {
@@ -40,12 +41,12 @@ function pedido(filas, p) {
     ${confirmado ? boton('liberar','Liberar bolsa',a.id) : ''}</article>`
 }
 
-function puesto(p,seleccion) {
+function puesto(p,seleccion,venta) {
   const pedidos = datos.pedidos.filter(a => a.puesto===p.id)
   return `<section class="puesto" id="p-${p.id}" data-version="${p.version}">
-    <small>${p.propio?'MI PUESTO':'PUESTO'}</small>
-    <h2>${escapar(p.nombre)}</h2><p>Encuentro · ${escapar(p.punto)}</p>
-    ${boton('compartir','Compartir puesto')}
+    ${venta ? '<h2>Catálogo</h2>' : `<small>${p.propio?'MI PUESTO':'PUESTO'}</small><h2>${escapar(p.nombre)}</h2>`}
+    <p>Encuentro · ${escapar(p.punto)}</p>
+    ${venta ? '' : boton('compartir','Compartir puesto')}
     ${beneficios(p,pedidos,boton)}
     ${p.propio && p.piezas.length ? boton('editar','Crear o cambiar gemelo') : ''}
     ${p.propio ? boton('escanear','Escanear puesto con foto') : ''}
@@ -57,7 +58,7 @@ function puesto(p,seleccion) {
         ${boton('compartir','Compartir y QR',x.id)}
         ${!p.propio && x.disponibles && !pedidoActual ? boton('pedir',token?'Mío':'Entrar para pedir',x.id):''}</article>`
     }).join('') || '<p>Aún sin piezas.</p>'}
-    ${pedidos.length ? '<h3>Apartados</h3>'+agrupar(pedidos).map(a=>pedido(a,p)).join(''):''}
+    ${pedidos.length ? '<h3 class="apartados" tabindex="-1">Apartados</h3>'+agrupar(pedidos).map(a=>pedido(a,p)).join(''):''}
   </section>`
 }
 
@@ -79,35 +80,54 @@ function refrescarPuesto(mio) {
 function mostrar(conservar) {
   $('#acceso').textContent = token ? 'Salir' : 'Entrar'
   $('#registro').hidden = !!token
-  const mio = datos.puestos.find(p=>p.propio)
+  $('#requisitos').hidden = !!token
+  const mio = datos?.puestos.find(p=>p.propio)
+  const venta = location.hash==='#vender'
+  $('.accesos a').textContent = datos?.vende ? 'Mi puesto' : 'Quiero vender'
+  $('.portada').hidden = $('#demo').hidden = venta
+  $('#vender').hidden = !venta
+  if (venta) mostrarVenta($('#vender'), !!token, datos, mio)
+  else {
+    $('#vender').onclick = null
+    $('#vender').replaceChildren()
+  }
+  if (!datos) {
+    $('#panel').replaceChildren()
+    $('#lista').replaceChildren()
+    return
+  }
   if (datos.vende && !(conservar && $('#panel form') && !!mio === !!$('#pieza'))) {
     const campos = camposPuesto(mio)
-    $('#panel').innerHTML = `<details open><summary>Panel de venta</summary>
+    $('#panel').innerHTML = `<details ${mio?'':'open'}><summary>${mio?'Editar puesto':'Datos del puesto'}</summary>
       <p>El nombre y el punto son públicos. Evita teléfonos y domicilios.</p>
       <form id="puesto" data-version="${mio?.version||0}">
-        <label>Nombre del puesto<input name="nombre" required maxlength="48" value="${escapar(campos.nombre)}"></label>
-        <label>Punto y horario<input name="punto" required maxlength="90" value="${escapar(campos.punto)}"></label>
+        <label>Nombre del puesto<input name="nombre" required maxlength="48" placeholder="Ej. Aretes de Luna" value="${escapar(campos.nombre)}"></label>
+        <label>Punto y horario<input name="punto" required maxlength="90" placeholder="Metro Chabacano, sábados de 12 a 2" value="${escapar(campos.punto)}"></label>
         <label>Coordenadas públicas opcionales<input name="geo" placeholder="Latitud, longitud" value="${escapar(campos.geo)}"></label>
         <button>Guardar puesto</button>
-      </form>
-      ${mio ? `<form id="pieza">
+      </form></details>
+      ${mio ? `<details ${mio.piezas.length?'':'open'}><summary>Publicar pieza</summary><form id="pieza">
         <label>Pieza y variante<input name="nombre" required maxlength="60"></label>
         <label>Categoría<select name="categoria"><option value="otra">Otra</option><option value="collar">Collar</option><option value="aretes">Aretes</option><option value="anillo">Anillo</option></select></label>
         <label>Precio en MXN<input type="number" name="precio" min="0.01" max="999999.99" step="0.01" required></label>
         <label>Unidades<input type="number" name="cantidad" min="1" max="100" value="1" required></label>
-        <button type="button" id="abrirMedida">Medir con foto</button><button>Publicar pieza</button></form>`:''}</details>`
+        <button type="button" id="abrirMedida">Medir con foto</button><button>Publicar pieza</button></form></details>`:''}`
 
   } else if (!datos.vende) $('#panel').replaceChildren()
   else if (mio) refrescarPuesto(mio)
   const anteriores = new Map([...document.querySelectorAll('.gemelo img')].map(img=>[img.parentElement.id,img.parentElement]))
-  const directa=location.pathname.startsWith('/p/')
-  const elegida=ficha(location.pathname,datos.puestos)
-  const bolsa=/^\/bolsita\/?$/.test(location.pathname)
-  const visibles=bolsa ? datos.puestos.filter(p=>p.tarjeta || datos.pedidos.some(a=>a.puesto===p.id)) :
-    elegida ? [elegida.puesto] : datos.puestos
-  const aviso=directa && !elegida ? '<p>Esta ficha ya no está disponible. Explora los puestos activos.</p>' : ''
+  const directa = !venta && location.pathname.startsWith('/p/')
+  const elegida = directa && ficha(location.pathname,datos.puestos)
+  const bolsa = !venta && /^\/bolsita\/?$/.test(location.pathname)
+  let visibles = datos.puestos
+  if (venta) visibles = mio ? [mio] : []
+  else if (bolsa) visibles = datos.puestos.filter(p=>p.tarjeta || datos.pedidos.some(a=>a.puesto===p.id))
+  else if (elegida) visibles = [elegida.puesto]
+  const aviso = directa && !elegida ? '<p>Esta ficha ya no está disponible. Explora los puestos activos.</p>' : ''
+  const vacio = venta ? '' : bolsa ? '<p>Entra con tu cuenta y pide una pieza para ver tus apartados.</p>' :
+    '<p>Aún no hay puestos publicados en el piloto.</p>'
   $('#lista').innerHTML = aviso+(bolsa?'<h2>Mis tarjetas y apartados</h2>':'')+(directa || bolsa?'<a href="/">Ver toda la plaza</a>':'')+
-    (visibles.map(p=>puesto(p,elegida?.pieza)).join('') || (bolsa?'<p>Entra con tu cuenta y pide una pieza para ver tus apartados.</p>':'<p>Aún no hay puestos publicados en el piloto.</p>'))
+    (visibles.map(p=>puesto(p,elegida?.pieza,venta)).join('') || vacio)
   for (const p of visibles) {
     if (!p.revision) continue
     const caja = $('#foto-'+p.id)
@@ -146,6 +166,13 @@ async function actualizar(cambio) {
       location.reload()
       return
     }
+    if (r.status===403 && !cambio) {
+      datos = pendiente = null
+      detener()
+      mostrar(true)
+      estado.textContent = 'No pudimos verificar tu acceso. Sal y vuelve a entrar con tu correo verificado.'
+      return
+    }
     if (!r.ok) {
       if (cambio && r.status < 500) pendiente = null
       const {error} = await r.json().catch(()=>({}))
@@ -175,7 +202,7 @@ async function actualizar(cambio) {
     }
     const choque = $('#puesto')?.dataset.choque
     estado.textContent = choque ? 'Otro celular cambió el puesto ('+choque+'). Revisa antes de guardar.' :
-      'Actualizado a las '+new Date().toLocaleTimeString('es-MX')+' · Avisos de llegada visibles 90 s'
+      location.hash==='#vender' ? '' : 'Actualizado a las '+new Date().toLocaleTimeString('es-MX')+' · Avisos de llegada visibles 90 s'
     return true
   } catch {
     estado.textContent = cambio ? 'Se perdió la respuesta. Revisa la plaza antes de repetir la acción.' :
@@ -260,6 +287,11 @@ $('#lista').onclick = async e => {
 }
 
 window.addEventListener('hashchange',()=>{
+  if (location.hash==='#vender') {
+    detener()
+    if (estado.textContent.startsWith('Actualizado a las ')) estado.textContent = ''
+  }
+  if (location.hash==='#vender' || !$('#vender').hidden) mostrar(true)
   if(location.hash==='#mapa' && !$('#mapa').open) abrirMapa()
   else if(location.hash!=='#mapa') $('#mapa').close()
 })
@@ -268,6 +300,7 @@ prepararMedicion()
 $('#probarEscaner').onclick = () => abrirEscaner({piezas:[]},null)
 try { token = await sesion() }
 catch { alert('Acceso incompleto. Vuelve a entrar.') }
+mostrar(true)
 await actualizar()
 // shortcut: consulta periódica para el piloto pequeño. Revisar antes de ampliar el aforo.
 setInterval(()=>{

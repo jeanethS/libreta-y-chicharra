@@ -40,6 +40,25 @@ class Piloto(unittest.TestCase):
         self.llamar("sol","pieza",409,puesto=self.p,nombre="Falso",precio=1,cantidad=1,version=1)
         self.llamar("sol","pieza",400,puesto=self.p,nombre="Falso",precio=True,cantidad=1,version=2)
 
+    def test_dos_vendedoras_con_piezas_del_mismo_folio(self):
+        self.crear()
+        os.environ["VENDEDORAS"] += "," + hashlib.sha256(b"luz@example.org").hexdigest()
+        vista = self.llamar("luz", "puesto", nombre="Sol", punto="Chabacano", version=0)
+        otro, = [p["id"] for p in vista["puestos"] if p["propio"]]
+        self.assertNotEqual(otro, self.p)
+        self.llamar("luz", "pieza", puesto=otro, nombre="Anillo", precio=1000, cantidad=1, version=1)
+        for puesto in (self.p, otro):
+            self.llamar("ana", "pedir", puesto=puesto, pieza="F1", version=2)
+        for titular, ajena, puesto in (("sol", "luz", self.p), ("luz", "sol", otro)):
+            pedido, = self.llamar(titular)["pedidos"]
+            self.assertEqual(pedido["puesto"], puesto)
+            datos = dict(puesto=puesto, pedido=pedido["id"], version=3)
+            self.llamar(ajena, "confirmar", 403, **datos)
+            self.llamar(titular, "confirmar", **datos)
+        pedidos = self.llamar("ana")["pedidos"]
+        self.assertEqual({a["puesto"] for a in pedidos if a["estado"] == "confirmado"}, {self.p, otro})
+        self.assertEqual(self.llamar()["pedidos"], [])
+
     def test_reservar(self):
         self.crear()
         args=dict(puesto=self.p,pieza="F1",version=2)
