@@ -1,4 +1,5 @@
 import http.client
+import json
 import os
 import tempfile
 import threading
@@ -15,7 +16,12 @@ from tests.test_kapso import (
 RUTA = "/webhooks/whatsapp"
 
 
-class EnsayoKapso(unittest.TestCase):
+INICIO = "Quiero probar Chicharra"
+VISITA = "525500000002"
+OTRA = "525500000003"
+
+
+class BaseEnsayo(unittest.TestCase):
     def setUp(self):
         self.datos = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch.dict(os.environ, {
@@ -51,6 +57,13 @@ class EnsayoKapso(unittest.TestCase):
             return respuesta.status
         finally:
             cliente.close()
+
+
+class EnsayoKapso(BaseEnsayo):
+    def test_sin_optar_por_visitas_sigue_privado(self):
+        self.iniciar()
+        self.assertEqual(self.pedir(cuerpo=evento(INICIO, de=VISITA)), 403)
+        self.salida.assert_not_called()
 
     def test_falla_cerrado_si_falta_configuracion(self):
         for variable in ("WHATSAPP_PROVIDER", "KAPSO_API_KEY", "KAPSO_PHONE_NUMBER_ID",
@@ -100,3 +113,74 @@ class EnsayoKapso(unittest.TestCase):
         for texto in textos(peticiones):
             self.assertIn("apartados", texto)
             self.assertNotIn("cobra ", texto)
+
+
+class VisitasQR(BaseEnsayo):
+    def setUp(self):
+        super().setUp()
+        os.environ["ENSAYO_VISITAS_QR"] = "1"
+
+    def enviar(self, texto, mid, de=VISITA):
+        return self.pedir(cuerpo=evento(texto, de=de, mid=mid))
+
+    def respuestas(self):
+        return [json.loads(c.args[0].data) for c in self.salida.call_args_list]
+
+    def test_dos_visitas_no_comparten_piezas_ni_acceden_al_agente(self):
+        self.iniciar()
+        with patch("chicharra.server.atender") as agente:
+            self.assertEqual(self.enviar("1", "antes"), 403)
+            for comando, mid, de in [
+                (INICIO, "inicio", VISITA), (INICIO, "inicio", VISITA),
+                (INICIO, "otra", OTRA), ("1", "comida", VISITA), ("2", "joya", OTRA),
+                ("pasar", "fila", OTRA), ("simular", "prueba", VISITA),
+                ("simular", "otra-prueba", OTRA), ("resumen", "fin", VISITA),
+                ("resumen", "otro-fin", OTRA),
+            ]:
+                self.assertEqual(self.enviar(comando, mid, de), 200)
+            for intento in ("corte", "cobra 0.01", "confirmar 123456", "apartados"):
+                self.assertEqual(self.enviar(intento, intento), 403)
+            agente.assert_not_called()
+            self.pey.assert_not_called()
+        respuestas = self.respuestas()
+        self.assertEqual(len(respuestas), 9)
+        self.assertTrue(all(r["text"]["body"].startswith("Ensayo sin cobros.") for r in respuestas))
+        self.assertEqual([r["to"] for r in respuestas[-2:]], [VISITA, OTRA])
+        for respuesta, nombre, monto in zip(respuestas[-2:], ["Ana", "Luz"], ["$35", "$80"]):
+            self.assertIn(nombre, respuesta["text"]["body"])
+            self.assertIn(monto, respuesta["text"]["body"])
+
+    def test_entrada_requiere_firma_destino_tipo_id_y_chat_individual(self):
+        self.iniciar()
+        cuerpo = evento(INICIO, de=VISITA)
+        self.assertEqual(self.pedir(cuerpo=evento(INICIO, de=VISITA, phone_id="otro")), 200)
+        grupo = json.loads(cuerpo)
+        grupo["message"]["group_id"] = "grupo"
+        self.assertEqual(self.pedir(cuerpo=json.dumps(grupo).encode()), 200)
+        foto = json.loads(evento_imagen("foto", de=VISITA))
+        foto["message"]["image"]["caption"] = INICIO
+        self.assertEqual(self.pedir(cuerpo=json.dumps(foto).encode()), 403)
+        with patch(__name__+".firma_kapso", return_value="invalida"):
+            self.assertEqual(self.pedir(cuerpo=cuerpo), 401)
+        for texto, mid, de in [(INICIO, "", VISITA), ("hola", "m", VISITA), (INICIO, "x", "nadie")]:
+            self.assertEqual(self.enviar(texto, mid, de), 403)
+        self.salida.assert_not_called()
+
+    def test_caduca_y_salir_descarta_la_prueba(self):
+        self.iniciar()
+        with patch("chicharra.ensayo_kapso.monotonic", return_value=30) as reloj:
+            self.assertEqual(self.enviar(INICIO, "uno"), 200)
+            self.assertEqual(self.enviar("salir", "dos"), 200)
+            self.assertEqual(self.enviar("2", "tres"), 403)
+            self.assertEqual(self.enviar(INICIO, "cuatro"), 200)
+            reloj.return_value += 601
+            self.assertEqual(self.enviar("1", "cinco"), 403)
+        self.assertEqual(len(self.respuestas()), 3)
+
+    def test_cupo_por_numero_incluso_si_cambia_el_prefijo(self):
+        self.iniciar()
+        for i in range(18):
+            self.assertEqual(self.enviar(INICIO, f"m{i}", "521"+VISITA[2:] if i%2 else VISITA), 200)
+        self.assertEqual(len(self.respuestas()), 12)
+        self.assertEqual(self.enviar(INICIO, "siguiente", OTRA), 200)
+        self.assertEqual(len(self.respuestas()), 13)
