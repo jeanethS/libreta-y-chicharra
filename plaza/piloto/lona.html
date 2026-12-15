@@ -7,30 +7,33 @@
 <link rel="stylesheet" href="plaza.css">
 <style>
 body{max-width:680px;padding:0 18px 3rem}
-header{border-bottom:1px solid #ddcbbf}
+header{border-bottom:1px solid var(--l)}
 h1{font-size:clamp(2.3rem,9vw,3.7rem);margin:.35em 0 .2em}
 p{margin:.5rem 0 1rem}
 button{min-height:46px}
 button:focus-visible,canvas:focus-visible{outline:3px solid #157065;outline-offset:3px}
 [hidden]{display:none}
-.sec{background:transparent;color:#74183f;border:1px solid #b48593}
-.sec:hover,.sec:focus-visible{background:#ffded2}
+.sec{background:transparent;color:var(--vino);border:1px solid var(--l)}
+.sec:hover,.sec:focus-visible{background:var(--chip)}
 #accion,#ver{flex:1}
-#estado{font-size:1rem;font-weight:650;color:#521732;line-height:1.35}
+#estado{font-size:1rem;font-weight:650;color:var(--t);line-height:1.35}
 #alerta{color:#972600}
 #alerta:empty{display:none}
-figure{margin:1rem 0;background:#eaddc9;padding:10px;border-radius:16px}
+figure{margin:1rem 0;background:var(--chip);padding:10px;border-radius:16px}
 canvas{display:block;margin:auto;width:100%;height:auto;max-height:54svh;object-fit:contain;border-radius:8px;touch-action:manipulation}
 canvas[tabindex="-1"]{cursor:default}
 figcaption{text-align:center;font-size:.86rem;padding-top:6px}
 #opciones{display:flex;gap:6px;margin:1rem 0}
-#opciones button{flex:1;padding:.5rem;background:#fff;color:#42132d;border:1px solid}
-#opciones [aria-pressed=true]{background:#821943;color:white}
+#opciones button{flex:1;padding:.5rem;background:#fff;color:var(--t);border:1px solid}
+#opciones [aria-pressed=true]{background:var(--vino);color:white}
 #resultado{display:block;margin-top:.8rem;font-weight:650}
-footer{margin-top:1.25rem;border-top:1px solid #ddcbbf;color:#684257;font-size:.9rem}
+footer{margin-top:1.25rem;border-top:1px solid var(--l);color:var(--s);font-size:.9rem}
 #reiniciar{padding:0 4px;border:0;text-decoration:underline}
 </style>
-<header><span class="marca">✳ Chicharra</span><button class="sec" id="reiniciar" hidden>Empezar de nuevo</button></header>
+<link rel="stylesheet" href="/publica/tema.css">
+<body class="utilidad">
+<header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><a href="/">Plaza</a></header>
+<button class="sec" id="reiniciar" hidden>Empezar de nuevo</button>
 <main>
 <small id="fase">PRUEBA DE PUESTO</small>
 <h1>Lona inteligente</h1>

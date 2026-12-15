@@ -4,8 +4,8 @@
 #bazar h2 { font-size: 1.75rem }
 #bazar > p:not([role]) { margin: 6px 0 16px; color: var(--suave) }
 .acciones { display: flex; flex-wrap: wrap; gap: 10px }
-#bazar button { width: auto; min-height: 48px; padding: 0 18px; border: 1px solid var(--rosa); border-radius: 9px; background: #fff; color: var(--rosa); font-weight: 650; cursor: pointer }
-#bazar button:hover { background: #fff1f3 }
+#bazar button { width: auto; min-height: 48px; padding: 0 18px; border: 1px solid var(--rosa); border-radius: 28px; background: #fff; color: var(--rosa); font-weight: 650; cursor: pointer }
+#bazar button:hover { background: var(--chip) }
 #bazar-foto + [role=status]:not(:empty) { margin-top: 14px; font-weight: 600; color: var(--verde) }
 #bazar .piezas:empty { display: none }
 #bazar .piezas { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 18px }

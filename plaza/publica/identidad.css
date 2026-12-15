@@ -1,0 +1,9 @@
+@font-face { font-family: Fraunces; src: url(fuentes/fraunces.woff2) format('woff2'); font-weight: 100 900; font-display: swap }
+@font-face { font-family: Instrument; src: url(fuentes/instrumentsans.woff2) format('woff2'); font-weight: 400 700; font-display: swap }
+:root{--p:#fbfaf5;--t:#112f28;--s:#50615b;--l:#d5dcd4;--vino:#123e32;--chip:#e2eddf;--banner:#123e32;--light:#f5f2da;--type:Fraunces,Georgia;--pad:clamp(16px,4.7vw,90px);--radius:2px;--accent:#d5e6bd;--typeweight:475}
+.logo,.marca{font:560 clamp(2rem,3.5vw,3.25rem)/1 var(--type);color:var(--vino);letter-spacing:-.06em;gap:8px}
+
+.logo::before,.marca::before{content:"";width:1em;height:1em;background:url(chicharra.svg) center/contain no-repeat;flex:none}
+@media(max-width:690px){
+  .logo,.marca{font-size:clamp(1.55rem,7.35vw,2.15rem);gap:5px}
+}

@@ -4,26 +4,22 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radar del puesto · Demo local</title>
 <style>
-  :root { --crema: #fffbf6; --rosa: #be164e; --tinta: #2a1a1f; --suave: #6b5a5f; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--crema); color: var(--tinta); font: 16px/1.5 system-ui, sans-serif; }
-  main { max-width: 32rem; margin: 0 auto; padding: 1rem; }
-  h1, h2 { font-family: Georgia, 'Times New Roman', serif; margin: .25rem 0 .5rem; } h1 { font-size: 2rem; } h2 { font-size: 1.2rem; }
-  section { background: #fff; border: 1px solid #ecdfe2; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
   label { display: block; font-weight: 600; margin-top: .6rem; }
   input { width: 100%; font: inherit; padding: .6rem; border: 1px solid #cdbcc1; border-radius: 8px; background: var(--crema); }
-  button { font: inherit; font-weight: 600; min-height: 44px; padding: .5rem 1rem; border-radius: 999px; border: 2px solid var(--rosa); background: var(--rosa); color: #fff; cursor: pointer; }
-  button.sec { background: #fff; color: var(--rosa); } :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
   .fila { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; } .fila > * { flex: 1; }
   .demo, .estado { display: inline-block; border-radius: 999px; padding: .1rem .7rem; font-size: .9rem; font-weight: 700; }
-  .demo { background: var(--tinta); color: var(--crema); } .activo { background: var(--rosa); color: #fff; }
+  .activo { background: var(--rosa); color: #fff; }
   .vencido { background: #e6e0e1; } .pendiente { border: 2px solid var(--rosa); color: var(--rosa); }
   .nota { color: var(--suave); font-size: .9rem; margin: .3rem 0 0; } .msg { color: var(--rosa); font-weight: 600; min-height: 1.5em; }
   ul { list-style: none; padding: 0; margin: 0; }
   li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem 0; border-top: 1px solid #f1e6e8; }
 </style>
+<link rel="stylesheet" href="/publica/tema.css">
 </head>
-<body><a href="/">Volver a Plaza</a>
+<body class="utilidad">
+<header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><a href="/">Plaza</a></header>
+
 <main>
   <span class="demo">Demo local</span>
   <h1>Radar del puesto</h1>

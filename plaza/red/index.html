@@ -5,24 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Necesito recolectora · Demo local</title>
 <style>
-  :root { --crema: #fffbf6; --rosa: #be164e; --tinta: #1f1a1c; --gris: #6b6265; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--crema); color: var(--tinta); font: 16px/1.5 system-ui, sans-serif; }
-  main { max-width: 32rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
-  h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; margin: .2rem 0 .6rem; }
-  h1 { font-size: 1.9rem; } h2 { font-size: 1.25rem; }
-  .demo { display: inline-block; border: 1px dashed var(--rosa); color: var(--rosa); border-radius: 99px; padding: 0 .6rem; font-size: .85rem; }
-  .tarjeta { background: #fff; border: 1px solid #eadfd8; border-radius: 14px; padding: .9rem 1rem; margin: .7rem 0; }
+
   dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem .8rem; margin: 0; } dt { color: var(--gris); }
   ul { list-style: none; padding: 0; margin: 0; }
   li.tarjeta { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
   .estado { font-size: .9rem; color: var(--gris); }
   .Elegida .estado, .Recogida .estado { color: var(--rosa); font-weight: 600; }
   .Cubierto, .Revocada { opacity: .7; }
-  button { font: inherit; min-height: 44px; padding: .4rem 1rem; border-radius: 10px; border: 2px solid var(--rosa); background: var(--rosa); color: #fff; cursor: pointer; }
-  button.sec { background: transparent; color: var(--rosa); }
-  button:disabled { background: #eee; border-color: #ccc; color: #888; cursor: not-allowed; }
-  button:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
   #aviso { min-height: 1.5rem; font-weight: 600; }
   .faro { text-align: center; border: 2px solid var(--tinta); }
   .faro .simbolo { font-size: 4.5rem; line-height: 1; }
@@ -30,8 +19,11 @@
   .acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
   footer { color: var(--gris); font-size: .85rem; margin-top: 1.5rem; }
 </style>
+<link rel="stylesheet" href="/publica/tema.css">
 </head>
-<body><a href="/">Volver a Plaza</a>
+<body class="utilidad">
+<header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><a href="/">Plaza</a></header>
+
 <main>
   <span class="demo">Demo local · datos de ejemplo</span>
   <h1>Necesito recolectora</h1>
