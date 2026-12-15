@@ -47,3 +47,39 @@ dialog.lote legend{font-weight:750;padding:0 .4rem}
 dialog.lote canvas{cursor:crosshair;border-radius:1rem}
 dialog.lote input[type=file]{border:0;padding:0}
 dialog.lote :is(input,select,button):focus-visible{outline:3px solid var(--vino);outline-offset:2px}
+#mapa{width:min(94%,560px);background:var(--p);padding:clamp(12px,3vw,24px)}
+#mapa header{padding:0 0 .8rem}
+#mapa h2{margin:0;font-size:clamp(1.25rem,5vw,2rem)}
+#mapa p,#mapa output{font-size:.9rem;margin:.5rem 0}
+#mapa .maqueta{position:relative;background:radial-gradient(#c9d7c9 1px,transparent 1px) 0 0/16px 16px,#eef2e8;border-radius:14px}
+#mapa canvas{display:block;cursor:grab;touch-action:none;margin:0}
+#mapa canvas:active{cursor:grabbing}
+#mapa .maqueta a,#mapa .maqueta span{position:absolute;transform:translate(-50%,-100%);background:var(--vino);color:white;border:2px solid white;border-radius:50% 50% 50% 4px;padding:.25rem .5rem;font-weight:bold;text-decoration:none}
+#mapa .subir{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;
+  min-height:46px;color:white;background:var(--vino);border-radius:14px;font-weight:600;overflow:hidden}
+#mapa .subir svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+#mapa .subir input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+#mapa .subir:hover{background:var(--t)}
+#mapa .subir:focus-within{outline:3px solid var(--vino);outline-offset:3px}
+#mapa :is(.visor,.controles){min-width:0}
+#mapa .controles p,#mapa output{color:var(--s);font-size:.86rem;font-weight:500}
+#mapa .ajustes{display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:10px;font-size:.9rem;font-weight:600}
+#mapa .ajustes label{display:flex;flex-direction:column;justify-content:space-between}
+#mapa .controles nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#mapa nav button{padding-inline:6px;font-size:.93rem}
+#mapa ol{margin-top:6px}
+@media(max-width:849px){
+  #mapa .visor{margin-bottom:14px}
+  #mapa .maqueta{max-width:55dvh;margin:auto}
+}
+@media(min-width:850px){
+  #mapa[open]{display:grid;width:min(94%,1060px);grid-template-columns:minmax(0,1fr) 290px;gap:16px 26px}
+  #mapa header{grid-column:1/-1;border-bottom:1px solid var(--l)}
+  #mapa .maqueta{max-width:max(360px,136dvh - 325px);margin:auto}
+  #mapa .ajustes{grid-template-columns:1fr;gap:4px;border-block:1px solid var(--l);padding-top:14px;margin:16px 0}
+  #mapa .controles p{margin-top:12px}
+  #mapa .controles{align-self:center}
+}
+#mapa input[type=range]{padding:0;margin:0;height:44px}
+#mapa ol{display:flex;flex-wrap:wrap;gap:.5rem 2rem;padding-left:1.6rem;margin-bottom:0}
+.gemelo:not(:has(img)) + button[data-accion=mapa]{display:none}
