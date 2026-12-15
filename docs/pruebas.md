@@ -1,6 +1,6 @@
 # Cómo probar Libreta y Chicharra
 
-Hay dos rutas. El **bazar** corre en AWS y usa un catálogo de WooCommerce. La **clásica** es el bot del puesto en el VPS. Cada paso se marca como simulación, ensayo operado, cobro humano o bloqueado.
+Hay dos rutas. El **bazar** corre en AWS y usa un catálogo de WooCommerce. La **clásica** es el bot del puesto. Hoy no está desplegada: la VPS se retiró y en Pop!_OS solo corre el [ensayo de WhatsApp sin cobros](ensayo-kapso.md). Cada paso se marca como simulación, ensayo operado, cobro humano o bloqueado.
 
 ## Simulación local
 
