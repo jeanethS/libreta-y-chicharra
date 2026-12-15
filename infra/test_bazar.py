@@ -107,6 +107,10 @@ class Bazar(unittest.TestCase):
             self.assertEqual(set(datos), {"origen", "id", "texto", "vinculo"})
             self.assertEqual((datos["origen"], datos["id"], datos["texto"]), ("whatsapp", "wamid.1", "qué queda"))
             cola = dict(Records=[dict(body=tarea)] * 2)
+            with patch.dict(cfg, kapso_api_key=""):
+                with self.assertRaises(ValueError):
+                    b.procesar(cola, None)
+                avisar.assert_not_called()
             b.procesar(cola, None)
             avisar.assert_called_once()
             cfg["whatsapp_provider"] = "meta"
@@ -134,6 +138,7 @@ def entrega(datos, **cabeceras):
 class Kapso(unittest.TestCase):
     def setUp(self):
         self.cfg = dict(KAPSO, cuenta="c", comercio="x", woo_url="u", wa="demo", verificacion="v", wa_token="m")
+        self.enterContext(patch.dict(os.environ, COLA="simulada"))
         self.cola = self.enterContext(patch.object(b.boto3, "client")).return_value.send_message
         self.enterContext(patch.object(b, "config", return_value=self.cfg))
 
@@ -148,6 +153,7 @@ class Kapso(unittest.TestCase):
         self.assertEqual(self.estado(entrega(mensaje(), **{"X-Webhook-Batch": "true"})), 400)
         self.assertEqual(self.estado(entrega(dict(batch=True, data=[mensaje()]))), 400)
         self.assertEqual(self.estado(entrega([mensaje()])), 400)
+        self.assertEqual(self.estado(entrega(mensaje(), **{"X-Webhook-Payload-Version": "v1"})), 400)
         self.cola.assert_not_called()
 
     def test_solo_texto_privado_de_la_titular_en_el_negocio_correcto(self):

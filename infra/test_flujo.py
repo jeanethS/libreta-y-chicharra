@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import unittest
 from unittest.mock import patch
 
@@ -315,6 +316,15 @@ class Flujo(unittest.TestCase):
                 flujo.avisar(cfg, "hola")
         abrir.assert_not_called()
 
+    @patch.object(flujo.whatsapp, "_abrir")
+    def test_meta_incompleto_no_envia_ni_toma_la_clave_de_kapso(self, abrir):
+        abrir.return_value.__enter__.return_value.read.return_value = b'{}'
+        cfg = dict(test_bazar.KAPSO, whatsapp_provider="meta", wa_token="demo")
+        for campo in ("wa_token", "titular", "negocio"):
+            with self.assertRaises(ValueError):
+                flujo.avisar(dict(cfg, **{campo: ""}), "hola")
+        abrir.assert_not_called()
+
     def test_identidad_meta_conserva_los_mensajes_en_cola(self):
         cfg = dict(test_bazar.KAPSO, cuenta="c", comercio="x", woo_url="u")
         kapso = flujo.identidad(cfg)
@@ -323,3 +333,42 @@ class Flujo(unittest.TestCase):
         self.assertEqual(flujo.identidad(cfg), previa)
         self.assertEqual(flujo.identidad(dict(cfg, whatsapp_provider="meta")), previa)
         self.assertNotEqual(kapso, previa)
+
+    def test_identidad_para_conciliar_no_depende_de_la_clave_de_envio(self):
+        cfg = dict(test_bazar.KAPSO, cuenta="c", comercio="x", woo_url="u")
+        vinculo = flujo.identidad(cfg)
+        del cfg["kapso_api_key"]
+        self.assertEqual(flujo.identidad(cfg), vinculo)
+        with self.assertRaises(ValueError):
+            flujo.identidad(dict(cfg, whatsapp_provider="desconocido"))
+
+    def test_venta_kapso_reintenta_el_aviso_sin_repetir_el_qr_ni_el_pago(self):
+        self.preparar()
+        self.cfg.update(test_bazar.KAPSO)
+        self.enterContext(patch.object(b, "config", return_value=self.cfg))
+
+        def chat(texto):
+            self.i += 1
+            datos = test_bazar.mensaje(id=str(self.i), text={"body": texto})
+            self.assertEqual(b.webhook(test_bazar.entrega(datos), None)["statusCode"], 200)
+            tarea = self.sqs.receive_message(QueueUrl=os.environ["COLA"])["Messages"][0]["Body"]
+            self.event = dict(Records=[dict(body=tarea)])
+            b.procesar(self.event, None)
+            return self.avisar.call_args.args[1].splitlines()[-1]
+
+        publicar = chat("catálogo\nF1 morado $0.01")
+        chat(publicar)
+        confirmar = chat("apartados\nF1 morado $0.01: Ana")
+        cierre = chat(confirmar)
+        codigo = chat(cierre)
+        self.Woo.return_value.pedido.assert_called_once()
+        self.Pey.return_value.qr.assert_not_called()
+        self.avisar.side_effect = [TimeoutError(), None, None]
+        with self.assertRaises(TimeoutError):
+            chat(codigo)
+        b.procesar(self.event, None)
+        self.Pey.return_value.qr.assert_called_once()
+        self.mandar("", transactionId="pagada", centavos=1)
+        b.procesar(self.event, None)
+        self.Woo.return_value.pagado.assert_called_once()
+        self.assertIn("Pagada la bolsa", self.avisar.call_args.args[1])

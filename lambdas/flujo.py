@@ -13,13 +13,23 @@ from chicharra import apartados, whatsapp
 from chicharra.pey import API_MAX_CENTAVOS, Pey, centavos, pesos, tope_centavos
 from chicharra.png import a_rgb
 from chicharra.woo import Woo
-from lambdas.bazar import aplicar, filas, nuevo
+from lambdas.bazar import aplicar, validar_canal_whatsapp, filas, nuevo, proveedor
 
 
 def avisar(cfg, texto, imagen=None):
+    if validar_canal_whatsapp(cfg) == "kapso":
+        base = whatsapp.KAPSO_API
+        auth = {"X-API-Key": cfg["kapso_api_key"]}
+    else:
+        for campo in ("wa_token", "negocio", "titular"):
+            if not isinstance(cfg.get(campo), str) or not cfg[campo].strip():
+                raise ValueError("Configuración de Meta incompleta")
+        base = "https://graph.facebook.com/v23.0"
+        auth = {"Authorization": "Bearer "+cfg["wa_token"]}
+
     def post(ruta, datos, tipo="application/json"):
-        url = f"https://graph.facebook.com/v23.0/{cfg['negocio']}/{ruta}"
-        req = Request(url, datos, {"Authorization": "Bearer "+cfg["wa_token"], "Content-Type": tipo})
+        url = f"{base}/{cfg['negocio']}/{ruta}"
+        req = Request(url, datos, {**auth, "Content-Type": tipo})
         with whatsapp._abrir(req, 8) as r:
             return json.load(r)
     mensaje = whatsapp.cuerpo_texto(cfg["titular"], texto)
@@ -46,8 +56,10 @@ def leer(t, pk, sk):
 
 
 def identidad(c):
-    return hashlib.sha256(json.dumps([c["titular"], c["negocio"], c["cuenta"], c["comercio"],
-                                      c["woo_url"]]).encode()).hexdigest()
+    campos = [c["titular"], c["negocio"], c["cuenta"], c["comercio"], c["woo_url"]]
+    if proveedor(c) == "kapso":
+        campos.append("kapso")
+    return hashlib.sha256(json.dumps(campos).encode()).hexdigest()
 
 
 def clave(foto, nombre):

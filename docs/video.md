@@ -5,7 +5,7 @@ Estado: sin grabar. No hay cobros reales ni piloto validados en la evidencia act
 Cada toma lleva su etiqueta en pantalla:
 
 - **Simulación:** pruebas locales. Nada se presenta como pago real.
-- **Operado:** bazar desplegado, sin dinero. Bloqueado mientras no estén los stacks y el número de Meta.
+- **Operado:** bazar desplegado, sin dinero. Bloqueado mientras no estén los stacks y el número de prueba de Meta o Kapso.
 - **Cobro humano:** una persona paga un centavo. Bloqueado además por cuenta y webhook de pey.
 
 Usa solo alias ficticios. Tapa teléfonos, códigos y datos bancarios.
