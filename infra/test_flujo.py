@@ -32,15 +32,86 @@ class Flujo(unittest.TestCase):
             b.procesar(self.event, None)
         return self.avisar.call_args.args[1]
 
-    def cerrar(self):
+    def apartar(self, precio="0.01"):
         self.preparar()
-        publicar = self.mandar("catálogo\nF1 morado $0.01").splitlines()[-1]
+        publicar = self.mandar(f"catálogo\nF1 morado ${precio}").splitlines()[-1]
         self.assertIn("Publicado", self.mandar(publicar))
-        confirmar = self.mandar("apartados\nF1 morado $0.01: Ana > Laura").splitlines()[-1]
+        confirmar = self.mandar(f"apartados\nF1 morado ${precio}: Ana > Laura").splitlines()[-1]
         self.confirmar = confirmar.split()[-1]
         cerrar = self.mandar(confirmar).splitlines()[-1]
         self.ref = cerrar.split()[-1]
-        return self.mandar(cerrar).splitlines()[-1]
+        return cerrar
+
+    def cerrar(self):
+        return self.mandar(self.apartar()).splitlines()[-1]
+
+    def test_descuento_y_entrega(self):
+        cerrar = self.apartar("0.03")
+        oferta = self.mandar(cerrar+" descuento $0.02")
+        self.assertIn("$0.01 MXN", oferta)
+        woo = self.Woo.return_value
+        piezas = woo.pedido.call_args.args[1]
+        self.assertEqual(piezas[0]["precio_centavos"], 1)
+        self.Pey.return_value.qr.assert_not_called()
+        entregar = "entregar "+self.ref
+        self.assertIn("pendiente", self.mandar(entregar))
+        self.mandar(oferta.splitlines()[-1])
+        self.assertEqual(self.Pey.return_value.qr.call_args.kwargs["amount"], flujo.pesos(1))
+        self.mandar("", transactionId="m", centavos=3)
+        woo.pagado.assert_not_called()
+        self.mandar("", transactionId="t", centavos=1)
+        self.mandar("", transactionId="t", centavos=1)
+        woo.pagado.assert_called_once_with(self.ref, piezas, "t")
+        self.assertIn("vendida", b.catalogo({}, None)["body"])
+        self.cfg["cuenta"] = "otra"
+        self.assertIn("no disponible", self.mandar(entregar))
+        self.cfg["cuenta"] = "cuenta"
+        self.assertIn("sello", self.mandar(entregar))
+        self.assertIn("Ya entregada", self.mandar(entregar))
+        bolsa = flujo.leer(b.tabla(), "bolsa", self.ref)
+        self.assertEqual((bolsa["estado"], bolsa["sello"], bolsa["transaccion"]), ("entregada", 1, "t"))
+
+    def test_descuento_invalido_o_fuera_del_tope(self):
+        cerrar = self.apartar("0.03")
+        for monto in ("0.03", "0.04", "-0.01", "0.001"):
+            self.mandar(cerrar+" descuento $"+monto)
+        self.Woo.return_value.pedido.assert_not_called()
+        self.assertIn("bloqueado", self.mandar(cerrar+" descuento $0.01"))
+
+    def test_cierre_con_lectura_simultanea(self):
+        cerrar = self.apartar("0.03")
+        abierta = flujo.leer(b.tabla(), "bolsa", self.ref)
+        self.mandar(cerrar+" descuento $0.02")
+        leer = flujo.leer
+        with patch.object(flujo, "leer", side_effect=lambda t, pk, sk: abierta if pk == "bolsa" else leer(t, pk, sk)):
+            self.mandar(cerrar+" descuento $0.01")
+        self.Woo.return_value.pedido.assert_called_once()
+        self.assertEqual(flujo.leer(b.tabla(), "bolsa", self.ref)["total"], 1)
+
+    def test_descuento_con_varias_piezas(self):
+        self.preparar()
+        self.mandar(self.mandar("catálogo\nF1 azul $2\nF2 rojo $3").splitlines()[-1])
+        confirmar = self.mandar("apartados\nF1 azul $2: Ana\nF2 rojo $3: Ana").splitlines()[-1]
+        cerrar = self.mandar(confirmar).splitlines()[-1]
+        self.mandar(cerrar+" descuento $4.99")
+        self.Woo.return_value.pedido.assert_not_called()
+        self.assertIn("bloqueado", self.mandar(cerrar+" descuento $4.98"))
+        piezas = self.Woo.return_value.pedido.call_args.args[1]
+        self.assertEqual([p["precio_centavos"] for p in piezas], [1, 1])
+
+    def test_oferta_fija_antes_de_woo(self):
+        cerrar = self.apartar("0.03")
+        pedido = self.Woo.return_value.pedido
+        pedido.side_effect = TimeoutError()
+        with self.assertRaises(TimeoutError):
+            self.mandar(cerrar+" descuento $0.02")
+        pedido.side_effect = None
+        self.mandar(cerrar+" descuento $0.01")
+        pedido.assert_called_once()
+        self.assertIn("autorizar ", self.mandar(cerrar))
+        self.assertEqual(pedido.call_args_list[0], pedido.call_args_list[1])
+        self.mandar(cerrar+" descuento $0.01")
+        self.assertEqual(pedido.call_count, 2)
 
     def test_venta(self):
         autorizar = self.cerrar()
@@ -70,9 +141,12 @@ class Flujo(unittest.TestCase):
         woo.pagado.side_effect = [TimeoutError(), {"pedido_id":1, "estado":"pagado"}]
         with self.assertRaises(TimeoutError):
             self.mandar("", transactionId="t", centavos=1)
+        evento = self.event
+        self.assertIn("pendiente", self.mandar("entregar "+self.ref))
         with patch.object(b, "config", return_value=self.cfg):
-            b.procesar(self.event, None)
-            b.procesar(self.event, None)
+            b.procesar(evento, None)
+            b.procesar(evento, None)
+        self.assertIn("sello", self.mandar("entregar "+self.ref))
         self.assertEqual(woo.pagado.call_count, 2)
         self.Pey.return_value.qr.assert_called_once()
         self.assertEqual(woo.pagado.call_args_list[0], woo.pagado.call_args_list[1])
@@ -116,6 +190,23 @@ class Flujo(unittest.TestCase):
         self.assertIn("F1 aretes", self.mandar("qué queda"))
         self.mandar("oculta F1 aretes")
         self.assertNotIn("aretes", b.catalogo({}, None)["body"])
+
+    def test_entregada_conserva_cita_original(self):
+        self.mandar(self.cerrar())
+        self.mandar("", transactionId="t", centavos=1)
+        self.mandar(f"entrega {self.ref} 2026-12-19 Norte")
+        self.mandar("entregar "+self.ref)
+        self.mandar(f"entrega {self.ref} 2026-12-20 Sur")
+        self.assertIn("Norte", self.mandar("entregas 2026-12-19"))
+        self.assertEqual(flujo.leer(b.tabla(), "agenda", self.ref)["estado"], "2026-12-19")
+
+    def test_descuento_no_elude_tope_invalido(self):
+        cerrar = self.apartar("0.03")
+        autorizar = self.mandar(cerrar+" descuento $0.02").splitlines()[-1]
+        self.cfg["PEY_MAX_AMOUNT"] = "0.02"
+        self.mandar(autorizar)
+        self.assertIn("bloqueado", self.mandar(cerrar))
+        self.Pey.return_value.qr.assert_not_called()
 
     def test_entrega_y_cierre(self):
         self.preparar()
