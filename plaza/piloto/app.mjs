@@ -25,13 +25,15 @@ function pedido(filas, p) {
   const solicitado = a.estado === 'solicitado'
   const confirmado = a.estado === 'confirmado'
   const aviso = a.aviso==='cerca' ? 'Cerca' : a.aviso === 'llegue' ? 'Ya llegué' : 'Voy en camino'
+  const eta = Number.isInteger(a.eta) ? ` · Llegada estimada en ${a.eta} min` : ''
   return `<article><div><b>${nombres} · ${a.estado}</b><br>Folio ${a.id}
     ${resumen(a.oferta,precio)}
     ${solicitado && a.oferta ? 'Estimación hasta confirmar la bolsa.' : ''}
-    ${a.aviso ? `<br><span data-vence="${a.vence}">${aviso} · aviso temporal</span>` : ''}</div>
+    ${a.aviso ? `<br><span data-vence="${a.vence}">${aviso}${eta} · aviso temporal</span>` : ''}</div>
     ${p.propio && solicitado ? boton('confirmar','Confirmar',a.id) : ''}
     ${confirmado ? p.propio ? boton('entregar',a.oferta?'Validar compra y entrega':'Marcar entregado',a.id) :
-      boton('en_camino','Voy en camino',a.id)+boton('llegue','Ya llegué',a.id)+(p.geo?boton('gps','Activar o detener GPS',a.id):'') : ''}
+      boton('en_camino','Voy en camino',a.id)+boton('llegue','Ya llegué',a.id)+
+      (a.aviso?boton('retirar_aviso','Retirar aviso',a.id):'')+(p.geo?boton('gps','Activar o detener GPS',a.id):'') : ''}
     ${solicitado ? filas.map(f=>boton('liberar','Liberar '+f.pieza,f.id)).join('') : ''}
     ${confirmado ? boton('liberar','Liberar bolsa',a.id) : ''}</article>`
 }
@@ -187,6 +189,16 @@ $('#lista').onclick = async e => {
       return actualizar({accion,puesto,version:p.version,pedido:id,validada:true})
     return
   }
+  if (accion==='en_camino') {
+    const minutos = prompt('¿En cuántos minutos llegas? Escribe de 1 a 120 o deja en blanco para avisar sin estimación.')
+    if (minutos===null) return
+    const valor = minutos.trim()
+    if (valor && (!/^\d{1,3}$/.test(valor) || +valor<1 || +valor>120)) return alert('Escribe minutos enteros de 1 a 120.')
+    if (ocupado) return alert('Espera a que se actualice la plaza y vuelve a intentarlo.')
+    detener()
+    return actualizar({accion,puesto,pedido:id,version:p.version,...(valor && {eta:+valor})})
+  }
+  if (accion==='retirar_aviso') detener('GPS apagado.')
   if (accion==='gps') return seguir(id,p,accion=>actualizar({accion,puesto,pedido:id,
     version:datos.puestos.find(x=>x.id===puesto).version}))
   // La versión se fija al abrir: si el puesto cambia mientras se escanea, el servidor responde 409 y no se guarda nada.

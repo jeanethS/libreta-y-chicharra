@@ -139,6 +139,45 @@ class Piloto(unittest.TestCase):
             self.op("sol","pieza",400,nombre="Anillo",precio=100,cantidad=1,descripcion=mal)
         self.assertEqual(len(self.llamar()["puestos"][0]["piezas"]),4)
 
+    def test_eta_privada_y_retiro(self):
+        self.programa()
+        pedido = self.llamar("ana")["pedidos"][0]["id"]
+        self.op("ana","en_camino",409,pedido=pedido,eta=10)
+        self.confirmar()
+        for valor in (0,121,True,1.5,"5",None):
+            self.op("ana","en_camino",400,pedido=pedido,eta=valor)
+        self.op("ana","cerca",400,pedido=pedido,eta=1)
+        for otro in ("sol","luz"):
+            self.op(otro,"en_camino",403,pedido=pedido,eta=1)
+            self.op(otro,"retirar_aviso",403,pedido=pedido)
+        self.op("ana","en_camino",pedido=pedido,eta=120)
+        self.assertEqual(self.llamar("sol")["pedidos"][0]["eta"],120)
+        self.assertFalse(self.llamar("luz")["pedidos"])
+        self.assertFalse(self.llamar()["pedidos"])
+        self.op("ana","retirar_aviso",pedido=pedido)
+        fila = self.llamar("sol")["pedidos"][0]
+        self.assertFalse({"eta","aviso","vence"} & fila.keys())
+        self.assertEqual(fila["estado"],"confirmado")
+        self.op("ana","en_camino",pedido=pedido,eta=1)
+        self.op("sol","entregar",pedido=pedido,validada=True)
+        self.assertNotIn("eta",self.llamar("ana")["pedidos"][0])
+        self.op("ana","retirar_aviso",409,pedido=pedido)
+
+    def test_eta_caduca_o_se_reemplaza(self):
+        self.crear()
+        self.v = 2
+        pedido = self.op("ana","pedir",pieza="F1")["pedidos"][0]["id"]
+        self.op("sol","confirmar",pedido=pedido)
+        with patch("lambdas.plaza.time.time",return_value=1000000000) as reloj:
+            self.op("ana","en_camino",pedido=pedido,eta=1)
+            self.assertEqual(self.llamar("sol")["pedidos"][0]["eta"],1)
+            reloj.return_value += 90
+            self.assertNotIn("eta",self.llamar("sol")["pedidos"][0])
+        for accion in ("en_camino","llegue","cerca","liberar"):
+            self.op("ana","en_camino",pedido=pedido,eta=15)
+            self.op("ana",accion,pedido=pedido)
+            self.assertNotIn("eta",self.llamar("sol")["pedidos"][0])
+
     def test_cerca(self):
         self.crear()
         self.llamar("ana","pedir",puesto=self.p,pieza="F1",version=2)
