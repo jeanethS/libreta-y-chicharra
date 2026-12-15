@@ -29,16 +29,20 @@ Usar referencias opacas. Transacción sobre pieza disponible y versión actual, 
 
 ## Webhooks aislados
 
-`SecretoArn` referencia un secreto JSON existente en Secrets Manager con wa (secreto de app Meta), negocio (phone_number_id), titular (remitente autorizado), verificacion (token de alta) y pey (secreto Standard Webhooks). Todos son strings. No incluir valores en Git.
+`SecretoArn` apunta al JSON de la tienda. Usa `negocio` para el único `phone_number_id`, `titular` para el remitente autorizado con código de país y `pey` para la firma de pagos. No guardes valores en Git.
 
-- `WhatsappUrl`, GET /webhooks/whatsapp para el desafío de Meta. POST con X-Hub-Signature-256 sobre bytes originales. Solo texto privado de la titular.
+`WhatsappUrl` recibe texto privado de la titular en `POST /webhooks/whatsapp`. Elige un solo canal por tienda.
+
+- Meta es el predeterminado. Omite `whatsapp_provider` o usa `meta`. Configura `wa` para validar `X-Hub-Signature-256`, `verificacion` para el desafío GET y `wa_token` para enviar.
+- Para Kapso usa `whatsapp_provider` igual a `kapso`, `kapso_webhook_secret` para validar `X-Webhook-Signature` sobre el cuerpo original y `kapso_api_key` para texto e imágenes. Suscribe el número a `whatsapp.message.received` en v2, sin agrupación de mensajes (buffering). Los lotes devuelven 400. Para números de México se admite la misma línea con prefijo 52 o 521.
+
 - `PeyUrl`, POST /webhooks/pey con webhook-id, webhook-timestamp y webhook-signature según [pey](../docs/pey-api.md). Solo eventos de pago de QR y push.
 
 200 tras encolar o ignorar eventos fuera de alcance. 401 por firma inválida, 413 sobre 64 KiB, 503 ante fallo de cola. SQS intenta tres entregas antes de aislar el mensaje. El consumidor deduplica por id de mensaje o por webhook y transacción. En Tabla quedan pendientes entrada por mensaje y transaccion por transactionId. TTL de texto de un día y eventos de 30 días, con borrado eventual.
 
 ## Piloto por WhatsApp
 
-Requiere el parser y cliente Woo del PR de WordPress. Agregar al mismo secreto comercio, cuenta (bankAccountId activo verificado), wa_token, pey_key, woo_url (sitio HTTPS), woo_usuario y woo_clave. Dejar habilitar_qr en false. Solo true booleano permite emisión real por un centavo con PEY_MAX_AMOUNT igual a «0.01». Nunca usar credenciales reales en pruebas.
+Requiere el parser y cliente Woo del PR de WordPress. Agregar al mismo secreto comercio, cuenta (bankAccountId activo verificado), pey_key, woo_url (sitio HTTPS), woo_usuario y woo_clave. Dejar habilitar_qr en false. Solo true booleano permite emisión real por un centavo con PEY_MAX_AMOUNT igual a «0.01». Nunca usar credenciales reales en pruebas.
 
 Secuencia en simulación, sustituyendo los códigos y referencia por los recibidos:
 

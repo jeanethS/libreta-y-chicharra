@@ -23,6 +23,8 @@ WhatsApp, pey y WooCommerce se sustituyen. En `infra/test_flujo.py`:
 
 Lo hace una persona con los stacks `Bazar` y `ChicharraWp` desplegados y el secreto de [infra/README.md](../infra/README.md), con `habilitar_qr` en `false`. Solo datos ficticios. Las rutas son `CatalogoUrl`, `WhatsappUrl` y `PeyUrl`.
 
+Usa un número de prueba exclusivo para Bazar. Conserva el webhook del bot clásico y no cambies de proveedor si quedan mensajes en cola, códigos, bolsas o pagos pendientes. Con Kapso, verifica que la agrupación esté desactivada. Envía «qué queda» desde la titular y comprueba que llega una sola respuesta por ese mismo canal antes de crear piezas.
+
 Envía cada bloque como un mensaje privado desde el número de la titular. Usa los códigos y la referencia que devuelva el bot.
 
 ```text
@@ -95,7 +97,7 @@ Paga desde el banco antes de 10 minutos. Espera `Pagada la bolsa … por $0.01 M
 | Falta | Impide | Quién lo resuelve |
 | --- | --- | --- |
 | Comprobar que los stacks estén desplegados. La demo de WordPress termina el 19 de diciembre | Ensayo operado y cobro | Persona del equipo |
-| Un número de Meta apuntando a `WhatsappUrl`. El bot clásico usa Kapso y un número solo atiende un webhook | Ensayo operado y cobro | Persona del equipo |
+| Un número exclusivo de Meta o Kapso conectado a `WhatsappUrl` | Ensayo operado y cobro | Persona del equipo |
 | Decidir a dónde apunta el webhook de pey. Hay uno por llave: moverlo a `PeyUrl` deja sin aviso a la ruta clásica | Cobro en el bazar | Equipo |
 | Cuenta de pey, llave y secreto completo | Cobro | Persona del equipo |
 

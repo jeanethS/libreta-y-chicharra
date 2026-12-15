@@ -17,12 +17,12 @@
 | Componente | Uso |
 | --- | --- |
 | AWS CDK, región us-east-2 | Declara los stacks `Bazar` (`infra/`) y `ChicharraWp` (`infra-wordpress/`). `aws-cdk-lib` y `constructs` son dependencias de infraestructura |
-| API Gateway HTTP y Lambda Python 3.12 | Catálogo público, webhooks firmados de Meta y pey, apartado y consumidor. Usa `boto3` del entorno de Lambda |
+| API Gateway HTTP y Lambda Python 3.12 | Catálogo público, webhooks firmados de WhatsApp y pey, apartado y consumidor. Usa `boto3` del entorno de Lambda |
 | DynamoDB, SQS FIFO y Secrets Manager | Inventario y bolsitas con escrituras condicionales, cola con reintentos y mensajes fallidos, secretos de la tienda |
 | WordPress, WooCommerce y el plugin `wordpress/chicharra` | Catálogo por shortcode y un pedido por bolsita. Instalación y pruebas en [wordpress/README.md](../wordpress/README.md) |
 | EC2 temporal con Ubuntu, nginx y MariaDB | Aloja la demo de WordPress. Se apaga el 19 de diciembre de 2026 |
 | S3, SSM Parameter Store, Let's Encrypt y wp-cli | Fotos de prueba, credencial de Woo generada al arrancar, certificado HTTPS e instalación de WordPress |
-| Meta WhatsApp Cloud API | Único canal de esta ruta. No usa Kapso |
+| Meta WhatsApp Cloud API o Kapso v2 | `whatsapp_provider` selecciona el canal para mensajes privados y envío del QR. Por defecto se usa Meta |
 | API de pey | QR CoDi de la bolsita y webhook del pago |
 | moto 5.1.17 | Simula DynamoDB y SQS, solo en pruebas |
 

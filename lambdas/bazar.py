@@ -77,6 +77,56 @@ def apartar(op, context):
     return "repetida" if previa == huella else "conflicto"
 
 
+def proveedor(cfg):
+    canal = cfg.get("whatsapp_provider", "meta")
+    if canal not in ("meta", "kapso"):
+        raise ValueError("Proveedor de WhatsApp desconocido")
+    return canal
+
+
+def validar_canal_whatsapp(cfg):
+    canal = proveedor(cfg)
+    if canal == "kapso":
+        for campo in ("kapso_webhook_secret", "kapso_api_key", "negocio", "titular"):
+            valor = cfg.get(campo)
+            if not isinstance(valor, str) or not valor.strip():
+                raise ValueError("Configuración de Kapso incompleta")
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", cfg["negocio"]):
+            raise ValueError("Identificador de negocio inválido")
+    return canal
+
+
+def _titular_kapso(remitente, titular):
+    if not isinstance(remitente, str):
+        return False
+    if remitente == titular:
+        return True
+    # Solo el antiguo prefijo móvil mexicano es intercambiable con el actual.
+    origen = re.fullmatch(r"[+]?521?([0-9]{10})", remitente)
+    destino = re.fullmatch(r"[+]?521?([0-9]{10})", titular)
+    return bool(origen and destino and origen[1] == destino[1])
+
+
+def _eventos_kapso(body, h, cfg):
+    if not whatsapp.firma_kapso_valida(cfg["kapso_webhook_secret"], body, h.get("x-webhook-signature", "")):
+        raise firma.FirmaInvalida()
+    datos = json.loads(body)
+    if (not isinstance(datos, dict) or datos.get("batch") or "data" in datos
+            or h.get("x-webhook-batch", "false").lower() != "false"
+            or h.get("x-webhook-payload-version", "v2") != "v2"):
+        raise ValueError("Se requiere Kapso v2 sin agrupación")
+    if h.get("x-webhook-event") != "whatsapp.message.received":
+        return
+    entrada = whatsapp.extraer_kapso(datos)
+    if (entrada["tipo"] != "text" or entrada["grupo"] or entrada["phone_number_id"] != cfg["negocio"]
+            or not _titular_kapso(entrada["de"], cfg["titular"])):
+        return
+    mid, texto = entrada["id"], entrada["texto"]
+    if (isinstance(mid, str) and mid.strip() and len(mid.encode()) <= 1024
+            and isinstance(texto, str) and texto.strip() and len(texto) <= 2000):
+        yield dict(origen="whatsapp", id=mid, texto=texto)
+
+
 def eventos(origen, body, h, cfg):
     if origen == "pey":
         if not 1 <= len(h.get("webhook-id", "")) <= 200 or not re.fullmatch("[0-9]{1,11}", h.get("webhook-timestamp", "")):
@@ -88,6 +138,9 @@ def eventos(origen, body, h, cfg):
             if not p["transactionId"] or not all(isinstance(v, str) for v in pago.values()):
                 raise ValueError()
             yield dict(origen="pey", firmado=int(h["webhook-timestamp"]), id=h["webhook-id"], centavos=centavos(p["amount"]), **pago)
+        return
+    if validar_canal_whatsapp(cfg) == "kapso":
+        yield from _eventos_kapso(body, h, cfg)
         return
     if not whatsapp.firma_valida(cfg["wa"], body, h.get("x-hub-signature-256", "")):
         raise firma.FirmaInvalida()
@@ -113,6 +166,8 @@ def webhook(event, context):
     try:
         cfg = config()
         if event.get("routeKey") == "GET /webhooks/whatsapp":
+            if proveedor(cfg) != "meta":
+                return {"statusCode": 403}
             q = event.get("queryStringParameters") or {}
             if (q.get("hub.mode") == "subscribe" and cfg.get("verificacion")
                     and hmac.compare_digest(cfg["verificacion"], q.get("hub.verify_token", ""))
@@ -155,6 +210,7 @@ def procesar(event, context):
                         nuevo(dict(identidad=identidad(cfg), pk="transaccion", sk=item["transactionId"], estado="pendiente",
                                    webhook=clave["sk"], expira=ahora+2592000, **item))])
         else:
+            validar_canal_whatsapp(cfg)
             pk, sk = "entrada", clave["sk"]
             aplicar(t, [nuevo(dict(**clave, expira=ahora+2592000)),
                         limite("wa"+str(ahora//60), ahora+120, 10),
