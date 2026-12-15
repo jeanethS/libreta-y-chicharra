@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from chicharra.registro import abrir, crear_operacion, marcar_operacion
 from chicharra.pey import PeyError
@@ -31,6 +32,22 @@ class MantenimientoTests(unittest.TestCase):
             self.assertEqual(copia.execute("select cents from efectivo").fetchone()[0], 10)
         self.assertEqual(os.stat(ruta).st_mode & 0o777, 0o600)
         self.assertEqual(os.stat(self.destino).st_mode & 0o777, 0o700)
+
+    def test_rotar_solo_copias_propias_tras_respaldo(self):
+        m = self.modulo()
+        self.destino.mkdir()
+        vieja = self.destino / "registro-2020-01-01.sqlite"
+        otra = self.destino / "registro-manual.sqlite"
+        vieja.touch()
+        otra.touch()
+        with patch.dict(os.environ, ROTAR_RESPALDOS="0"):
+            m.respaldar(self.conn, self.destino)
+        self.assertTrue(vieja.exists())
+        with patch.dict(os.environ, ROTAR_RESPALDOS="1"):
+            actual = m.respaldar(self.conn, self.destino)
+        self.assertFalse(vieja.exists())
+        self.assertTrue(otra.exists())
+        self.assertTrue(actual.exists())
 
     def test_paso_hace_una_peticion_y_reanuda_pagina_sin_duplicar(self):
         m = self.modulo()

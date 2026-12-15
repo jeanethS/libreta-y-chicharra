@@ -120,6 +120,7 @@ class Base(unittest.TestCase):
         carpeta = tempfile.TemporaryDirectory()
         self.addCleanup(carpeta.cleanup)
         config = Config()
+        config.puesto_nombre = "Sol"
         config.pey_webhook_secret = ""
         config.whatsapp_token = ""
         config.whatsapp_app_secret = APP

@@ -22,7 +22,7 @@ class PedidoTests(unittest.TestCase):
         self.falla_en = None
         self.rechaza_en = None
         self.pey = Pey("k", max_amount="0.01", transport=self._transport)
-        self.agente = Agente(self.pey, self.conn, max_amount="0.01", public_url=PUBLICA)
+        self.agente = Agente(self.pey, self.conn, max_amount="0.01", public_url=PUBLICA, puesto_nombre="Sol")
         self.pey.max_cents = self.agente.max_cents = 3  # tope_centavos limita a 0.01; se sube a mano
 
     def _transport(self, method, path, crudo, headers):

@@ -24,7 +24,7 @@ class Base(unittest.TestCase):
         self.llamadas = []
         self.error = None
         self.pey = Pey("k", max_amount="0.01", transport=self._transport)
-        self.agente = Agente(self.pey, self.conn, max_amount="0.01", public_url=PUBLICA)
+        self.agente = Agente(self.pey, self.conn, max_amount="0.01", public_url=PUBLICA, puesto_nombre="Sol")
 
     def _transport(self, method, path, crudo, headers):
         self.llamadas.append((path, json.loads(crudo)))

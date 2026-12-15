@@ -102,6 +102,7 @@ NO_GUIA = "La guía no está publicada (falta PUBLIC_URL en HTTPS)."
 _QR = re.compile(r"\bqr\b", re.IGNORECASE)
 
 AVISO_DINERO = "Este cobro mueve dinero real. Los pagos no se devuelven."
+CAMBIO_DESTINO = "Cambió quién recibe el cobro desde que lo pediste. No cobré nada; pídelo de nuevo."
 CONCEPTO = "Cobro del puesto"
 CANASTA_VENCE = 600  # segundos: la canasta es de un solo cobro, no se queda pegada
 
@@ -230,9 +231,12 @@ class Agente:
             except ValueError as exc:
                 return Resultado(str(exc))
             descripcion += f", etiqueta {datos['etiqueta']}"
+        datos["destino"] = self._destino()
+        if not datos["destino"][1]:
+            return Resultado("Verifica la cuenta receptora y configura PUESTO_NOMBRE antes de cobrar.")
         codigo = self.confirmaciones.crear(dueno, chat, datos)
         return Resultado(
-            f"Voy a {descripcion}. {AVISO_DINERO} "
+            f"Voy a {descripcion}. Recibe: {datos['destino'][1]}. {AVISO_DINERO} "
             f"Para seguir responde: confirmar {codigo}. Vence en 2 minutos."
         )
 
@@ -257,6 +261,8 @@ class Agente:
             return Resultado(f"Apuntado. Efectivo de ${pesos(total)} guardado.")
         if not self.cobros_activos:
             return Resultado(PAUSADOS)
+        if datos.get("destino") != self._destino():
+            return Resultado(CAMBIO_DESTINO)
         sin_cobro = self._no_se_puede(datos["cents"])  # se revalida al consumir
         if sin_cobro or self.conn is None or self.pey is None:
             return Resultado(sin_cobro or SIN_REGISTRO)
@@ -270,12 +276,25 @@ class Agente:
             return self._ejecutar_qr(datos, dueno, chat)
         return self._ejecutar_push(datos, dueno, chat)
 
+    def _destino(self) -> tuple:
+        """Cuenta interna y alias público de quien recibe. La cuenta nunca se muestra."""
+        return getattr(self.pey, "bank_account_id", None), (self.puesto_nombre or "").strip()
+
     def _crear(self, datos, dueno, chat):
         cuenta = getattr(self.pey, "bank_account_id", None)
+        # El servidor admite un único titular por registro. El teléfono solo vincula el código en memoria.
+        if dueno == chat and any(c.isdigit() for c in str(dueno)):
+            dueno, chat = "titular", "privado"
         return crear_operacion(self.conn, dueno, chat, datos["tipo"], datos["cents"], datos["concepto"],
                                cuenta, origen=datos.get("origen"), etiqueta=datos.get("etiqueta"))
 
-    def _en_duda(self, op) -> str:
+    def _error_operacion(self, op, exc, accion) -> str:
+        if isinstance(exc, PeyIncierto):
+            marcar_operacion(self.conn, op["op_id"], "incierto")
+            return INCIERTO
+        if isinstance(exc, PeyError):
+            marcar_operacion(self.conn, op["op_id"], "fallida")
+            return f"pey no pudo {accion}: {exc.message}"
         """Algo inesperado entre pey y el registro: la operación no se queda en 'creando'."""
         log.exception("operación %s sin cerrar, queda incierta", op["op_id"])
         marcar_operacion(self.conn, op["op_id"], "incierto")
@@ -295,14 +314,9 @@ class Agente:
             )
             pagados = marcar_operacion(self.conn, op["op_id"], "creada",
                                        transaction_id=respuesta.get("transactionId"))
-        except PeyIncierto:
-            marcar_operacion(self.conn, op["op_id"], "incierto")
-            return Resultado(INCIERTO)
-        except PeyError as exc:
-            marcar_operacion(self.conn, op["op_id"], "fallida")
-            return Resultado(f"pey no pudo cobrar: {exc.message}")
-        except Exception:
-            return Resultado(self._en_duda(op))
+        except Exception as exc:
+            error = self._error_operacion(op, exc, "cobrar")
+            return Resultado(error)
         folio = respuesta.get("codiId") or respuesta.get("transactionId") or ""
         texto = (
             f"Le mandé el cobro de ${pesos(datos['cents'])} al {datos['telefono']}. "
@@ -355,14 +369,9 @@ class Agente:
             carton = (datos["nombre"], datos["cents"]) if datos["tipo"] == "carton" else None
             pagados = marcar_operacion(self.conn, op["op_id"], "creada", qr_id=respuesta.get("id"),
                                        carton=carton)
-        except PeyIncierto:
-            marcar_operacion(self.conn, op["op_id"], "incierto")
-            return Resultado(INCIERTO)
-        except PeyError as exc:
-            marcar_operacion(self.conn, op["op_id"], "fallida")
-            return Resultado(f"pey no pudo armar el QR: {exc.message}")
-        except Exception:
-            return Resultado(self._en_duda(op))
+        except Exception as exc:
+            error = self._error_operacion(op, exc, "armar el QR")
+            return Resultado(error)
         if carton:
             texto = (f"Cartón {datos['nombre']} por ${pesos(datos['cents'])}. "
                      "Imprímelo y pégalo en tu cartón. Si no gritó, no te pagaron.")
@@ -417,14 +426,9 @@ class Agente:
                 back_url=self.public_url + "/gracias",
             )
             marcar_operacion(self.conn, op["op_id"], "creada", link_id=respuesta.get("id"))
-        except PeyIncierto:
-            marcar_operacion(self.conn, op["op_id"], "incierto")
-            return None, None, INCIERTO
-        except PeyError as exc:
-            marcar_operacion(self.conn, op["op_id"], "fallida")
-            return None, None, f"pey no pudo armar el link: {exc.message}"
-        except Exception:
-            return None, None, self._en_duda(op)
+        except Exception as exc:
+            error = self._error_operacion(op, exc, "armar el link")
+            return None, None, error
         return op["op_id"], respuesta.get("url"), None
 
     def _ejecutar_link(self, datos, dueno, chat) -> Resultado:

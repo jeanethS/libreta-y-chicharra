@@ -1,5 +1,6 @@
 """Conciliación acotada y respaldo diario del registro del puesto."""
 
+from datetime import date, timedelta
 import logging
 import os
 from pathlib import Path
@@ -28,6 +29,16 @@ def respaldar(conn, carpeta) -> Path:
     finally:
         if os.path.exists(temporal):
             os.unlink(temporal)
+    if os.environ.get("ROTAR_RESPALDOS") != "1":
+        return destino
+    corte = hoy() - timedelta(days=30)
+    for ruta in carpeta.glob("registro-????-??-??.sqlite"):
+        try:
+            fecha = date.fromisoformat(ruta.stem.removeprefix("registro-"))
+        except ValueError:
+            continue
+        if fecha <= corte and ruta.is_file() and not ruta.is_symlink():
+            ruta.unlink(missing_ok=True)
     return destino
 
 
