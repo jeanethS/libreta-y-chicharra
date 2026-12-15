@@ -26,7 +26,7 @@ PYTHONPATH=. python3 -m chicharra
 
 ## Despliegue
 
-Merge a `main` no despliega. El paso a mano está en el README. Un agente no entra al VPS ni corre `sync-env.sh` sin que una persona del equipo lo pida para ese cambio.
+Merge a `main` no despliega el bot. La VPS anterior está retirada: por ahora se publica desde Pop!_OS con un túnel de Cloudflare, como indica el README. Un agente no cambia servicios en Pop, webhooks ni secretos sin que una persona del equipo lo pida para ese cambio. `scripts/deploy.sh --apply` no se usa mientras apunte a la VPS retirada.
 
 ## No va en git
 

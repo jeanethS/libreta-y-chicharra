@@ -12,21 +12,17 @@ Escucha en `HOST:PORT` (por defecto `127.0.0.1:8787`).
 
 ## Despliegue
 
-El bot corre en un VPS propio, en un contenedor Docker `python:3.12-slim` llamado `libreta-y-chicharra`, detrás de Caddy, en https://chicharra.169.58.159.184.sslip.io
+La VPS donde corría el bot clásico se retiró el 15 de diciembre de 2026 y su URL ya no responde. Por ahora los servicios propios se publican desde una computadora con Pop!_OS y un túnel de Cloudflare, hasta tener la VPS nueva. Plaza y Bazar siguen en AWS, ver [infra/README.md](infra/README.md).
 
-Los webhooks van a `<URL>/webhooks/pey` y `<URL>/webhooks/whatsapp`.
+En Pop corre el ensayo de WhatsApp con Kapso, sin cobros. La instalación, el túnel y cómo retirarlo están en [docs/ensayo-kapso.md](docs/ensayo-kapso.md). El bot clásico completo, con cobros, bocina y calculadora, no está desplegado.
+
+La URL del túnel es temporal. Si se reinicia Pop o el túnel, hay que actualizar el webhook en Kapso.
 
 Los secretos viven en Doppler, proyecto `libreta-y-chicharra`, config `prd`. No se copian a mano ni van en git.
 
-En el servidor todo está en `/opt/libreta-y-chicharra`: `app/` con el código (montado de solo lectura), `data/` con las bases SQLite y los respaldos diarios, y `sync-env.sh`.
+`scripts/deploy.sh` apunta a la VPS retirada. No lo uses con `--apply` hasta adaptarlo al servidor nuevo.
 
-`sync-env.sh` baja las variables de Doppler y reinicia el contenedor. El script fija `PORT`, `REGISTRO_PATH`, `LIMITES_PATH` y `PUBLIC_URL` para el contenedor.
-
-Para preparar la actualización, desde una copia local limpia con `main` igual a `origin/main`, ejecuta `scripts/deploy.sh --dry-run`. No consulta el remoto. Sin argumentos también simula.
-
-Una persona del equipo ejecuta `scripts/deploy.sh --apply` para actualizar el código y reiniciar el contenedor. El script actualiza `origin/main`, comprueba que coincida con `main` y prepara el código en el servidor antes de activarlo. Si falla la activación, intenta restaurar la versión anterior. Luego verifica que `/health` responda `{"ok": true}`; si falla, sale con error. Para volver a una versión anterior, una persona debe restaurarla manualmente en el servidor y repetir la revisión de salud. Si una interrupción deja `.deploy.lock`, una persona debe comprobar que no haya otro despliegue y revisar `.deploy.*` antes de quitar el candado.
-
-Merge a main no despliega solo.
+Merge a main no despliega el bot.
 
 ## Variables de entorno
 
