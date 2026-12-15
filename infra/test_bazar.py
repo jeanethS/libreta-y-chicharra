@@ -94,3 +94,79 @@ class Bazar(unittest.TestCase):
         self.assertEqual(filas["transaccion"]["centavos"], 1)
         self.assertEqual(filas["transaccion"]["webhook"], "w")
         self.assertEqual(filas["entrada"]["texto"], "hola")
+
+    @patch("lambdas.flujo.avisar")
+    def test_kapso_encola_solo_texto_y_deduplica(self, avisar):
+        cfg = dict(b.config(), **KAPSO)
+        con = dict(phone_number="+5210000000000")
+        evento = entrega(mensaje(conversation=con, **{"from": None}))
+        with patch.object(b, "config", return_value=cfg):
+            self.assertEqual(b.webhook(evento, None)["statusCode"], 200)
+            tarea = self.sqs.receive_message(QueueUrl=os.environ["COLA"])["Messages"][0]["Body"]
+            datos = json.loads(tarea)
+            self.assertEqual(set(datos), {"origen", "id", "texto", "vinculo"})
+            self.assertEqual((datos["origen"], datos["id"], datos["texto"]), ("whatsapp", "wamid.1", "qué queda"))
+            cola = dict(Records=[dict(body=tarea)] * 2)
+            b.procesar(cola, None)
+            avisar.assert_called_once()
+            cfg["whatsapp_provider"] = "meta"
+            with self.assertRaises(ValueError):
+                b.procesar(cola, None)
+
+
+KAPSO = dict(whatsapp_provider="kapso", titular="520000000000", negocio="n",
+             kapso_api_key="demo-salida", kapso_webhook_secret="demo-entrada")
+
+
+def mensaje(conversation=None, **cambios):
+    m = {"from": KAPSO["titular"], "id": "wamid.1", "type": "text", "text": {"body": "qué queda"},
+         "kapso": {"direction": "inbound"}}
+    return dict(phone_number_id="n", message={**m, **cambios}, conversation=conversation or {})
+
+
+def entrega(datos, **cabeceras):
+    raw = json.dumps(datos, ensure_ascii=False).encode()
+    firma = hmac.digest(KAPSO["kapso_webhook_secret"].encode(), raw, "sha256").hex()
+    h = {"X-Webhook-Event": "whatsapp.message.received", "X-Webhook-Signature": firma, **cabeceras}
+    return dict(rawPath="/webhooks/whatsapp", body=base64.b64encode(raw).decode(), isBase64Encoded=True, headers=h)
+
+
+class Kapso(unittest.TestCase):
+    def setUp(self):
+        self.cfg = dict(KAPSO, cuenta="c", comercio="x", woo_url="u", wa="demo", verificacion="v", wa_token="m")
+        self.cola = self.enterContext(patch.object(b.boto3, "client")).return_value.send_message
+        self.enterContext(patch.object(b, "config", return_value=self.cfg))
+
+    def estado(self, evento):
+        return b.webhook(evento, None)["statusCode"]
+
+    def test_firma_antes_de_leer_evento_o_lote(self):
+        e = entrega(mensaje(), **{"X-Webhook-Event": "otro", "X-Webhook-Batch": "true"})
+        e["body"] = base64.b64encode(b"{").decode()
+        self.assertEqual(self.estado(e), 401)
+        self.assertEqual(self.estado(entrega(mensaje(), **{"X-Webhook-Signature": ""})), 401)
+        self.assertEqual(self.estado(entrega(mensaje(), **{"X-Webhook-Batch": "true"})), 400)
+        self.assertEqual(self.estado(entrega(dict(batch=True, data=[mensaje()]))), 400)
+        self.assertEqual(self.estado(entrega([mensaje()])), 400)
+        self.cola.assert_not_called()
+
+    def test_solo_texto_privado_de_la_titular_en_el_negocio_correcto(self):
+        for datos in (dict(mensaje(), phone_number_id="otra"), dict(mensaje(), phone_number_id=None),
+                      mensaje(group_id=None), mensaje(kapso={"direction": "outbound"}),
+                      mensaje(kapso={"direction": "inbound", "passive": True}), mensaje(kapso={}),
+                      mensaje(type="image"), mensaje(id=""), mensaje(id=1), mensaje(text={"body": ""}),
+                      mensaje(text={"body": "x"*2001}), mensaje(**{"from": "520000000001"}),
+                      mensaje(**{"from": "0000000000"}), mensaje(**{"from": "52a0000000000"})):
+            self.assertEqual(self.estado(entrega(datos)), 200)
+        self.assertEqual(self.estado(entrega(mensaje(), **{"X-Webhook-Event": "whatsapp.message.sent"})), 200)
+        self.cola.assert_not_called()
+        self.assertEqual(self.estado(entrega(mensaje(text={"body": "x"*2000}))), 200)
+        self.cola.assert_called_once()
+
+    def test_sin_fallback_a_meta(self):
+        q = {"hub.mode": "subscribe", "hub.challenge": "1", "hub.verify_token": "v"}
+        self.assertEqual(self.estado(dict(routeKey="GET /webhooks/whatsapp", queryStringParameters=q)), 403)
+        for campo in KAPSO:
+            with patch.dict(self.cfg, {campo: ""}):
+                self.assertEqual(self.estado(entrega(mensaje())), 400)
+        self.cola.assert_not_called()
