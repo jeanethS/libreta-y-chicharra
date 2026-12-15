@@ -24,6 +24,6 @@ Para probar el paquete desde plaza ejecuta `sh preparar.sh demo /tmp/sitio-plaza
 
 La publicación de la API y la web es secuencial. Si falla Amplify después de actualizar la función, la API nueva sigue activa. Corrige la causa y reejecuta el flujo sobre main. Para revertir código, revierte el cambio mediante un PR.
 
-El trabajo de pruebas ejecuta las funciones de navegador con Chrome y Playwright sobre el paquete preparado, con servicios simulados. Publica ese directorio como artefacto durante dos días. El trabajo de despliegue valida la revisión antes de iniciar, compara el hash de la función y comprueba que Amplify sirve la revisión esperada.
+El trabajo de pruebas ejecuta las funciones de navegador con Chrome y Playwright sobre el paquete preparado, con servicios simulados. Cada PR sube y descarga el paquete, comprueba los hashes y compara el contenido antes de aprobarlo. El artefacto caduca a los dos días. Después ejecuta el flujo completo desde main con workflow_dispatch para reconstruirlo. El trabajo de despliegue valida la revisión antes de iniciar, compara el hash de la función y comprueba que Amplify sirve la revisión esperada.
 
 Para repetir la prueba de recuperación sin AWS ejecuta `python3 -m unittest discover -s tests -p test_deploy_plaza.py`. El doble simula una publicación fallida después de la actualización de la función y una discrepancia de hash que detiene la publicación web. Nunca repitas un cobro para comprobar el despliegue.
