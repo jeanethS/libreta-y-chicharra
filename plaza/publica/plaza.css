@@ -16,18 +16,15 @@ h1, h2, p { margin: 0 }
 h1, h2, .puesto { font: var(--typeweight) 2rem/1.06 Fraunces, Georgia, serif; letter-spacing: -.045em }
 svg:not(.marca svg, .sello, .sellos) { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 .sellos { position: absolute }
-header, .marca, #herramientas, #herramientas a, #volver:not([hidden]), #zona, #filtros:not([hidden]), label, .puesto,
+header, .marca, #volver:not([hidden]), #zona, #filtros:not([hidden]), label, .puesto,
 .referencia, .estado, .venta, button { display: flex; align-items: center; gap: 8px }
 
 /* Cabecera y navegación */
 header { justify-content: space-between; min-height: 82px; border-bottom: 1px solid var(--linea) }
 
-#herramientas [aria-current], #volver, .demo { color: var(--rosa) }
+#volver, .demo { color: var(--rosa) }
 .demo { text-align: right; font-weight: 700; font-size: .88rem; line-height: 1.35 }
 .demo small { display: block; font-size: .8rem; color: var(--suave); font-weight: 500 }
-#herramientas { justify-content: center; gap: clamp(14px, 2.3vw, 36px) }
-#herramientas a { min-height: 44px; font-size: .92rem; font-weight: 600 }
-#herramientas svg { width: 21px; height: 21px }
 #red:not(:empty) { padding: 12px 0; color: #814212; font-weight: 600 }
 #volver:not([hidden]) { width: fit-content; min-height: 48px; font-size: .92rem; font-weight: 600 }
 #volver:hover, .puesto:hover span { text-decoration: underline; text-underline-offset: 4px }
@@ -113,10 +110,6 @@ footer { padding: 20px 0 30px; margin-top: 40px; border-top: 1px solid var(--lin
 @media (max-width: 1009px) {
   body { padding-bottom: calc(62px + env(safe-area-inset-bottom)) }
   header { min-height: 64px }
-  #herramientas { position: fixed; z-index: 2; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
-    padding: 4px 0 calc(4px + env(safe-area-inset-bottom)); background: var(--papel); border-top: 1px solid var(--linea) }
-  #herramientas a { flex-direction: column; justify-content: center; min-height: 54px; gap: 4px; font-size: clamp(.62rem, 2.78vw, .8rem); letter-spacing: -.02em }
-  #herramientas svg { width: 23px; height: 23px }
   #portada:not([hidden]) { margin: 22px 0 }
   #filtros:not([hidden]) { width: 48% }
 }
@@ -202,7 +195,6 @@ footer { padding: 20px 0 30px; margin-top: 40px; border-top: 1px solid var(--lin
   .datos button { transition: background-color .18s, scale .16s }
   .datos button:active { scale: .97 }
   .copiado .paloma path { stroke-dasharray: 1; animation: trazo .32s ease-out }
-  #herramientas a:active svg { scale: .85 }
 }
 @keyframes aleteo { to { transform: scaleX(.52) } }
 @keyframes sello { from { transform: scale(.7) } 55% { transform: scale(1.17) } }
