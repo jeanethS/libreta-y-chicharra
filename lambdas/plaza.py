@@ -80,6 +80,11 @@ def cotizar(p, persona):
                 descuento=descuento, total=subtotal-descuento)
 
 
+def borrar_aviso(pedido):
+    for campo in ("aviso","vence","eta"):
+        pedido.pop(campo,None)
+
+
 def cerrar_bolsa(p, a, d, titular):
     accion = d["accion"]
     if accion == "confirmar":
@@ -100,8 +105,7 @@ def cerrar_bolsa(p, a, d, titular):
         a["fecha"] = int(time.time())
     for item in p["pedidos"]:
         if item.get("bolsa") == a["id"]:
-            item.pop("aviso",None)
-            item.pop("vence",None)
+            borrar_aviso(item)
             item["estado"] = "entregado" if accion == "entregar" else "liberado"
             if accion == "liberar":
                 next(x for x in p["piezas"] if x["id"] == item["pieza"])["disponibles"] += 1
@@ -129,8 +133,7 @@ def consultar(tabla, persona, vende):
                 for a in p["pedidos"]:
                     if titular or a["persona"] == persona:
                         if a.get("vence", 0) <= time.time():
-                            a.pop("aviso", None)
-                            a.pop("vence", None)
+                            borrar_aviso(a)
                         fila = {k:v for k,v in a.items() if k not in ("persona","socia")}
                         if "cupo" in p and a["estado"] == "solicitado":
                             cliente = a["persona"]
@@ -215,8 +218,7 @@ def operar(p, persona, vende, d):
             par(geo, [(-90000000,90000000),(-180000000,180000000)])
         if p.get("geo") != geo or p.get("punto") != d.get("punto"):
             for pedido in p["pedidos"]:
-                pedido.pop("aviso",None)
-                pedido.pop("vence",None)
+                borrar_aviso(pedido)
         p["geo"] = geo
         p.update(nombre=texto(d.get("nombre"),48), punto=texto(d.get("punto"),90))
         return
@@ -257,13 +259,20 @@ def operar(p, persona, vende, d):
         p["pedidos"].append(dict(id=secrets.token_hex(8), persona=persona, puesto=p["sk"],
                                  pieza=pieza["id"], estado="solicitado"))
         return
-    exigir(accion in ("confirmar","liberar","entregar","cerca","en_camino","llegue"))
+    avisos = ("cerca","en_camino","llegue","retirar_aviso")
+    exigir(accion in ("confirmar","liberar","entregar") or accion in avisos)
     a = next((a for a in p["pedidos"] if a["id"] == d.get("pedido")),None)
     exigir(a and (titular or a["persona"] == persona),403)
-    if accion in ("cerca","en_camino","llegue"):
+    if accion in avisos:
         exigir(a["persona"] == persona,403)
         exigir(a["estado"] == "confirmado",409)
-        a.update(aviso=accion, vence=int(time.time())+90)
+        if "eta" in d:
+            exigir(accion == "en_camino" and type(d["eta"]) is int and 1 <= d["eta"] <= 120)
+        borrar_aviso(a)
+        if accion != "retirar_aviso":
+            a.update(aviso=accion, vence=int(time.time())+90)
+            if "eta" in d:
+                a["eta"] = d["eta"]
         return
     if ("cupo" in p and accion == "confirmar") or a.get("bolsa"):
         return cerrar_bolsa(p,a,d,titular)
@@ -275,8 +284,7 @@ def operar(p, persona, vende, d):
         exigir(titular,403)
         exigir(a["estado"] == ("solicitado" if accion=="confirmar" else "confirmado"),409)
         a["estado"] = "confirmado" if accion=="confirmar" else "entregado"
-    a.pop("aviso",None)
-    a.pop("vence",None)
+    borrar_aviso(a)
 
 
 def respuesta(codigo, datos):
