@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 from chicharra.ensayo_kapso import servidor
 from tests.test_kapso import (
-    API_KEY, DUENO, PHONE_ID, WEBHOOK_SECRETO, evento, firma_kapso, textos,
+    API_KEY, DUENO, PHONE_ID, WEBHOOK_SECRETO, evento, evento_audio, evento_imagen,
+    firma_kapso, textos,
 )
 
 RUTA = "/webhooks/whatsapp"
@@ -89,3 +90,13 @@ class EnsayoKapso(unittest.TestCase):
         self.assertIn("pausa", push)
         self.assertFalse((self.datos / "normal.sqlite").exists())
         self.assertFalse((self.datos / "limites-normal.sqlite").exists())
+
+    def test_sin_modelos_voz_y_foto_sugieren_solo_comandos_del_ensayo(self):
+        self.iniciar()
+        for cuerpo in (evento_audio("voz"), evento_imagen("foto")):
+            self.assertEqual(self.pedir(cuerpo=cuerpo), 200)
+        peticiones = [llamada.args[0] for llamada in self.salida.call_args_list]
+        self.assertEqual(len(peticiones), 2)
+        for texto in textos(peticiones):
+            self.assertIn("apartados", texto)
+            self.assertNotIn("cobra ", texto)
