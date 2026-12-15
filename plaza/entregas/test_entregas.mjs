@@ -81,3 +81,42 @@ test('renovar el punto vencido exige confirmar las citas y descarta avisos anter
   assert.equal(radar.estado().punto.version, 3);
   assert.equal(radar.estado().citas[0].estado, 'por reconfirmar');
 });
+
+test('la señal se retira junto con la ETA y las citas se reconfirman', () => {
+  const r = reloj(), radar = crearRadar(r);
+  assert.equal(radar.estado().punto, null);
+  radar.publicar(punto);
+  radar.agregarCita('A');
+  for (const n of [0, 121, 1.5, NaN]) assert.throws(() => radar.llegada(n));
+  radar.llegada(10);
+  assert.match(radar.estado().avisos[0].texto, /10 min/);
+  radar.retirar();
+  assert.equal(radar.estado().punto, null);
+  assert.deepEqual(radar.estado().avisos, []);
+  assert.throws(() => radar.llegada(2));
+  radar.publicar(punto);
+  radar.reconfirmar(1);
+  radar.llegada(7);
+  r.t = punto.vence;
+  assert.equal(radar.estado().citas[0].estado, 'por reconfirmar');
+  assert.deepEqual(radar.estado().avisos, []);
+});
+
+test('solo una recolectora compatible por punto y turno, con revocación', () => {
+  const r = reloj(), radar = crearRadar(r);
+  const turno = { inicio:'12:30', fin:'13:00' };
+  radar.publicar(punto);
+  assert.throws(() => radar.asignar(turno, '12:00'));
+  radar.asignar(turno, '12:40');
+  assert.throws(() => radar.asignar(turno, '12:50'));
+  assert.equal(radar.estado().recoleccion, '12:40');
+  radar.revocar();
+  assert.equal(radar.estado().recoleccion, null);
+  assert.throws(() => radar.asignar(turno, '12:40'));
+  radar.asignar(turno, '12:50');
+  radar.mover({ referencia:'Otra entrada' });
+  assert.equal(radar.estado().recoleccion, null);
+  radar.asignar(turno, '12:40');
+  r.t = punto.vence;
+  assert.equal(radar.estado().recoleccion, null);
+});

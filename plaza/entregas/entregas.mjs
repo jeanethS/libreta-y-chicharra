@@ -1,3 +1,4 @@
+import { aceptar, inicial, revocar } from '../red/red.mjs';
 export const AVISO_MS = 90_000;
 const CAMPOS = ['referencia', 'linea', 'direccion'];
 
@@ -13,12 +14,18 @@ export function coincidencia(a, b) {
 export function crearRadar(reloj = () => Date.now()) {
   let punto = null, avisos = [], siguiente = 1;
   const citas = [];
+  let red = inicial();
   const vigente = () => punto && reloj() < punto.vence;
 
   function actualizar(p) {
     for (const c of CAMPOS) if (!String(p[c] ?? '').trim()) throw new Error(`Falta ${c}`);
     if (!(p.vence > reloj())) throw new Error('El vencimiento debe ser futuro');
     punto = { ...p, version: (punto?.version ?? 0) + 1, actualizado: reloj() };
+    reiniciar();
+  }
+
+  function reiniciar() {
+    red = inicial();
     avisos = [];
     for (const c of citas) c.estado = 'por reconfirmar';
   }
@@ -27,6 +34,23 @@ export function crearRadar(reloj = () => Date.now()) {
     publicar(datos) {
       if (vigente()) throw new Error('Ya publicaste tu punto: usa «Me moví»');
       actualizar(datos);
+    },
+    retirar() {
+      punto = null;
+      reiniciar();
+    },
+    llegada(minutos) {
+      if (!vigente()) throw new Error('Activa el punto primero.');
+      if (!Number.isInteger(minutos) || minutos < 1 || minutos > 120) throw new Error('Indica de 1 a 120 minutos.');
+      this.avisar('Llego en ' + minutos + ' min');
+    },
+    asignar(turno, hora) {
+      if (!vigente() || !turno) throw new Error('Activa un punto con horario en común.');
+      const solicitud = {ventana:{de:turno.inicio, a:turno.fin}, entrega:turno.fin, tamano:'chica'};
+      red = aceptar(red, solicitud, {id:hora, hora, capacidad:'chica'});
+    },
+    revocar() {
+      red = revocar(red);
     },
     mover(cambios) {
       if (!vigente()) throw new Error('No hay punto vigente');
@@ -49,8 +73,10 @@ export function crearRadar(reloj = () => Date.now()) {
     },
     estado() {
       const ahora = reloj();
+      if (punto && !vigente()) reiniciar();
       avisos = avisos.filter((a) => a.vence > ahora);
       return {
+        recoleccion: red.asignada,
         punto: vigente() ? { ...punto } : null,
         vencido: Boolean(punto) && !vigente(),
         citas: citas.map((c) => ({ ...c })),
