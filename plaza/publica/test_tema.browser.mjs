@@ -1,7 +1,7 @@
 // Ejecutar sobre el paquete local de preparar.sh, con la API de prueba.
 export async function probarTema() {
   const marco = document.createElement('iframe')
-  marco.style.cssText='position:fixed;inset:0;height:820px;opacity:0;pointer-events:none'
+  marco.style.cssText='position:fixed;inset:0;border:0;height:820px;opacity:0;pointer-events:none'
   document.body.append(marco)
   try {
     for (const ancho of [320,1280]) {
@@ -10,6 +10,16 @@ export async function probarTema() {
         await new Promise(resolve=>{ marco.onload=resolve; marco.src=ruta })
         const d = marco.contentDocument
         await d.fonts.ready
+        const barra=d.querySelector('#barra')
+        if (!barra || barra.children.length!==5) throw Error('Falta navegación en '+ruta)
+        const rect=barra.getBoundingClientRect()
+        if (ancho===320 && (Math.abs(rect.bottom-d.defaultView.innerHeight)>1 || rect.width<ancho)) throw Error('Barra fuera del borde inferior en '+ruta)
+        const mas=barra.querySelector('button')
+        mas.click()
+        if (!d.querySelector('#atajos:popover-open a[href="/#mapa"]')) throw Error('Falta el mapa en '+ruta)
+        for(const seccion of ['fila','tarjetas','entregas','red'])
+          if(!d.querySelector(`#barra a[href="/${seccion}/"],#atajos a[href="/${seccion}/"]`)) throw Error('Falta '+seccion)
+        mas.click()
         const estilo = selector=>marco.contentWindow.getComputedStyle(d.querySelector(selector))
         if (!estilo('body').fontFamily.includes('Instrument') || !estilo('h1').fontFamily.includes('Fraunces') ||
             estilo(':root').getPropertyValue('--vino').trim()!=='#123e32' || d.documentElement.scrollWidth>ancho)

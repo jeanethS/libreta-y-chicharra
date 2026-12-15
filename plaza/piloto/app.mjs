@@ -206,7 +206,10 @@ $('#lista').onclick = async e => {
   actualizar({accion,puesto,version:Number(s.dataset.version),[accion==='pedir'?'pieza':'pedido']:id})
 }
 
-$('#verMapa').onclick=()=>abrirMapa()
+window.addEventListener('hashchange',()=>{
+  if(location.hash==='#mapa' && !$('#mapa').open) abrirMapa()
+  else if(location.hash!=='#mapa') $('#mapa').close()
+})
 if(location.hash==='#mapa') abrirMapa()
 prepararMedicion()
 $('#probarEscaner').onclick = () => abrirEscaner({piezas:[]},null)
