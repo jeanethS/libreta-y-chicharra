@@ -182,7 +182,10 @@ def pieza_nueva(id, d):
     precio, cantidad = d.get("precio"),d.get("cantidad")
     exigir(type(precio) is int and 0 < precio <= 99999999)
     exigir(type(cantidad) is int and 1 <= cantidad <= 100)
-    return dict(id=id, nombre=texto(d.get("nombre"),60), precio=precio, disponibles=cantidad, categoria=categoria)
+    pieza = dict(id=id, nombre=texto(d.get("nombre"),60), precio=precio, disponibles=cantidad, categoria=categoria)
+    if "descripcion" in d:
+        pieza["descripcion"] = texto(d["descripcion"],120)
+    return pieza
 
 
 def guardar_lote(p, d):
@@ -192,7 +195,7 @@ def guardar_lote(p, d):
     validar_foto(d.get("foto"))
     piezas, marcas = list(p["piezas"]), {}
     for it in items:
-        exigir(isinstance(it, dict) and it.keys() == {"nombre","categoria","precio","cantidad","marca"})
+        exigir(isinstance(it, dict) and it.keys() - {"descripcion"} == {"nombre","categoria","precio","cantidad","marca"})
         piezas.append(pieza_nueva("F"+str(len(piezas)+1), it))
         par(it["marca"], [(0,10000)]*2)
         marcas[piezas[-1]["id"]] = it["marca"]
