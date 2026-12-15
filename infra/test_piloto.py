@@ -269,6 +269,83 @@ class Piloto(unittest.TestCase):
         self.assertNotIn("tarjeta",self.llamar("luz")["puestos"][0])
         self.assertEqual(self.llamar("ana")["pedidos"][0]["oferta"]["total"],8000)
 
+    def test_acuse_si_falla_la_vista_y_reintento_sin_duplicar(self):
+        self.crear()
+        pieza = dict(puesto=self.p,nombre="Collar",precio=100,cantidad=1,version=2,solicitud="s-1")
+        with patch("lambdas.plaza.consultar",side_effect=RuntimeError("caida")):
+            self.assertEqual(self.llamar("sol","pieza",**pieza)["acuse"],{"puesto":self.p,"version":3})
+        self.assertEqual(self.llamar("sol","pieza",**pieza)["acuse"],{"puesto":self.p,"version":3})
+        self.llamar("ana","pieza",409,**pieza)
+        self.llamar("sol","pieza",409,**dict(pieza,solicitud="s-2"))
+        self.assertEqual([x["nombre"] for x in self.llamar()["puestos"][0]["piezas"]],["Aretes","Collar"])
+        self.assertEqual(self.llamar("sol","pieza",**dict(pieza,version=3,solicitud="s-2"))["acuse"]["version"],4)
+        self.llamar("sol","pieza",400,**dict(pieza,version=4,solicitud=""))
+
+    def test_historial_no_agota_apartados(self):
+        self.crear()
+        self.v = 2
+        for _ in range(201):
+            vista = self.op("ana","pedir",pieza="F1")
+            self.op("ana","liberar",pedido=next(a["id"] for a in vista["pedidos"] if a["estado"]=="solicitado"))
+        with patch("lambdas.plaza.ACTIVOS",1):
+            self.op("ana","pedir",pieza="F1")
+            self.op("sol","pieza",nombre="Anillo",precio=100,cantidad=1)
+            r = self.op("luz","pedir",409,pieza="F2")
+        self.assertEqual(r["error"],"capacidad")
+        self.op("luz","pedir",pieza="F2")
+
+    def test_archivo(self):
+        self.programa()
+        for _ in range(5):
+            self.op('sol','entregar',pedido=self.confirmar(),validada=True)
+            self.op('ana','pedir',pieza='F2')
+        for _ in range(42):
+            v=self.op('luz','pedir',pieza='F1')
+            self.op('luz','liberar',pedido=next(a['id'] for a in v['pedidos'] if a['estado']=='solicitado'))
+        t=boto3.resource('dynamodb').Table('plaza')
+        p=t.get_item(Key={'pk':'P','sk':self.p})['Item']
+        self.assertLess(len(p['pedidos']),40)
+        self.assertTrue(any(x['pk']!='P' for x in t.scan()['Items']))
+        vista=self.llamar('ana')
+        self.assertEqual(vista['puestos'][0]['tarjeta']['sellos'],5)
+        self.assertEqual(vista['pedidos'][-1]['oferta']['descuento'],1500)
+        self.assertNotIn("tarjeta", self.llamar("luz")["puestos"][0])
+
+    def test_recibo_vinculado_y_lectura_por_puesto(self):
+        self.crear()
+        args=dict(puesto=self.p,version=2,nombre="Dije",precio=500,cantidad=1,solicitud="x1")
+        self.llamar("sol","pieza",**args)
+        self.llamar("sol","pieza",409,**dict(args,nombre="Otro"))
+        self.llamar("sol","pieza",version=3,puesto=self.p,nombre="Anillo",precio=99,cantidad=2)
+        self.assertEqual(self.llamar("sol","pieza",**args)["acuse"]["version"],3)
+        evento={"requestContext":{"http":{"method":"GET"}},"queryStringParameters":{"puesto":self.p}}
+        self.assertEqual(json.loads(plaza.handler(evento,None)["body"])["puestos"][0]["id"],self.p)
+        evento["queryStringParameters"]["puesto"]="otro"
+        self.assertEqual(json.loads(plaza.handler(evento,None)["body"])["puestos"],[])
+
+    def test_aviso_vencido_se_borra_al_escribir(self):
+        self.crear()
+        self.v = 2
+        pedido = self.op("ana","pedir",pieza="F1")["pedidos"][0]["id"]
+        self.op("sol","confirmar",pedido=pedido)
+        with patch("lambdas.plaza.time.time",return_value=1000000000) as reloj:
+            self.op("ana","en_camino",pedido=pedido,eta=5)
+            reloj.return_value += 90
+            self.op("sol","pieza",nombre="Anillo",precio=100,cantidad=1)
+        guardado = boto3.resource("dynamodb").Table("plaza").get_item(Key=dict(pk="P",sk=self.p))["Item"]
+        self.assertFalse({"aviso","vence","eta"} & guardado["pedidos"][0].keys())
+
+    def test_otra_pestana_no_revierte_el_punto(self):
+        self.crear()
+        self.v = 2
+        pedido = self.op("ana","pedir",pieza="F1")["pedidos"][0]["id"]
+        self.op("sol","confirmar",pedido=pedido)
+        self.op("sol","puesto",nombre="Luna",punto="Sur")
+        self.op("ana","cerca",pedido=pedido)
+        self.llamar("sol","puesto",409,puesto=self.p,nombre="Sol",punto="Norte",version=self.v-2)
+        self.assertEqual(self.llamar()["puestos"][0]["punto"],"Sur")
+        self.assertEqual(self.llamar("sol")["pedidos"][0]["aviso"],"cerca")
+
     def test_lote_con_nombres_escapados_y_foto_maxima(self):
         self.crear()
         self.v = 2

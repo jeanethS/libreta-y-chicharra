@@ -16,7 +16,7 @@ export function tarjeta(t) {
     <div aria-hidden="true">${puntos}</div>
     <b>${t.sellos} sellos · ${5-progreso} para el siguiente cupón</b>
     <p>Cupones de $15 · ${t.libres} disponibles · ${t.reservados} reservados</p>
-    <details><summary>Movimientos</summary>
+    <details><summary>Movimientos recientes</summary>
     ${t.movimientos.map(m=>`<p>${fecha(m.fecha)} · +1 sello ${m.canje?'· Canje de $15':''} · ${m.folio}</p>`).join('') || 'Aún sin entregas.'}
     </details></div>`
 }

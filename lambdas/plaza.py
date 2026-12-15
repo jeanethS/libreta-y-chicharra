@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import json
+import logging
 import os
 import secrets
 import time
@@ -13,9 +14,49 @@ import boto3
 from boto3.dynamodb.conditions import Key
 
 
-def exigir(condicion, codigo=400):
+ACTIVOS = 200
+LOTE_HISTORIAL = 40
+
+
+def guardar(tabla, puesto, condicion):
+    cerrados = [a for a in puesto["pedidos"] if a["estado"] in ("liberado", "entregado")]
+    if len(cerrados) < LOTE_HISTORIAL:
+        tabla.put_item(Item=puesto, **condicion)
+        return
+    # Una bolsa se cierra completa. Se archivan sus folios juntos con el cambio de versión.
+    recientes = {a.get("bolsa", a["id"]) for a in cerrados[-10:]}
+    cerrados = [a for a in cerrados if a.get("bolsa", a["id"]) not in recientes]
+    if not cerrados:
+        tabla.put_item(Item=puesto, **condicion)
+        return
+    ids = {a["id"] for a in cerrados}
+    puesto["pedidos"] = [a for a in puesto["pedidos"] if a["id"] not in ids]
+    for a in cerrados:
+        if a["estado"] != "entregado":
+            continue
+        regla = a.get("oferta", {}).get("regla")
+        if regla in ("conjunto", "horario"):
+            puesto["promosUsadas"] = puesto.get("promosUsadas", 0) + 1
+        if a.get("socia"):
+            resumen = puesto.setdefault("saldos", {}).setdefault(a["persona"], {"sellos":0, "canjes":0})
+            resumen["sellos"] += 1
+            resumen["canjes"] += int(regla == "cupon")
+    archivo = dict(pk="H#"+puesto["sk"], sk=str(puesto["version"]).zfill(20), pedidos=cerrados)
+    cliente = tabla.meta.client
+    try:
+        cliente.transact_write_items(TransactItems=[
+            {"Put": dict(TableName=tabla.name, Item=puesto, **condicion)},
+            {"Put": dict(TableName=tabla.name, Item=archivo, ConditionExpression="attribute_not_exists(pk)")},
+        ])
+    except cliente.exceptions.TransactionCanceledException as exc:
+        if any(r.get("Code") == "ConditionalCheckFailed" for r in exc.response.get("CancellationReasons", [])):
+            raise ValueError(409, "conflicto") from exc
+        raise
+
+
+def exigir(condicion, codigo=400, error="revisar"):
     if not condicion:
-        raise ValueError(codigo)
+        raise ValueError(codigo, error)
 
 
 def texto(valor, limite):
@@ -50,13 +91,15 @@ def tarjeta(p, persona):
             movimientos.append(dict(folio=a["id"], fecha=a["fecha"], canje=cupon))
         elif a["estado"] == "confirmado" and cupon:
             reservados += 1
-    sellos = len(movimientos)
+    saldo = p.get("saldos", {}).get(persona, {})
+    sellos = len(movimientos) + saldo.get("sellos", 0)
+    usados += saldo.get("canjes", 0)
     return dict(id=identificador, sellos=sellos, movimientos=movimientos,
                 libres=sellos//5-usados-reservados, reservados=reservados)
 
 
 def restantes(p):
-    return p["cupo"] - sum(1 for a in p["pedidos"] if a["estado"] in ("confirmado","entregado")
+    return p["cupo"] - p.get("promosUsadas", 0) - sum(1 for a in p["pedidos"] if a["estado"] in ("confirmado","entregado")
                            and a.get("oferta",{}).get("regla") in ("conjunto","horario"))
 
 
@@ -111,9 +154,11 @@ def cerrar_bolsa(p, a, d, titular):
                 next(x for x in p["piezas"] if x["id"] == item["pieza"])["disponibles"] += 1
 
 
-def consultar(tabla, persona, vende):
+def consultar(tabla, persona, vende, puesto=None):
     salida = dict(puestos=[], pedidos=[], vende=vende)
     opciones = dict(KeyConditionExpression=Key("pk").eq("P"), ConsistentRead=True)
+    if puesto:
+        opciones["KeyConditionExpression"] &= Key("sk").eq(texto(puesto,24))
     while True:
         lote = tabla.query(**opciones)
         for p in lote["Items"]:
@@ -252,7 +297,9 @@ def operar(p, persona, vende, d):
         exigir(p["titular"] != persona,403)
         pieza = next((x for x in p["piezas"] if x["id"] == d.get("pieza")),None)
         exigir(pieza,404)
-        exigir(pieza["disponibles"] > 0 and len(p["pedidos"]) < 200,409)
+        exigir(pieza["disponibles"] > 0,409)
+        activos = sum(1 for a in p["pedidos"] if a["estado"] in ("solicitado","confirmado"))
+        exigir(activos < ACTIVOS,409,"capacidad")
         exigir(not any(a["persona"] == persona and a["pieza"] == pieza["id"]
                        and a["estado"] in ("solicitado","confirmado") for a in p["pedidos"]),409)
         pieza["disponibles"] -= 1
@@ -302,29 +349,51 @@ def handler(event, context):
                 p = tabla.get_item(Key=clave,ConsistentRead=True).get("Item",{})
                 exigir(p.get("foto") and str(p["revision"]) == q.get("revision"),404)
                 return respuesta(200,{"foto":p["foto"]})
-            return respuesta(200,consultar(tabla,None,False))
+            return respuesta(200,consultar(tabla,None,False,q.get("puesto")))
         persona, vende = identidad(event)
         body = event.get("body") or ""
         exigir(len(body) <= 180000 and not event.get("isBase64Encoded"))
         d = json.loads(body)
         exigir(isinstance(d,dict) and isinstance(d.get("accion"),str))
-        if d["accion"] != "ver":
-            sid = hashlib.sha256(persona.encode()).hexdigest()[:24] if d["accion"] == "puesto" else texto(d.get("puesto"),24)
-            clave = dict(pk="P",sk=sid)
-            p = tabla.get_item(Key=clave,ConsistentRead=True).get("Item")
-            if not p:
-                exigir(d["accion"] == "puesto",404)
-                p = dict(**clave,titular=persona,version=0,piezas=[],pedidos=[])
-            exigir(p["version"] == d.get("version"),409)
-            operar(p,persona,vende,d)
-            p["version"] += 1
-            condicion = {"ConditionExpression":"attribute_not_exists(pk)"} if p["version"]==1 else {
-                "ConditionExpression":"#v = :v","ExpressionAttributeNames":{"#v":"version"},
-                "ExpressionAttributeValues":{":v":d["version"]}}
-            tabla.put_item(Item=p,**condicion)
-        return respuesta(200,consultar(tabla,persona,vende))
+        if d["accion"] == "ver":
+            return respuesta(200,consultar(tabla,persona,vende))
+        sid = hashlib.sha256(persona.encode()).hexdigest()[:24] if d["accion"] == "puesto" else texto(d.get("puesto"),24)
+        clave = dict(pk="P",sk=sid)
+        p = tabla.get_item(Key=clave,ConsistentRead=True).get("Item")
+        if not p:
+            exigir(d["accion"] == "puesto",404)
+            p = dict(**clave,titular=persona,version=0,piezas=[],pedidos=[])
+        # Un reintento de la misma solicitud recibe el acuse de la escritura que ya quedó guardada.
+        marca = None
+        if "solicitud" in d:
+            marca = hashlib.sha256((persona+"|"+texto(d["solicitud"],64)).encode()).hexdigest()[:24]
+            huella = hashlib.sha256(json.dumps(d,sort_keys=True).encode()).hexdigest()
+            for recibo in p.get("recibos", []):
+                if recibo["marca"] == marca:
+                    exigir(recibo["huella"] == huella,409,"conflicto")
+                    return respuesta(200,{"acuse":dict(puesto=sid,version=recibo["version"])})
+        exigir(p["version"] == d.get("version"),409)
+        for a in p["pedidos"]:
+            if "vence" in a and a["vence"] <= time.time():
+                borrar_aviso(a)
+        operar(p,persona,vende,d)
+        p["version"] += 1
+        if marca:
+            recibo = dict(marca=marca,huella=huella,version=p["version"])
+            p["recibos"] = p.get("recibos", [])[-19:] + [recibo]
+        condicion = {"ConditionExpression":"attribute_not_exists(pk)"} if p["version"]==1 else {
+            "ConditionExpression":"#v = :v","ExpressionAttributeNames":{"#v":"version"},
+            "ExpressionAttributeValues":{":v":d["version"]}}
+        guardar(tabla, p, condicion)
     except tabla.meta.client.exceptions.ConditionalCheckFailedException:
         return respuesta(409,{"error":"conflicto"})
     except (ValueError, RecursionError) as err:
         codigo = err.args[0] if err.args and err.args[0] in (403,404,409) else 400
-        return respuesta(codigo,{"error":"revisar"})
+        return respuesta(codigo,{"error":err.args[1] if len(err.args) > 1 and codigo != 400 else "revisar"})
+    # Lo guardado ya es definitivo: si falla la vista, el acuse basta y la vista se pide aparte.
+    acuse = dict(puesto=sid,version=int(p["version"]))
+    try:
+        return respuesta(200,dict(consultar(tabla,persona,vende),acuse=acuse))
+    except Exception:
+        logging.warning("Guardado sin vista")
+        return respuesta(200,{"acuse":acuse})
