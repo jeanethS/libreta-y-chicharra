@@ -14,6 +14,13 @@ export async function probarTema() {
         if (!barra || barra.children.length!==5) throw Error('Falta navegación en '+ruta)
         const rect=barra.getBoundingClientRect()
         if (ancho===320 && (Math.abs(rect.bottom-d.defaultView.innerHeight)>1 || rect.width<ancho)) throw Error('Barra fuera del borde inferior en '+ruta)
+        if (ancho===1280) {
+          for (const enlace of barra.children) {
+            const texto=d.createRange()
+            texto.selectNodeContents(enlace.lastChild)
+            if (texto.getClientRects().length!==1) throw Error('Se corta '+enlace.textContent+' en '+ruta)
+          }
+        }
         const mas=barra.querySelector('button')
         mas.click()
         if (!d.querySelector('#atajos:popover-open a[href="/#mapa"]')) throw Error('Falta el mapa en '+ruta)
