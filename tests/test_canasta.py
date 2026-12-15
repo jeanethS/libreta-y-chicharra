@@ -8,7 +8,7 @@ from tests.test_cobro import Base
 class CanastaTests(Base):
     def setUp(self):
         super().setUp()
-        self.agente = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj)
+        self.agente = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj, puesto_nombre="Sol")
 
     def crear_canasta(self, monto):
         r = self.agente.responder(f"cobra {monto}")

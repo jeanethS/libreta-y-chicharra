@@ -57,6 +57,7 @@ class Config:
         self.mensaje_token = os.environ.get("MENSAJE_TOKEN", "")
         self.owner_whatsapp = os.environ.get("OWNER_WHATSAPP", "")
         self.openrouter_api_key = os.environ.get("OPENROUTER_API_KEY", "")
+        self.puesto_nombre = os.environ.get("PUESTO_NOMBRE", "")
         self.cobros_activos = os.environ.get("COBROS_ACTIVOS") != "0"
         self.limites_path = os.environ.get("LIMITES_PATH", "data/limites.sqlite")
         self.registro_path = os.environ.get("REGISTRO_PATH", "data/registro.sqlite")
@@ -124,7 +125,7 @@ def handler(config: Config, conn, pey, limites=None):
         except Exception:
             log.warning("limites no disponibles: se bloquean los cobros")
     agente = Agente(pey, conn, max_amount=config.max_amount,
-                    cobros_activos=config.cobros_activos, public_url=config.public_url)
+                    puesto_nombre=config.puesto_nombre, cobros_activos=config.cobros_activos, public_url=config.public_url)
     transcribir = None
     leer_imagen = None
     if config.openrouter_api_key:

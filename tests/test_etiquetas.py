@@ -71,7 +71,7 @@ class ModuloTests(unittest.TestCase):
 class ComandosTests(Base):
     def setUp(self):
         super().setUp()
-        self.a = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj)
+        self.a = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj, puesto_nombre="Sol")
 
     def test_atiende_crea_la_etiqueta_de_persona_y_guarda_historial(self):
         self.assertIn("Toño", self.a.responder("atiende Toño").texto)
@@ -123,7 +123,7 @@ class ComandosTests(Base):
 class CobroConEtiquetaTests(Base):
     def setUp(self):
         super().setUp()
-        self.a = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj)
+        self.a = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj, puesto_nombre="Sol")
 
     def test_push_con_etiqueta_nueva_de_punta_a_punta(self):
         r = self.a.responder(f"cobra 0.01 al {TEL} #Playeras")
@@ -192,7 +192,7 @@ class LinkConEtiquetaTests(BaseLink):
 class CorteTests(Base):
     def setUp(self):
         super().setUp()
-        self.a = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj)
+        self.a = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj, puesto_nombre="Sol")
 
     def test_cobro_con_etiqueta_llega_al_corte(self):
         r = self.a.responder(f"cobra 0.01 al {TEL} #Playeras")

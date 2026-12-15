@@ -20,6 +20,7 @@ class ServidorGapsTests(unittest.TestCase):
         carpeta = tempfile.TemporaryDirectory()
         self.addCleanup(carpeta.cleanup)
         config = Config()
+        config.puesto_nombre = "Sol"
         config.mensaje_token = "solo-dueno"
         config.pey_webhook_secret = SECRETO
         config.owner_whatsapp = "5512345678"

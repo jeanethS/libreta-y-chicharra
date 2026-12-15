@@ -39,7 +39,7 @@ class CommandGapTests(unittest.TestCase):
         self.addCleanup(self.carpeta.cleanup)
         self.conn = abrir(os.path.join(self.carpeta.name, "registro.sqlite"))
         self.addCleanup(self.conn.close)
-        self.agente = Agente(object(), self.conn, public_url="https://bot.example")
+        self.agente = Agente(object(), self.conn, puesto_nombre="Sol", public_url="https://bot.example")
 
     def codigo(self, resultado):
         encontrado = re.search(r"confirmar ([0-9A-F]{6})", resultado.texto)

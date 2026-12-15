@@ -19,7 +19,7 @@ def _ayer_22_cdmx():
 class LibretaTests(Base):
     def setUp(self):
         super().setUp()
-        self.agente = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj)
+        self.agente = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj, puesto_nombre="Sol")
         self.n = 0
 
     def pagar_carton(self, nombre, cents, tx):

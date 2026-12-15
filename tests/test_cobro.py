@@ -51,7 +51,7 @@ class Base(unittest.TestCase):
     def agente(self, pey="default", conn="default", max_amount="0.01"):
         return Agente(self.pey if pey == "default" else pey,
                       self.conn if conn == "default" else conn,
-                      max_amount=max_amount, reloj=self.reloj)
+                      max_amount=max_amount, reloj=self.reloj, puesto_nombre="Sol")
 
     def codigo(self, resultado):
         m = re.search(r"confirmar ([0-9A-F]{6})", resultado.texto)
@@ -634,7 +634,7 @@ class RespuestaRaraTests(Base):
                  "pedido Aceite: Chuy 0.01")
         for texto in casos:
             ag = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj,
-                        public_url="https://chicharra.test")
+                        public_url="https://chicharra.test", puesto_nombre="Sol")
             with self.assertLogs("chicharra", "ERROR"):
                 r = self._confirmar(ag, texto)
             self.assertIn(INCIERTO, r.texto, texto)
@@ -654,6 +654,49 @@ class RespuestaRaraTests(Base):
         self.assertEqual([o["op_id"] for o in inciertos(self.conn)], [op["op_id"]])
         self.assertTrue(resolver(self.conn, op["op_id"], "fallida"))
         self.assertIsNotNone(crear_operacion(self.conn, "d", "c", "push", 1, "x"))
+
+
+class ReceptorTests(Base):
+    CUENTA = "01ABCDEFGHJKMNPQRSTVWXYZ00"
+
+    def agente(self, **kw):
+        return Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj,
+                      puesto_nombre="Ropa Mari", public_url="https://chicharra.test", **kw)
+
+    def test_borrador_muestra_comercio_receptor_sin_cuenta(self):
+        ag = self.agente()
+        for texto in (f"cobra 0.01 al {TEL}", "cobra 0.01", "qr", "link 0.01"):
+            r = ag.responder(texto, dueno="d", chat="c")
+            self.assertIn("Recibe: Ropa Mari", r.texto, texto)
+            self.assertNotIn(self.CUENTA, r.texto, texto)
+
+    def test_sin_alias_no_emite_codigo(self):
+        ag = Agente(self.pey, self.conn, max_amount="0.01", reloj=self.reloj, puesto_nombre="")
+        texto = ag.responder(f"cobra 0.01 al {TEL}").texto
+        self.assertIn("PUESTO_NOMBRE", texto)
+        self.assertNotIn("confirmar ", texto)
+
+    def test_registro_no_copia_el_numero_del_titular(self):
+        ag = self.agente()
+        c = self.codigo(ag.responder("qr", dueno=TEL, chat=TEL))
+        ag.responder(f"confirmar {c}", dueno=TEL, chat=TEL)
+        self.assertEqual(tuple(self.conn.execute("select dueno,chat from operaciones").fetchone()),
+                         ("titular", "privado"))
+
+    def test_cambio_de_destino_invalida_el_codigo_sin_llamar_a_pey(self):
+        for cambio in ("cuenta", "alias"):
+            ag = self.agente()
+            c = self.codigo(ag.responder(f"cobra 0.01 al {TEL}", dueno="d", chat="c"))
+            if cambio == "cuenta":
+                self.pey.bank_account_id = "01ZZZZZZZZZZZZZZZZZZZZZZZZ"
+            else:
+                ag.puesto_nombre = "Otra"
+            r = ag.responder(f"confirmar {c}", dueno="d", chat="c")
+            self.assertIn("Cambió quién recibe", r.texto)
+            self.assertNotIn(self.CUENTA, r.texto)
+            self.assertEqual(self.llamadas, [])
+            self.assertIsNone(self.op())
+            self.pey.bank_account_id = self.CUENTA
 
 
 class OrigenTests(Base):
