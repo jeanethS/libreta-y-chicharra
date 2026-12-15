@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,7 +13,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,3 +28,46 @@ jobs:
         run: PYTHONPATH=. python -c "import chicharra.server"
       - name: Test
         run: PYTHONPATH=. python -m unittest discover -s tests -v
+      - name: Probar Plaza y su API
+        run: |
+          python -m pip install 'moto[dynamodb,sqs]==5.1.17'
+          python -m unittest infra.test_piloto
+          (cd plaza && sh preparar.sh demo "$RUNNER_TEMP/sitio")
+          PLAZA_PAQUETE="$RUNNER_TEMP/sitio" node --test plaza/*/test_*.mjs
+
+  plaza:
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: plaza-produccion
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Preparar sitio
+        working-directory: plaza
+        run: sh preparar.sh demo "$RUNNER_TEMP/sitio"
+      - name: Verificar que main sigue en esta revisión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.PLAZA_AWS_ROLE }}
+          role-session-name: plaza-${{ github.run_id }}
+          aws-region: us-east-2
+      - name: Publicar API y sitio de Plaza
+        env:
+          PLAZA_FUNCTION: ${{ vars.PLAZA_FUNCTION }}
+        run: |
+          export TMPDIR="$(mktemp -d)"
+          bash scripts/deploy-plaza.sh "$RUNNER_TEMP/sitio"
+          for ruta in / /publica/estudio.html /demo/ /demo.mp4 /bolsita.mp4; do
+            curl -fsSI --retry 3 "https://plaza.d1f5xx56p4e02g.amplifyapp.com$ruta" >/dev/null
+          done
