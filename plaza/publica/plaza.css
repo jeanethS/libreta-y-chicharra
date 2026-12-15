@@ -117,7 +117,6 @@ footer { padding: 20px 0 30px; margin-top: 40px; border-top: 1px solid var(--lin
   .marca { font-size: 1.75rem; gap: 6px }
 
   .demo { font-size: .8rem }
-  .demo small { font-size: .74rem }
   #portada:not([hidden]) { display: block; margin: 18px 0 22px }
   h1 { font-size: clamp(2.05rem, 9.5vw, 3.15rem) }
   #zona { font-size: .88rem; margin-bottom: 3px }
@@ -145,7 +144,7 @@ footer { padding: 20px 0 30px; margin-top: 40px; border-top: 1px solid var(--lin
   header { min-height: 52px }
   .marca { font-size: 1.45rem }
 
-  .demo small { font-size: .68rem }
+  .demo small { font-size: .76rem }
   #portada:not([hidden]) { margin: 10px 0 14px }
   #filtros:not([hidden]) { margin-top: 10px }
   label { padding: 0 8px; font-size: .81rem }

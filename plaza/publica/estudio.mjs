@@ -1,3 +1,4 @@
+import { filtrar as filtrarPuestos } from './catalogo.mjs'
 import { productos, buscar, total } from './escaparate.mjs'
 import { carrusel, imprimir, reducido } from './sellos.mjs'
 
@@ -6,7 +7,12 @@ const panel = $('dialog'), bolsa = new Set()
 const dinero = n => '$' + n.toLocaleString('es-MX') + ' MXN'
 const foto = p => `<span class="frame"><img alt="" src="${p.foto}"></span>`
 const categorias = ['Todo', ...new Set(productos.map(p => p.categoria))]
-const citas = { Aurora: 'Plaza Central · Sáb 12 a 2', 'Casa Sol': 'Plaza Central · Sáb 1 a 3' }
+const citas = Object.fromEntries(filtrarPuestos('', false, true).map(p => [p.nombre, p.punto]))
+const disponible = p => !p.estado || p.estado === 'Disponible'
+function estadoBolsa(p) {
+  if (!disponible(p)) return ' · ' + p.estado
+  return bolsa.has(p) ? ' · En bolsa' : ''
+}
 const especiales = ['lampara', 'chamarra', 'photocards', 'consola', 'roles']
   .map(nombre => productos.find(p => p.foto === nombre + '.webp'))
 let categoria = 'Todo', puesto = '', consulta = '', origen
@@ -36,7 +42,7 @@ function mostrar() {
   if (consulta || puesto) $('#status').insertAdjacentHTML('beforeend', ' <button data-do="limpiar">Quitar filtros ×</button>')
   $('main').innerHTML = lista.map(p => `<button class="card" data-id="${productos.indexOf(p)}">
     ${foto(p)}<span class="row">${p.puesto}</span><span class="name">${p.nombre}</span><small>${p.nota}</small>
-    <strong>${dinero(p.precio)}${bolsa.has(p) ? ' · En bolsa' : ''}</strong></button>`).join('') ||
+    <strong>${dinero(p.precio)}${estadoBolsa(p)}</strong></button>`).join('') ||
     '<p>No hay piezas con esos filtros. <button data-do="limpiar">Ver todo</button></p>'
   $('.count').textContent = $('#total').textContent = bolsa.size
 }
@@ -73,9 +79,12 @@ function detalle(b) {
   const p = productos[b.dataset.id]
   const inicio = (b.querySelector('img') || $('.actual .lead img')).getBoundingClientRect()
   const datos = Object.entries({ ...p.datos, Entrega: citas[p.puesto] })
+  const accion = disponible(p)
+    ? `<button class="solid" data-sumar="${b.dataset.id}">${bolsa.has(p) ? 'Ver en la bolsa' : 'Añadir a la bolsa'}</button>`
+    : `<p>${p.estado} · Ya no está disponible.</p><button class="solid" data-do="cerrar">Ver otras piezas</button>`
   abrir(p.nombre, `<strong>${dinero(p.precio)}</strong><dl>
     ${datos.map(([k,v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-    <button class="solid" data-sumar="${b.dataset.id}">${bolsa.has(p) ? 'Ver en la bolsa' : 'Añadir a la bolsa'}</button>`,
+    ${accion}<p class="sub">Esta bolsa es de prueba. No se hacen pedidos ni cobros.</p>`,
     foto(p) + p.puesto)
   moverFoto(inicio, $('#stage .frame'))
 }
@@ -139,6 +148,7 @@ document.addEventListener('click', e => {
   if (d.sumar != null) {
     const inicio = $('#stage .frame').getBoundingClientRect()
     const p = productos[d.sumar], nueva = !bolsa.has(p)
+    if (!disponible(p)) return
     if (nueva) { bolsa.add(p); mostrar() }
     verBolsa()
     if (nueva) moverFoto(inicio, $('.entry[data-pieza="' + d.sumar + '"] .frame'), true)

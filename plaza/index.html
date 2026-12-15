@@ -12,11 +12,10 @@
 <header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><button id="acceso">Entrar</button></header>
 <main>
 <section class="portada"><div>
-<small>PLAZA CHICHARRA · PILOTO</small>
 <h1>Tu bazar de nenis</h1>
 <p>Elige una pieza, di “Mío” y acuerda la entrega. Sin cobros en la plataforma.</p>
 <div class="accesos"><button id="registro">Crear cuenta</button><a href="/#vender">Quiero vender</a></div>
-<p id="requisitos">Necesitas correo y una app de autenticación.</p>
+<p id="requisitos">Para registrarte necesitas correo y una app de autenticación.</p>
 </div><img src="/publica/collar-luna.webp" alt="Collar de luna del catálogo de prueba">
 </section>
 <section id="vender" hidden></section>
@@ -75,15 +74,23 @@
 </dialog>
 <div id="panel"></div>
 <div id="lista"></div>
-<section id="demo"><small>RECORRIDO DE PRUEBA · DATOS FICTICIOS</small>
-<h2>Explora la demo</h2>
-<p><a href="/#mapa">Explorar el mapa 3D</a></p>
-<p><a href="/bolsita.mp4">Ver la compra y el canje de un cupón</a> · <a href="/piloto/lona.html">Probar la lona</a></p>
-<button id="probarMedida">Probar medición con foto</button>
-<button id="probarEscaner">Probar escáner de puesto</button>
-<p><a href="/publica/?buscar=foto">Bazar colectivo</a> · Busca por foto entre piezas ficticias. La comparación es visual y se hace en tu celular. La foto no se sube.</p>
-<a class="fotos" href="/publica/"><img src="/publica/F1.jpg" alt="Cuarzo morado"><img src="/publica/F2.jpg" alt="Collar de luna"><img src="/publica/F3.jpg" alt="Anillo de sol"></a>
-<a href="/demo/#demo">Video del catálogo</a>
+<section id="demo">
+<div>
+<h2>Prueba un apartado sin cuenta</h2>
+<p>Revisa quién pidió los aretes primero y pasa el turno si alguien cancela. Son datos de ejemplo, sin cobros.</p>
+<div class="recorridos"><a href="/fila/">Probar la fila</a><a href="/demo/#demo">Ver el video</a></div>
+</div>
+<a class="fotos" href="/publica/" aria-label="Explorar los puestos de ejemplo"><img src="/publica/cuarzo-morado.webp" alt="Cuarzo morado"><img src="/publica/collar-luna.webp" alt="Collar de luna"><img src="/publica/anillo-sol.webp" alt="Anillo de sol"></a>
+<details><summary>Más pruebas del bazar</summary>
+<div class="pruebas">
+<a href="/#mapa">Explorar el mapa 3D</a>
+<a href="/bolsita.mp4">Ver la compra y el canje de un cupón</a>
+<a href="/piloto/lona.html">Probar la lona</a>
+<a href="/publica/?buscar=foto">Buscar por foto sin subir la imagen</a>
+<button id="probarMedida">Medir con una foto</button>
+<button id="probarEscaner">Escanear el puesto</button>
+</div>
+</details>
 </section>
 </main>
 </html>

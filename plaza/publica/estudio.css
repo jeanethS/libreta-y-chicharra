@@ -13,6 +13,7 @@ button{background:none;border:none;padding:0;min-height:44px;font-weight:620}
 .count{border-radius:100%;background:var(--vino);color:white;font-size:.85rem}
 small,.sub,footer{font-size:.92rem;color:var(--s)}
 p,h1,h2,h3{margin:0}
+.ensayo{padding:7px 4px;background:var(--chip);color:var(--vino);font-weight:600;font-size:.875rem;text-align:center;text-wrap:balance}
 nav button{flex-shrink:0;font-weight:520}
 nav [aria-pressed=true]{color:var(--vino)}
 .control{flex-wrap:wrap;gap:4px}
