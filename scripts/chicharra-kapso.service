@@ -1,0 +1,14 @@
+[Unit]
+Description=Ensayo de WhatsApp de Libreta y Chicharra con Kapso
+
+[Service]
+WorkingDirectory=%h/.local/share/libreta-y-chicharra/ensayo
+Environment=PORT=18787
+ExecStart=/usr/bin/doppler run -p libreta-y-chicharra -c prd --only-secrets KAPSO_API_KEY,KAPSO_PHONE_NUMBER_ID,KAPSO_WEBHOOK_SECRET,WHATSAPP_PROVIDER,OWNER_WHATSAPP --no-fallback --no-check-version -- /usr/bin/python3 -SB -m chicharra.ensayo_kapso
+UMask=0077
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target
