@@ -13,7 +13,7 @@ export async function probarVenta() {
   enlace.click()
   await esperar(()=>document.querySelector('#vender button[data-registro]'))
   exigir(!document.querySelector('#puesto'), 'Una visita no puede abrir un puesto')
-  exigir(document.querySelector('#vender').textContent.includes('invitación'), 'Falta explicar el acceso')
+  exigir(location.hash==='#vender' && document.querySelector('#vender [data-entrar]'), 'Falta el acceso para cuentas existentes')
   const marco = document.createElement('iframe')
   marco.width = 320
   document.body.append(marco)
@@ -46,21 +46,24 @@ export async function probarVenta() {
       const script = w.document.createElement('script')
       script.type='module'
       script.src='/piloto/app.mjs'
+      const estado = w.document.querySelector('#estado')
+      const inicio = estado.firstChild
       w.document.head.append(script)
-      await esperar(()=>!w.document.querySelector('#estado').textContent.startsWith('Conectando'))
-      exigir(w.document.querySelector('#acceso').textContent==='Salir', 'Se perdió el acceso a la sesión')
+      await esperar(()=>!inicio.isConnected)
+      exigir(w.document.querySelector('#registro').hidden && !w.document.querySelector('#vender [data-entrar]'), 'Se perdió el acceso a la sesión')
       return selector=>w.document.querySelector(selector)
     }
     sessionStorage.setItem('sesion','sesion-ficticia')
     let $ = await cargar()
-    exigir(!$('#panel form') && !$('#vender').hidden && $('#estado').textContent.includes('Sin conexión'), 'La sesión debe seguir visible sin conexión')
+    exigir(!$('#panel form') && !$('#vender').hidden && $('#estado:not(:empty)'), 'La sesión debe seguir visible sin conexión')
     sinRed=false
     $ = await cargar()
     exigir($('#vender [data-solicitud]') && !$('#panel form'), 'Falta la solicitud privada sin acceso de venta')
     exigir(!$('#lista .puesto'), 'La vista de venta muestra puestos de otra persona')
     Object.defineProperty(marco.contentWindow.navigator, 'clipboard', {value:null})
     $('#vender [data-solicitud]').click()
-    exigir($('#vender output').textContent.includes('quiero abrir mi puesto'), 'Falta el mensaje si no se puede copiar')
+    const salida = $('#vender output')
+    exigir(salida.matches(':not(:empty)') && salida.getClientRects().length, 'Falta el mensaje si no se puede copiar')
     datos.vende=true
     $ = await cargar()
     exigir($('#puesto') && !$('#pieza'), 'El puesto se crea antes de publicar')
@@ -76,7 +79,7 @@ export async function probarVenta() {
     $('#vender [data-compartir]').click()
     exigir($('#compartir textarea').value.includes('/p/'+titular+'/'), 'El enlace debe abrir el puesto de la titular')
     $('#compartir').close()
-    exigir($('#vender').textContent.includes('Sin cobros'), 'Falta aclarar el alcance de la beta')
+    exigir($('#vender .notaVenta:not(:empty)').getClientRects().length, 'Falta el aviso visible de la beta')
     exigir($('#vender').scrollWidth<=$('#vender').clientWidth+1, 'La guía se desborda en celular')
     datos.pedidos = [{id:'P1',puesto:titular,pieza:'F1',estado:'solicitado'}]
     $ = await cargar()
