@@ -1,3 +1,4 @@
+import hashlib
 import json
 import unittest
 from unittest.mock import patch
@@ -288,3 +289,37 @@ class Flujo(unittest.TestCase):
             b.procesar(self.event, None)
         self.Pey.return_value.qr.assert_called_once()
         self.assertIn("incierta", self.avisar.call_args.args[1])
+
+    @patch.object(flujo.whatsapp, "_abrir")
+    def test_aviso_kapso_texto_y_qr_al_mismo_destino(self, abrir):
+        cfg = dict(test_bazar.KAPSO, wa_token="otra")
+        abrir.return_value.__enter__.return_value.read.side_effect = [b'{}', b'{"id":"foto"}', b'{}']
+        flujo.avisar(cfg, "hola")
+        flujo.avisar(cfg, "QR", b"png")
+        texto, media, aviso = [llamada.args[0] for llamada in abrir.call_args_list]
+        for req, ruta in ((texto, "messages"), (media, "media"), (aviso, "messages")):
+            self.assertEqual(req.full_url, f"{flujo.whatsapp.KAPSO_API}/n/{ruta}")
+            self.assertEqual(req.get_header("X-api-key"), cfg["kapso_api_key"])
+            self.assertIsNone(req.get_header("Authorization"))
+        self.assertIn(b"image/png", media.data)
+        self.assertEqual(json.loads(texto.data)["to"], cfg["titular"])
+        self.assertEqual(json.loads(aviso.data)["to"], cfg["titular"])
+        self.assertEqual(json.loads(aviso.data)["image"], {"id": "foto", "caption": "QR"})
+
+    @patch.object(flujo.whatsapp, "_abrir")
+    def test_no_envia_por_meta_si_kapso_esta_incompleto(self, abrir):
+        abrir.return_value.__enter__.return_value.read.return_value = b'{}'
+        for campo in test_bazar.KAPSO:
+            cfg = dict(test_bazar.KAPSO, wa_token="otra", **{campo: ""})
+            with self.assertRaises(ValueError):
+                flujo.avisar(cfg, "hola")
+        abrir.assert_not_called()
+
+    def test_identidad_meta_conserva_los_mensajes_en_cola(self):
+        cfg = dict(test_bazar.KAPSO, cuenta="c", comercio="x", woo_url="u")
+        kapso = flujo.identidad(cfg)
+        del cfg["whatsapp_provider"]
+        previa = hashlib.sha256(json.dumps([cfg["titular"], "n", "c", "x", "u"]).encode()).hexdigest()
+        self.assertEqual(flujo.identidad(cfg), previa)
+        self.assertEqual(flujo.identidad(dict(cfg, whatsapp_provider="meta")), previa)
+        self.assertNotEqual(kapso, previa)
