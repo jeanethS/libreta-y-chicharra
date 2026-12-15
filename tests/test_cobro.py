@@ -723,3 +723,31 @@ class OrigenTests(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+class DestinoConfigurado(unittest.TestCase):
+    def test_vinculo_invalido_si_cambia_la_configuracion(self):
+        from chicharra.server import receptor_verificado, huella_receptor
+        config = Config()
+        config.pey_api_key = 'ejemplo'
+        config.puesto_nombre = 'Luna'
+        config.pey_bank_account_id = 'prueba'
+        config.puesto_verificado = ''
+        self.assertFalse(receptor_verificado(config))
+        config.puesto_verificado = huella_receptor(config)
+        self.assertTrue(receptor_verificado(config))
+        for campo in ('puesto_nombre', 'pey_bank_account_id', 'pey_base_url', 'pey_api_key'):
+            original = getattr(config, campo)
+            setattr(config, campo, original + 'x')
+            self.assertFalse(receptor_verificado(config))
+            setattr(config, campo, original)
+
+    def test_servidor_pausa_si_falta_verificacion(self):
+        from unittest.mock import patch
+        config = Config()
+        config.pey_api_key = 'prueba'
+        config.puesto_verificado = ''
+        config.cobros_activos = True
+        with patch('chicharra.server.Agente') as ctor, patch('chicharra.server.Limites'):
+            from chicharra.server import handler
+            handler(config, None, object())
+            self.assertFalse(ctor.call_args.kwargs['cobros_activos'])

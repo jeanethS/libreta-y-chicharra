@@ -57,12 +57,25 @@ class Config:
         self.mensaje_token = os.environ.get("MENSAJE_TOKEN", "")
         self.owner_whatsapp = os.environ.get("OWNER_WHATSAPP", "")
         self.openrouter_api_key = os.environ.get("OPENROUTER_API_KEY", "")
+        self.puesto_verificado = os.environ.get("PUESTO_VERIFICADO", "")
         self.puesto_nombre = os.environ.get("PUESTO_NOMBRE", "")
         self.cobros_activos = os.environ.get("COBROS_ACTIVOS") != "0"
         self.limites_path = os.environ.get("LIMITES_PATH", "data/limites.sqlite")
         self.registro_path = os.environ.get("REGISTRO_PATH", "data/registro.sqlite")
         self.host = os.environ.get("HOST", "127.0.0.1")
         self.port = int(os.environ.get("PORT", "8787"))
+
+
+def huella_receptor(config: Config) -> str:
+    if not config.pey_api_key or not config.puesto_nombre.strip():
+        raise ValueError("Falta configurar la clave o el nombre del puesto")
+    datos = [config.puesto_nombre.strip(), config.pey_base_url, config.pey_bank_account_id]
+    return hmac.digest(config.pey_api_key.encode(), json.dumps(datos).encode(), "sha256").hex()
+
+
+def receptor_verificado(config: Config) -> bool:
+    return bool(config.pey_api_key and config.puesto_nombre.strip() and
+                hmac.compare_digest(config.puesto_verificado.encode(), huella_receptor(config).encode()))
 
 
 def crear_pey(config: Config):
@@ -124,8 +137,13 @@ def handler(config: Config, conn, pey, limites=None):
             limites = Limites(config.limites_path)
         except Exception:
             log.warning("limites no disponibles: se bloquean los cobros")
+    activos = config.cobros_activos
+    if activos and config.pey_api_key and not receptor_verificado(config):
+        log.warning("Cobros pausados. Revisa la cuenta y PUESTO_VERIFICADO.")
+        activos = False
     agente = Agente(pey, conn, max_amount=config.max_amount,
-                    puesto_nombre=config.puesto_nombre, cobros_activos=config.cobros_activos, public_url=config.public_url)
+                    puesto_nombre=config.puesto_nombre, cobros_activos=activos,
+                    public_url=config.public_url)
     transcribir = None
     leer_imagen = None
     if config.openrouter_api_key:
