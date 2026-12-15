@@ -8,10 +8,15 @@ Consulta los [recursos para grabar la demo y presentar el bazar](recursos.md). E
 
 | Archivo | Duración | Uso |
 |---|---:|---|
+| [Recorrido de Plaza](recorrido-plaza.mp4) | 20 s | Dos piezas de distintos puestos en una bolsa de $405 MXN. Simulación vertical sin cobro. |
 | [Entrada para el video](entrada.mp4) | 7.6 s | Dos compradoras piden el mismo cuarzo. Cortar al pedido real de WooCommerce después de este fragmento. |
 | [La última pieza](la-ultima-pieza.mp4) | 32.3 s | Simulación del apartado, el aviso de pago repetido, una segunda transferencia en revisión y una sola entrega. |
 
-Ambos archivos son MP4 sin audio y muestran datos ficticios. La entrada ya está incluida al inicio de la simulación larga. Para descargar un archivo desde GitHub, abre el enlace y elige **Download raw file**.
+Los tres videos son MP4 sin audio y muestran datos ficticios. La entrada ya está incluida al inicio de la simulación larga. Para descargar un archivo desde GitHub, abre el enlace y elige **Download raw file**.
+
+## Perfil de WhatsApp
+
+El [avatar de Chicharra](perfil-whatsapp.jpg) ya está en la cuenta de WhatsApp y sirve como imagen de referencia para la presentación.
 
 ## Toma pendiente
 
