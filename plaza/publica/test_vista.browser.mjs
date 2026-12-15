@@ -18,7 +18,7 @@ export async function probarVistas() {
       })
       const doc = marco.contentDocument
       await doc.fonts.ready
-      const nav = doc.querySelector('#herramientas').getBoundingClientRect()
+      const nav = doc.querySelector('#barra').getBoundingClientRect()
       const limite = nav.top > alto / 2 ? nav.top : alto
       const objetivo = doc.querySelector(selector).getBoundingClientRect()
       if (objetivo.bottom > limite || !objetivo.height)
