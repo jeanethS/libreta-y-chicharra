@@ -12,7 +12,7 @@ async function ensayo(semilla) {
   const python = (args) => spawn('python3', ['-u', ...args], {stdio:['pipe','pipe','inherit'],
     env:{...process.env, PYTHONPATH:'.', AWS_EC2_METADATA_DISABLED:'true', AWS_ACCESS_KEY_ID:'testing',
       AWS_SECRET_ACCESS_KEY:'testing', AWS_CONFIG_FILE:'/dev/null', AWS_SHARED_CREDENTIALS_FILE:'/dev/null'}})
-  const server = python(['-m','http.server','0','--bind','127.0.0.1','--directory',sitio])
+  const server = python(['scripts/sitio-ensayo.py',sitio])
   const api = python(['scripts/ensayo-plaza.py'])
   const salida = createInterface({input:api.stdout})[Symbol.asyncIterator]()
   async function enviar(cliente, datos) {
@@ -23,7 +23,8 @@ async function ensayo(semilla) {
   }
   let chrome
   try {
-    const puerto = String((await once(server.stdout,'data'))[0]).match(/port (\d+)/)[1]
+    const puerto = Number((await once(server.stdout,'data'))[0])
+    assert(Number.isInteger(puerto) && puerto > 0 && puerto <= 65535)
     const inicio = 'http://127.0.0.1:'+puerto+'/'
     chrome = await chromium.launch({channel:'chrome'})
     const turno = Math.abs(semilla % 2)
