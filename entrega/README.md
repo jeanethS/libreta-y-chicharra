@@ -4,6 +4,8 @@ Para preparar la entrega, descarga el [kit de WordPress](kit-chicharra.zip), des
 
 ## Videos
 
+Consulta los [recursos para grabar la demo y presentar el bazar](recursos.md). El [laboratorio descargable](laboratorio.zip) incluye un plano interactivo y un buscador de ejemplos para preparar las tomas.
+
 | Archivo | Duración | Uso |
 |---|---:|---|
 | [Entrada para el video](entrada.mp4) | 7.6 s | Dos compradoras piden el mismo cuarzo. Cortar al pedido real de WooCommerce después de este fragmento. |
