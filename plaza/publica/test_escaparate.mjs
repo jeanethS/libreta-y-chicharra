@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { access } from 'node:fs/promises'
+import { filtrar } from './catalogo.mjs'
 import { productos, buscar, total } from './escaparate.mjs'
 
 test('cada pieza de la tienda tiene foto propia y precio en pesos', async () => {
@@ -21,4 +22,16 @@ test('la bolsa suma una sola vez cada pieza', () => {
   const bolsa = new Set([productos[0], productos[1]])
   bolsa.add(productos[0])
   assert.equal(total(bolsa), 2485)
+})
+
+test('la tienda conserva el precio y la disponibilidad de las piezas de Puestos', () => {
+  for (const puesto of filtrar('', false, true)) {
+    for (const pieza of puesto.piezas) {
+      const producto = productos.find(p => p.foto === pieza.foto)
+      if (!producto) continue
+      assert.equal(producto.puesto, puesto.nombre)
+      assert.equal(producto.precio * 100, pieza.precio, pieza.nombre)
+      assert.equal(producto.estado, pieza.estado, pieza.nombre)
+    }
+  }
 })
