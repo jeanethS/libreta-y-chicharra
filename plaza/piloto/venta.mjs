@@ -11,7 +11,7 @@ export function mostrarVenta(guia, sesion, datos, mio) {
   let titulo, texto, acciones = ''
   if (!sesion) {
     titulo = 'Abre tu puesto'
-    texto = 'La beta es por invitación. Usa el correo de tu invitación y una app de autenticación. Elige un nombre para tu puesto y un punto de entrega.'
+    texto = 'Para vender necesitas una invitación. Pídesela a quien te compartió Plaza. Si ya la tienes, regístrate con ese correo y usa una app como Google Authenticator para generar tus códigos.'
     acciones = '<button data-registro>Crear cuenta</button><button data-entrar>Ya tengo cuenta</button>'
   } else if (!datos) {
     titulo = 'Tu acceso de venta'

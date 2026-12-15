@@ -1,3 +1,11 @@
+import { resolver } from './catalogo.mjs'
+
+function joya(ruta) {
+  const { puesto, pieza } = resolver(ruta)
+  const { nombre, precio, foto, estado } = pieza
+  return { puesto: puesto.nombre, categoria: 'Joyería', nombre, precio: precio / 100, foto, estado }
+}
+
 export const productos = [
   { puesto: 'Aurora', categoria: 'Videojuegos', nombre: 'Consola portátil', precio: 2400,
     nota: 'Usada · con cargador', foto: 'consola.webp',
@@ -11,8 +19,8 @@ export const productos = [
   { puesto: 'Casa Sol', categoria: 'Electrónica', nombre: 'Cámara digital', precio: 1100,
     nota: 'Usada · con batería', foto: 'camara.webp',
     datos: {'Resolución': '12 megapíxeles', 'Incluye': 'Batería, correa y cargador. Sin tarjeta de memoria.', 'Estado': 'Tiene marcas de uso. Puedes probarla al recogerla.'} },
-  { puesto: 'Aurora', categoria: 'Joyería', nombre: 'Collar de luna', precio: 180,
-    nota: 'Acero · cadena de 45 cm', foto: 'collar-luna.webp',
+  { ...joya('#/p/aurora/F2'),
+    nota: 'Acero · cadena de 45 cm',
     datos: {'Material': 'Acero inoxidable con acabado dorado', 'Medidas': 'Cadena de 45 cm y dije de 2 cm', 'Incluye': 'Cadena, dije y bolsita de tela.'} },
   { puesto: 'Casa Sol', categoria: 'Cosplay', nombre: 'Cosplay de maga', precio: 650,
     nota: 'Talla S · 4 piezas', foto: 'cosplay.webp',
@@ -29,11 +37,11 @@ export const productos = [
   { puesto: 'Aurora', categoria: 'Hogar', nombre: 'Lámpara hongo', precio: 320,
     nota: 'Luz cálida · 32 cm', foto: 'lampara.webp',
     datos: {'Tamaño': '32 cm de alto, pantalla de 22 cm', 'Incluye': 'Foco cálido y cable', 'Estado': 'Funciona. Una pequeña marca en la base.'} },
-  { puesto: 'Casa Sol', categoria: 'Joyería', nombre: 'Anillo de sol', precio: 135,
-    nota: 'Dorado · talla 7', foto: 'anillo-sol.webp',
+  { ...joya('#/p/sol/F1'),
+    nota: 'Dorado · talla 7',
     datos: {'Presentación': 'Una pieza', 'Color': 'Dorado · talla 7'} },
-  { puesto: 'Aurora', categoria: 'Joyería', nombre: 'Cuarzo morado', precio: 75,
-    nota: 'Morado', foto: 'cuarzo-morado.webp',
+  { ...joya('#/p/aurora/F1'),
+    nota: 'Morado',
     datos: {'Presentación': 'Una pieza', 'Color': 'Morado'} },
 ]
 
