@@ -18,6 +18,8 @@ if [[ "$sha" != "$deployed" ]]; then
   aws lambda update-function-code "${fn[@]}" --revision-id "$revision" \
     --zip-file "fileb://$TMPDIR/api.zip" --query CodeSha256 --output text
   aws lambda wait function-updated "${fn[@]}"
+  actual=$(aws lambda get-function-configuration "${fn[@]}" --query CodeSha256 --output text)
+  [[ "$actual" == "$sha" ]] || { echo "El código de la API no coincide con el paquete" >&2; exit 1; }
 fi
 
 branch=(--app-id d1f5xx56p4e02g --branch-name plaza)
