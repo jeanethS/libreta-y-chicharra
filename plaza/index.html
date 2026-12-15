@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/publica/tema.css">
 <body class="inicio">
 <header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><button id="acceso">Entrar</button></header>
-<nav class="secciones" aria-label="Secciones"><a href="/bolsita/">Mi bolsita</a><a href="/publica/">Puestos</a><a href="/fila/">Apartados</a><a href="/tarjetas/">Lealtad</a><a href="/entregas/">Radar</a><a href="/red/">Recolectoras</a><a href="/impacto/">Impacto</a><a href="/bolsita.mp4">Video</a></nav>
+<nav class="secciones" aria-label="Secciones"><a href="/bolsita/">Mi bolsita</a><a href="/publica/">Puestos</a><a href="#mapa" id="verMapa">Mapa 3D</a><a href="/fila/">Apartados</a><a href="/tarjetas/">Lealtad</a><a href="/entregas/">Radar</a><a href="/red/">Recolectoras</a><a href="/impacto/">Impacto</a><a href="/bolsita.mp4">Video</a></nav>
 <main>
 <section class="portada"><div>
 <small>PLAZA CHICHARRA · PILOTO</small>
@@ -51,6 +51,20 @@
 <canvas hidden></canvas>
 <output></output>
 <button id="publicar" disabled>Revisé la foto, publicar</button>
+</dialog>
+<dialog id="mapa" aria-labelledby="tituloMapa">
+<header><h2 id="tituloMapa">Mapa 3D del puesto</h2><button class="sec" type="button">Cerrar</button></header>
+<label>Elige una foto de frente<input type="file" accept="image/jpeg,image/png,image/webp"></label>
+<p>La foto se queda en tu dispositivo. La profundidad es aproximada.</p>
+<div class="maqueta"><canvas width="1200" height="840" aria-label="Vista del puesto en tres dimensiones"></canvas></div>
+<output aria-live="polite"></output>
+<div class="ajustes">
+<label>Girar<input type="range" min="-65" max="65" value="-24"></label>
+<label>Inclinar<input type="range" min="8" max="82" value="32"></label>
+<label>Inicio de la mesa<input type="range" min="0" max="100" value="50"></label>
+</div>
+<nav><button id="plana" class="sec">Ver foto</button><button id="centrar">Restablecer</button></nav>
+<ol></ol>
 </dialog>
 <div id="panel"></div>
 <div id="lista"></div>

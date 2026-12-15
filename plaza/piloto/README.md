@@ -32,3 +32,9 @@ El script preparar.sh usa npm ci y copia el generador QR al sitio. Antes de prom
 4. Completar cinco bolsas y pedir otra pieza. Revisar el cupón de $15. Liberar antes de entregar devuelve la reserva. Los descuentos no se acumulan.
 
 El video de esta prueba usa datos ficticios. Para empaquetarlo, guardar bolsita.mp4 junto al video original antes de ejecutar preparar.sh.
+
+## Mapa 3D del puesto
+
+En Plaza, abre Mapa 3D para probar el ejemplo sin cuenta. Elige una foto frontal con la mesa visible. En Ver foto, ajusta Inicio de la mesa hasta que la línea amarilla coincida con el borde trasero. Toca la imagen para nombrar zonas. Vuelve al mapa y arrastra para girar e inclinar. La imagen local y las zonas se descartan al cerrar.
+
+En un puesto con gemelo publicado, abre Ver mapa 3D. Cada número enlaza a la pieza marcada. La maqueta proyecta la foto en dos planos, pared y mesa. No estima distancias reales ni reconstruye lados ocultos.
