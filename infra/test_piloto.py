@@ -124,6 +124,21 @@ class Piloto(unittest.TestCase):
             self.lote(409 if n == 10 else 200,items=[self.nueva()]*n)
         self.assertEqual(len(self.llamar()["puestos"][0]["piezas"]),41)
 
+    def test_descripcion_opcional(self):
+        self.crear()
+        self.v = 2
+        self.lote(items=[self.nueva(descripcion="  Plata 925 <b>hecha</b> a mano "), self.nueva()])
+        self.op("sol","pieza",nombre="Anillo",precio=100,cantidad=1,descripcion="x"*120)
+        piezas = self.llamar()["puestos"][0]["piezas"]
+        self.assertEqual([x.get("descripcion") for x in piezas],
+                         [None,"Plata 925 <b>hecha</b> a mano",None,"x"*120])
+        self.assertNotIn("descripcion",piezas[0])
+        self.assertNotIn("descripcion",piezas[2])
+        for mal in ("x"*121,"","  ",7,None,"a\nb"):
+            self.lote(400,items=[self.nueva(descripcion=mal)])
+            self.op("sol","pieza",400,nombre="Anillo",precio=100,cantidad=1,descripcion=mal)
+        self.assertEqual(len(self.llamar()["puestos"][0]["piezas"]),4)
+
     def test_cerca(self):
         self.crear()
         self.llamar("ana","pedir",puesto=self.p,pieza="F1",version=2)

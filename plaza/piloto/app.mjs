@@ -49,7 +49,7 @@ function puesto(p,seleccion) {
     ${p.revision ? `<div class="gemelo" id="foto-${p.id}">Cargando foto…</div>` : ''}
     ${p.piezas.map(x => {
       const pedidoActual = pedidos.some(a=>a.pieza===x.id && ['solicitado','confirmado'].includes(a.estado))
-      return `<article id="${p.id}-${x.id}" class="${seleccion===x?'seleccion':''}"><div><a href="${ruta(p,x)}">${x.id} · ${escapar(x.nombre)}</a><br>${precio.format(x.precio/100)} MXN · ${x.disponibles ? x.disponibles+' disponibles' : 'Agotada por ahora'}</div>
+      return `<article id="${p.id}-${x.id}" class="${seleccion===x?'seleccion':''}"><div><a href="${ruta(p,x)}">${x.id} · ${escapar(x.nombre)}</a>${x.descripcion ? `<br>${escapar(x.descripcion)}` : ''}<br>${precio.format(x.precio/100)} MXN · ${x.disponibles ? x.disponibles+' disponibles' : 'Agotada por ahora'}</div>
         ${boton('compartir','Compartir y QR',x.id)}
         ${!p.propio && x.disponibles && !pedidoActual ? boton('pedir',token?'Mío':'Entrar para pedir',x.id):''}</article>`
     }).join('') || '<p>Aún sin piezas.</p>'}
