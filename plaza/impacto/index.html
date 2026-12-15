@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es-MX">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Impacto · Plaza Chicharra</title>
+<style>
+body{background:#fff9f3;color:#372332;font:16px/1.5 system-ui;margin:2rem auto;padding:0 1rem;max-width:48rem}
+h1,h2,p{margin:.4rem 0}h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1}
+a,small{color:#8e1741;font-weight:bold}section,form{background:white;border:1px solid #edd8d8;border-radius:18px;margin:1rem 0;padding:1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
+input,select,button{box-sizing:border-box;padding:.7rem;border-radius:.6rem;border:1px solid #846f77;font:inherit;color:inherit}
+input:not([type=checkbox]),select{width:100%;display:block}
+button{background:#951640;color:white;cursor:pointer;border:0;margin-top:.7rem}
+#borrar{color:#851538;background:transparent;text-decoration:underline}
+label{display:block;margin:.4rem 0}#aviso{font-weight:bold;color:#851538}
+</style>
+<main>
+<a href="../fila/">← Volver a la fila</a>
+<h1>¿Cuánto tiempo te lleva vender?</h1>
+<p>Compara la misma tarea, con el mismo lote y los mismos puntos de inicio y fin. Tus registros duran solo en esta pestaña.</p>
+<section id="ultimo" hidden><h2>Último ensayo de fila</h2><p></p>
+<button id="usar">Usar una vez el tiempo del ensayo</button></section>
+<div id="grupos"></div>
+<form>
+<h2>Registrar una medición</h2>
+<div class="grid">
+<label>Tarea<select name="tarea"></select></label>
+<label>Método<select name="metodo"><option value="manual">Manual</option><option value="plaza">Con Plaza</option></select></label>
+<label>Piezas del lote<input type="number" name="lote" required min="1"></label>
+<label>Tiempo en segundos<input type="number" name="segundos" min="1" required></label>
+<label>Mensajes enviados<input type="number" name="mensajes" min="0" required></label>
+<label>Ventas recuperadas<input type="number" name="ventas" min="0" value="0" required></label>
+</div>
+<label><input type="checkbox" name="verificada"> Verifiqué las ventas recuperadas y las conté una sola vez</label>
+<button>Guardar medición</button><button type="button" id="borrar">Borrar registros</button>
+<p role="status" id="aviso"></p>
+</form>
+</main>
+<script type="module">
+import {tareas,leerFila,cargarMediciones,resumir,validarMedicion,MIN_MUESTRAS} from './impacto.mjs'
+const $ = id=>document.getElementById(id)
+const form=document.querySelector('form'), campos=form.elements
+const clave='plaza.mediciones.v1', ensayo='plaza.impacto.v1'
+for (const [k,v] of Object.entries(tareas)) campos.tarea.add(new Option(v,k))
+let datos=[]
+function mostrar(){
+  $('grupos').replaceChildren()
+  for(const g of resumir(datos)){
+    const panel=document.createElement('section')
+    function linea(tag,texto){
+      const n=document.createElement(tag)
+      n.textContent=texto
+      panel.append(n)
+    }
+    linea('h2',tareas[g.tarea]+' · '+g.lote+' piezas')
+    for(const [nombre,d] of [['Manual',g.manual],['Plaza',g.plaza]]){
+      linea('p',nombre+' · '+d.n+' muestras · '+d.ventas+' ventas recuperadas')
+      if(g.suficiente) linea('p','Mediana de '+d.segundos+' s y '+d.mensajes+' mensajes')
+    }
+    if(!g.suficiente) linea('small','Sin datos suficientes. Registra al menos '+MIN_MUESTRAS+' muestras por método.')
+    else linea('strong',g.diferencia===0?'Mismo tiempo': 'Con Plaza tardaste '+Math.abs(g.diferencia)+' s '+(g.diferencia>0?'más':'menos'))
+    $('grupos').append(panel)
+  }
+}
+try{
+  datos=cargarMediciones(sessionStorage.getItem(clave))
+  mostrar()
+  const f=leerFila(sessionStorage.getItem(ensayo))
+  if(f && f.segundos>0){
+    $('ultimo').hidden=false
+    $('ultimo').querySelector('p').textContent=f.segundos+' s · '+f.apartados+' apartados · '+f.liberaciones+' liberaciones. Ensayo local, sin ventas verificadas.'
+    $('usar').onclick=()=>{
+      try{
+        const actual=leerFila(sessionStorage.getItem(ensayo))
+        if(!actual || actual.segundos!==f.segundos) return location.reload()
+        sessionStorage.removeItem(ensayo)
+      }catch{ $('aviso').textContent='No se pudo recuperar el ensayo.'; return }
+      $('ultimo').hidden=true
+      form.reset()
+      campos.tarea.value='fila'
+      campos.metodo.value='plaza'
+      campos.segundos.value=f.segundos
+      campos.lote.focus()
+    }
+  }
+}catch{ $('aviso').textContent='No se pudo leer la sesión.' }
+form.onsubmit=e=>{
+  e.preventDefault()
+  const valor=k=>campos[k].valueAsNumber
+  try{
+    const m=validarMedicion({tarea:campos.tarea.value,metodo:campos.metodo.value,lote:valor('lote'),segundos:valor('segundos'),mensajes:valor('mensajes'),ventas:valor('ventas'),verificada:campos.verificada.checked})
+    const nueva=[...datos,m]
+    sessionStorage.setItem(clave,JSON.stringify(nueva))
+    datos=nueva
+    form.reset()
+    mostrar()
+    $('aviso').textContent='Medición guardada.'
+  }catch(error){ $('aviso').textContent=error instanceof DOMException?'No se pudo guardar en esta pestaña.':error.message }
+}
+$('borrar').onclick=()=>{
+  if(!confirm('¿Borrar todas las mediciones y el último ensayo?'))return
+  try{
+    sessionStorage.removeItem(clave)
+    sessionStorage.removeItem(ensayo)
+    location.reload()
+  }catch{ $('aviso').textContent='No se pudo borrar la sesión.' }
+}
+</script>
+</html>

@@ -12,7 +12,7 @@ done
 cp "$origen/demo.mp4" "$origen/bolsita.mp4" "$destino/"
 sed 's|demo.mp4|/demo.mp4|g;s|<body>|<body><a href="/">Volver a Plaza</a>|' "$origen/index.html" > "$destino/demo/index.html"
 cp index.html favicon.ico vercel.json "$destino/"
-for carpeta in publica fila tarjetas entregas red piloto; do
+for carpeta in publica fila tarjetas entregas red piloto impacto; do
   mkdir "$destino/$carpeta"
   for archivo in "$carpeta"/*; do
     case "$archivo" in
