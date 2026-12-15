@@ -28,6 +28,10 @@ jobs:
         run: PYTHONPATH=. python -c "import chicharra.server"
       - name: Test
         run: PYTHONPATH=. python -m unittest discover -s tests -v
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22.23.4"
+      - run: node --version && google-chrome --version
       - name: Probar Plaza y su API
         run: |
           python -m pip install 'moto[dynamodb,sqs]==5.1.17'
@@ -39,14 +43,20 @@ jobs:
           node --test "${casos[@]}"
           npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.64.1
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/probar-plaza.cjs "$PLAZA_PAQUETE"
+          python scripts/verificar-paquete.py sellar "$PLAZA_PAQUETE"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           name: plaza-${{ github.sha }}
           path: ${{ runner.temp }}/sitio
           if-no-files-found: error
           overwrite: true
           retention-days: 2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: plaza-${{ github.sha }}
+          path: ${{ runner.temp }}/recibido
+      - run: python scripts/verificar-paquete.py verificar "$RUNNER_TEMP/recibido" "$GITHUB_SHA"
+      - run: diff -qr "$RUNNER_TEMP/sitio" "$RUNNER_TEMP/recibido"
 
   plaza:
     needs: test
@@ -67,6 +77,7 @@ jobs:
         with:
           name: plaza-${{ github.sha }}
           path: ${{ runner.temp }}/sitio
+      - run: python3 scripts/verificar-paquete.py verificar "$RUNNER_TEMP/sitio" "$GITHUB_SHA"
       - name: Verificar que main sigue en esta revisión
         env:
           GH_TOKEN: ${{ github.token }}
