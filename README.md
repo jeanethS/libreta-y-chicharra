@@ -33,6 +33,12 @@ Todas están en `.env.example`. Las que más se mueven:
 - `PUBLIC_URL`: URL pública en HTTPS. Sin ella no salen links de pago, pedidos ni la guía.
 - `PUESTO_NOMBRE` y `PUESTO_RUTA`: se agregan al concepto de cada cartón. Verifica el alias contra la cuenta receptora antes de configurar PUESTO_NOMBRE. Es obligatorio para emitir códigos de cobro. El bot muestra el nombre configurado localmente.
 
+### Confirmación local del receptor
+
+Antes de habilitar cobros, la persona responsable comprueba en pey el comercio y la cuenta asociada a la clave. Si se usa PEY_BANK_ACCOUNT_ID, debe coincidir con la cuenta revisada. En una terminal privada con el entorno del servicio cargado, ejecuta `python3 -c 'from chicharra.server import Config, huella_receptor; print(huella_receptor(Config()))'`. Guarda el resultado en PUESTO_VERIFICADO fuera de Git y reinicia el servicio.
+
+La huella registra la configuración revisada. No consulta el banco. Cambiar clave, cuenta, URL o alias requiere repetir el cotejo. Mientras falte o difiera, el servidor pausa los cobros y conserva la conciliación. ROTAR_RESPALDOS solo activa la eliminación con el valor exacto 1. Usa 0 para conservar todas las copias.
+
 ## Comandos
 
 Por WhatsApp, desde el número del dueño (`OWNER_WHATSAPP`). Todo cobro pide `confirmar <código>` antes de salir.
