@@ -10,7 +10,7 @@ import time
 from urllib.request import Request
 
 from chicharra import apartados, whatsapp
-from chicharra.pey import API_MAX_CENTAVOS, Pey, pesos, tope_centavos
+from chicharra.pey import API_MAX_CENTAVOS, Pey, centavos, pesos, tope_centavos
 from chicharra.png import a_rgb
 from chicharra.woo import Woo
 from lambdas.bazar import aplicar, filas, nuevo
@@ -84,7 +84,9 @@ class Flujo:
             pedido = self.woo().pagado(b["sk"], piezas, self.e["sk"])
             if pedido["pedido_id"] != b["pedido"] or pedido["estado"] != "pagado":
                 raise ValueError("Revisar correlación Woo")
-            self.responder(f"Pagada la bolsa {b['sk']} por ${pesos(b['total'])} MXN.")
+            pagada = dict(b, estado="pagada", transaccion=self.e["sk"], woo_pagado=True)
+            self.responder(f"Pagada la bolsa {b['sk']} por ${pesos(b['total'])} MXN.",
+                           [guardar(pagada, "pagada")])
         if self.e["estado"] == "avisar":
             imagen = self.e.get("imagen")
             avisar(self.c, self.e["respuesta"], bytes(imagen) if imagen else None)
@@ -104,6 +106,8 @@ class Flujo:
             return self.inventario(texto, arg)
         if accion in ("entrega", "entregas"):
             return self.agenda(accion, arg)
+        if accion == "entregar":
+            return self.entregar(arg)
         if accion == "cerrar":
             return self.cerrar(arg)
         if accion in ("publicar", "confirmar", "autorizar") and arg.isdigit() and len(arg) == 8:
@@ -168,20 +172,55 @@ class Flujo:
         self.proponer("confirmar", apartados.vista_previa(texto), acciones=acciones,
                       resultado="Lote confirmado.\n"+"\n".join(resumen))
 
-    def cerrar(self, ref):
+    def entregar(self, ref):
         b = leer(self.t, "bolsa", ref) if ref else {}
-        if b.get("estado") not in ("abierta","cerrada") or b["identidad"] != identidad(self.c):
+        if b.get("identidad") != identidad(self.c):
             return self.responder("Bolsa no disponible.")
+        if b["estado"] == "entregada":
+            return self.responder("Ya entregada.")
+        if b["estado"] != "pagada" or not b.get("woo_pagado") or not b.get("transaccion"):
+            return self.responder("Pago o sincronización pendiente.")
+        cambio = guardar(dict(b, estado="entregada", sello=1, entregada_en=self.ahora), "pagada")
+        self.responder(f"Bolsa {ref} entregada con un sello.", [cambio])
+
+    def cerrar(self, arg):
+        ref, indicado, monto = arg.partition(" descuento ")
+        b = leer(self.t, "bolsa", ref) if ref else {}
+        if b.get("estado") not in ("abierta", "cotizada", "cerrada") or b["identidad"] != identidad(self.c):
+            return self.responder("Bolsa no disponible.")
+        try:
+            descuento = centavos(monto.removeprefix("$")) if indicado else b.get("descuento", 0)
+        except ValueError:
+            return self.responder("Revisa el descuento en pesos.")
+        if b["estado"] == "abierta":
+            if b["total"] - descuento < len(b["piezas"]):
+                return self.responder("Deja al menos un centavo por pieza.")
+            restante = descuento
+            piezas = []
+            for p in b["piezas"]:
+                rebaja = min(restante, p["precio_centavos"] - 1)
+                piezas.append(dict(p, precio_centavos=p["precio_centavos"] - rebaja))
+                restante -= rebaja
+            b = dict(b, estado="cotizada", subtotal=b["total"], descuento=descuento,
+                     total=b["total"] - descuento, piezas=piezas)
+            # Woo identifica el pedido por referencia incluso si se pierde su respuesta.
+            if not aplicar(self.t, [guardar(b, "abierta")]):
+                return self.responder("Ya se cotizó la bolsa. Revisa el cierre.")
+        elif descuento != b.get("descuento", 0):
+            return self.responder("El descuento ya quedó fijo.")
         piezas = [dict(p, precio_centavos=int(p["precio_centavos"])) for p in b["piezas"]]
         pedido = self.woo().pedido(ref, piezas)
         if pedido["estado"] != "pendiente" or pedido["pedido_id"] != b.get("pedido", pedido["pedido_id"]):
             return self.responder("Revisar pedido en Woo.")
         version = secrets.token_hex(8)
         cambio = guardar(dict(b, estado="cerrada", pedido=pedido["pedido_id"], revision=version), b["estado"])
+        resumen = f"Total ${pesos(b['total'])} MXN."
+        if descuento:
+            resumen = f"Subtotal ${pesos(b['subtotal'])}, descuento ${pesos(descuento)}. "+resumen
         if not self.permitido(b):
-            return self.responder("Pedido guardado. QR bloqueado por tope o configuración.", [cambio])
+            return self.responder(resumen+" Pedido guardado. QR bloqueado por tope o configuración.", [cambio])
         nombres = ", ".join(p["nombre"] for p in piezas)
-        self.proponer("autorizar", f"{self.c['comercio']} · {ref} · {nombres} · ${pesos(b['total'])} MXN. "
+        self.proponer("autorizar", f"{self.c['comercio']} · {ref} · {nombres} · {resumen} "
                       "Pago real sin devolución.", [cambio], bolsa=ref, revision=version)
 
     def permitido(self, b):
@@ -343,7 +382,10 @@ class Flujo:
                     or cita["expira"] <= self.ahora):
                 return self.responder("Revisa bolsa y punto.")
             cambio = guardar(dict(cita, estado=dia, punto=punto), cita["estado"])
-            return self.responder(f"Entrega de {cita['alias']} el {dia} en {punto}.", [cambio])
+            pendiente = {"ConditionCheck": dict(TableName=os.environ["TABLA"], Key=dict(pk="bolsa", sk=ref),
+                ConditionExpression="identidad = :id AND estado <> :fin",
+                ExpressionAttributeValues={":id": cita["identidad"], ":fin": "entregada"})}
+            return self.responder(f"Entrega de {cita['alias']} el {dia} en {punto}.", [pendiente, cambio])
         salida = []
         for cita in filas(self.t, "agenda"):
             if (cita["estado"] != dia or cita["expira"] <= self.ahora or cita["identidad"] != identidad(self.c)
