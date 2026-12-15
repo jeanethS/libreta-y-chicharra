@@ -14,7 +14,12 @@ class DeployPlaza(unittest.TestCase):
                 'aws': """
 echo "$1 $2" >> "$TMPDIR/calls"
 case "$2" in
-  get-function-configuration) echo "version sha";;
+  get-function-configuration)
+    if [ -f "$TMPDIR/actualizada" ]; then
+      if [ "$STATUS" = 'DISTINTA' ]; then echo otra
+      else openssl dgst -sha256 -binary "$TMPDIR/api.zip" | openssl base64 -A; fi
+    else echo "version sha"; fi;;
+  update-function-code) touch "$TMPDIR/actualizada";;
   create-deployment) echo '{"jobId":"12","zipUploadUrl":"https://example.invalid"}';;
   get-job) echo "$STATUS";;
 esac""",
@@ -33,7 +38,8 @@ esac""",
             subprocess.run(args, env=env, check=True)
             calls = (base / 'plaza/calls').read_text().splitlines()
             self.assertEqual(calls, ['lambda get-function-configuration', 'lambda update-function-code',
-                                     'lambda wait', 'amplify create-deployment', 'upload',
+                                     'lambda wait', 'lambda get-function-configuration',
+                                     'amplify create-deployment', 'upload',
                                      'amplify start-deployment', 'amplify get-job'])
             with ZipFile(base / 'plaza/web.zip') as archive:
                 self.assertEqual(archive.namelist(), ['index.html'])
@@ -43,3 +49,8 @@ esac""",
             env['STATUS'] = 'FAILED'
             self.assertNotEqual(subprocess.run(args, env=env).returncode, 0)
             self.assertIn('amplify get-job', (base / 'plaza/calls').read_text())
+
+            (base / 'plaza').rename(base / 'failure')
+            env['STATUS'] = 'DISTINTA'
+            self.assertNotEqual(subprocess.run(args, env=env).returncode, 0)
+            self.assertNotIn('amplify', (base / 'plaza/calls').read_text())
