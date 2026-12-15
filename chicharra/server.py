@@ -321,6 +321,9 @@ def handler(config: Config, conn, pey, limites=None):
             if entrada.get("grupo"):
                 self._json(200, {"ok": True})
                 return
+            self._recibir_whatsapp(entrada)
+
+        def _recibir_whatsapp(self, entrada):
             if not _mismo_telefono(entrada.get("de"), config.owner_whatsapp):
                 self._json(403, {"error": "remitente no autorizado"})
                 return

@@ -184,3 +184,29 @@ class VisitasQR(BaseEnsayo):
         self.assertEqual(len(self.respuestas()), 12)
         self.assertEqual(self.enviar(INICIO, "siguiente", OTRA), 200)
         self.assertEqual(len(self.respuestas()), 13)
+
+    def test_salida_cierra_aun_sin_cupo_para_responder(self):
+        self.iniciar()
+        for i in range(12):
+            self.enviar(INICIO, f"inicio-{i}")
+        self.assertEqual(self.enviar("salir", "alto"), 200)
+        self.assertEqual(self.enviar("1", "despues"), 403)
+        self.assertEqual(len(self.respuestas()), 12)
+
+    def test_repetir_corte_si_falla_el_envio_no_duplica_venta(self):
+        self.iniciar()
+        for mid, comando in enumerate((INICIO, "1", "simular")):
+            self.enviar(comando, str(mid))
+        self.salida.side_effect = TimeoutError()
+        self.enviar("resumen", "perdido")
+        self.salida.side_effect = None
+        self.assertEqual(self.enviar("resumen", "otra-vez"), 200)
+        self.assertEqual(self.respuestas()[-1], self.respuestas()[-2])
+
+    def test_dos_copias_simultaneas_del_mismo_evento_responden_una_vez(self):
+        from concurrent.futures import ThreadPoolExecutor
+        self.iniciar()
+        with ThreadPoolExecutor(2) as pool:
+            estados = list(pool.map(lambda _: self.enviar(INICIO, "compartido"), range(2)))
+        self.assertEqual(estados, [200, 200])
+        self.assertEqual(len(self.respuestas()), 1)

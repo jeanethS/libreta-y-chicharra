@@ -1,11 +1,13 @@
-"""Receptor de prueba para el sandbox de Kapso, sin acceso a pey."""
+"""Receptor de prueba para Kapso, sin acceso a pey."""
 
 import os
 from pathlib import Path
+from time import monotonic
 
 from chicharra.agente import AYUDA, PAUSADOS, TICKET_ILEGIBLE, VOZ_SIN_TRANSCRIPCION
 from chicharra.pey import telefono_mx
 from chicharra.server import Config, servir
+from chicharra.visita import Visitas
 
 AYUDA_ENSAYO = (
     "Soy Libreta y Chicharra. Escribe apartados para preparar bolsitas "
@@ -30,6 +32,7 @@ def servidor(datos=Path("data/ensayo-kapso")):
     config.openrouter_api_key = ""
     config.public_url = ""
 
+    visitas = Visitas() if os.environ.get("ENSAYO_VISITAS_QR") == "1" else None
     httpd = servir(config)
 
     class SoloKapso(httpd.RequestHandlerClass):
@@ -44,6 +47,14 @@ def servidor(datos=Path("data/ensayo-kapso")):
                 self._json(404, {"error": "no existe"})
                 return
             super().do_POST()
+
+        def _recibir_whatsapp(self, entrada):
+            respuesta = visitas.responder(entrada, monotonic()) if visitas else None
+            if respuesta is None:
+                return super()._recibir_whatsapp(entrada)
+            if respuesta:
+                self._avisar(entrada["de"].lstrip("+"), respuesta)
+            self._json(200, {"ok": True})
 
         def _avisar(self, destino, texto, imagen=None, texto_imagen=None):
             if texto in (AYUDA, VOZ_SIN_TRANSCRIPCION, TICKET_ILEGIBLE):
