@@ -14,4 +14,12 @@ La titular activa el programa para su puesto y elige el cupo compartido de las p
 
 Los folios de bolsas entregadas generan el historial de sellos y canjes. Un cupón reservado se descuenta del saldo disponible hasta entregar o liberar la bolsa. La condición de versión del puesto protege esos cambios juntos. Antes de superar el límite de 200 solicitudes migrar ese historial y las tarjetas a las particiones descritas en el plan.
 
-La salida Sitio apunta a Amplify Hosting. Comprimir el contenido del directorio generado por plaza/preparar.sh desde su raíz, sin .vercel ni vercel.json. Publicar el ZIP en la rama plaza de bazar-chicharra. Para otro dominio actualizar los orígenes de CORS, el retorno en Cognito y la lista de retorno de plaza/piloto/sesion.mjs.
+## Despliegue desde GitHub
+
+El flujo test valida el bot y Plaza en los PR. Al actualizar main, publica el código de la función Operar si cambió el ZIP y después publica la web en la rama plaza de Amplify en us-east-2. Para repetir una publicación usa Actions → test → Run workflow sobre main. Verifica el estado de Amplify y las rutas de la demo en el paso final.
+
+El rol PlazaGitHubMain confía en el sujeto OIDC de main con los identificadores inmutables del propietario y del repositorio. Las variables de Actions PLAZA_AWS_ROLE y PLAZA_FUNCTION contienen el ARN del rol y el nombre de la función. Los cambios de infraestructura siguen el procedimiento de CloudFormation. El flujo deja fuera el VPS y los cobros.
+
+Para probar el paquete desde plaza ejecuta `sh preparar.sh demo /tmp/sitio-plaza` con un destino nuevo. Los recursos de prueba se encuentran en plaza/demo.
+
+La publicación de la API y la web es secuencial. Si falla Amplify después de actualizar la función, la API nueva sigue activa. Corrige la causa y reejecuta el flujo sobre main. Para revertir código, revierte el cambio mediante un PR.
