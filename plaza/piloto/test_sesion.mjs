@@ -18,3 +18,27 @@ test('la sesión regresa al origen del piloto sin aceptar dominios ajenos',()=>{
   assert.equal(retorno(aws),aws+'/')
   assert.equal(retorno(aws+'.example.org'),'https://bazar-chicharra.vercel.app/')
 })
+
+import { entrar, sesion } from './sesion.mjs'
+test('el alta y el acceso regresan a vender sin aceptar destinos ajenos', async t=>{
+  const almacen=new Map()
+  const ruta=[]
+  const antes={location:globalThis.location,history:globalThis.history,sessionStorage:globalThis.sessionStorage,fetch:globalThis.fetch}
+  t.after(()=>Object.assign(globalThis,antes))
+  Object.assign(globalThis,{
+    location:{pathname:'/',hash:'#vender',assign:()=>{}},
+    history:{replaceState:(_,__,url)=>ruta.push(url)},
+    sessionStorage:{setItem:(k,v)=>almacen.set(k,v),getItem:k=>almacen.get(k),removeItem:k=>almacen.delete(k)}
+  })
+  for (const destino of ['/#vender','https://otro.example/#vender','//otro.example/']) {
+    await entrar(destino==='/#vender')
+    const intento=JSON.parse(almacen.get('intento'))
+    assert.equal(intento.retorno,'/#vender')
+    almacen.set('intento',JSON.stringify({...intento,retorno:destino}))
+    location.search='?code=ejemplo&state='+intento.state
+    const jwt='x.'+btoa(JSON.stringify({nonce:intento.nonce,exp:Date.now()/1000+60}))+'.x'
+    globalThis.fetch=async()=>Response.json({id_token:jwt})
+    await sesion()
+    assert.equal(ruta.at(-1),destino==='/#vender'?destino:'/')
+  }
+})

@@ -4,6 +4,14 @@ Desde plaza ejecutar `sh preparar.sh /ruta/al/catalogo-original /ruta/nueva`. Us
 
 En dos navegadores separados crear una cuenta de venta autorizada y otra de compra con sus respectivos autenticadores. Publicar una pieza, pedirla con Mío y confirmar desde el panel. Probar Ya llegué y marcar la entrega. La vista abierta consulta cada ocho segundos. La compradora puede activar GPS por pedido confirmado si la titular publicó coordenadas del punto. Solo se envía el estado. Al ocultar la página se detiene. Para crear el gemelo, publica piezas, elige una foto sin personas y marca cada pieza antes de confirmar. Las rutas de demo funcionan aparte y no guardan pedidos en AWS.
 
+## Vender por invitación
+
+Abre **Quiero vender** en la portada o comparte `/#vender` en el dominio de Plaza. Crea tu cuenta con el correo de la invitación y configura el autenticador. Si ya tienes cuenta, entra con ella. Si falta el permiso de venta, copia la solicitud y mándala en privado a la persona que te invitó. El botón solo copia el texto. El equipo habilita el correo verificado según el [piloto de Plaza](../../infra/piloto.md).
+
+Guarda el nombre del puesto y un punto público con horario. Publica una pieza con su precio y existencias. En **Compartir mi puesto** revisa el enlace antes de enviarlo. Cuando una compradora toque **Mío**, abre **Ver apartados** para confirmar o liberar su solicitud.
+
+La beta no pide datos bancarios ni genera cobros. Confirmar un apartado reserva la pieza, sin acreditar un pago.
+
 ## Medición experimental
 
 Abrir Probar medición con foto sin cuenta o Medir con foto en el formulario de pieza. Usar una superficie plana de dimensiones conocidas y una sola pieza oscura con margen sobre fondo claro. Indicar las medidas de la superficie en centímetros y marcar sus esquinas en sentido horario desde arriba a la izquierda. El cálculo automático estima el rectángulo alineado con la superficie. Sombras y otros objetos oscuros alteran la lectura. Para una cadena recta marcar ambos extremos. Repetir si faltan esquinas. Verificar con cinta antes de publicar. La foto de medición se queda en el dispositivo.
