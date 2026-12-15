@@ -1,10 +1,11 @@
 import { abrirMapa } from './mapa.mjs'
 import { agrupar, beneficios, resumen } from './lealtad.mjs'
-import { ficha, ruta, compartir } from './enlaces.mjs'
+import { ficha, ruta, compartir, patron } from './enlaces.mjs'
 import { prepararMedicion } from './medir.mjs'
 import { coordenadas, verificar, seguir, detener, gemelo, editar } from './visual.mjs'
 import { api, entrar, salir, sesion } from './sesion.mjs'
 import { abrirEscaner } from './editor-lote.mjs'
+import { conciliar, solicitar } from './cambios.mjs'
 
 const $ = s => document.querySelector(s)
 document.addEventListener('visibilitychange',()=>{ if (document.hidden) detener() })
@@ -12,7 +13,7 @@ $('#apagar').onclick = ()=>detener()
 const estado = $('#estado')
 const escapar = texto => texto.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const precio = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'})
-let token, datos, ocupado = false
+let token, datos, ocupado = false, pendiente = null
 $('#registro button').onclick = () => entrar(true)
 $('#acceso').onclick = () => token ? salir() : entrar()
 
@@ -60,17 +61,33 @@ function puesto(p,seleccion) {
   </section>`
 }
 
+const camposPuesto = p => ({nombre:p?.nombre||'', punto:p?.punto||'', geo:p?.geo?.map(v=>v/1e6).join(', ')||''})
+
+// El formulario guarda la versión con que se pintó. Si otro celular cambia el puesto,
+// los campos intactos toman lo nuevo y un choque pide revisión antes de guardar.
+function refrescarPuesto(mio) {
+  const f = $('#puesto')
+  if (!f || f.dataset.version === String(mio.version)) return
+  const servidor = camposPuesto(mio), base = {}, campos = {}
+  for (const k in servidor) { base[k] = f.elements[k].defaultValue; campos[k] = f.elements[k].value }
+  const {valores, choques} = conciliar(base, servidor, campos)
+  for (const k in servidor) { f.elements[k].defaultValue = servidor[k]; f.elements[k].value = valores[k] }
+  if (choques.length) f.dataset.choque = choques.join(', ')
+  f.dataset.version = mio.version
+}
+
 function mostrar(conservar) {
   $('#acceso').textContent = token ? 'Salir' : 'Entrar'
   $('#registro').hidden = !!token
   const mio = datos.puestos.find(p=>p.propio)
   if (datos.vende && !(conservar && $('#panel form') && !!mio === !!$('#pieza'))) {
+    const campos = camposPuesto(mio)
     $('#panel').innerHTML = `<details open><summary>Panel de venta</summary>
       <p>El nombre y el punto son públicos. Evita teléfonos y domicilios.</p>
-      <form id="puesto">
-        <label>Nombre del puesto<input name="nombre" required maxlength="48" value="${escapar(mio?.nombre||'')}"></label>
-        <label>Punto y horario<input name="punto" required maxlength="90" value="${escapar(mio?.punto||'')}"></label>
-        <label>Coordenadas públicas opcionales<input name="geo" placeholder="Latitud, longitud" value="${mio?.geo?.map(v=>v/1e6).join(', ')||''}"></label>
+      <form id="puesto" data-version="${mio?.version||0}">
+        <label>Nombre del puesto<input name="nombre" required maxlength="48" value="${escapar(campos.nombre)}"></label>
+        <label>Punto y horario<input name="punto" required maxlength="90" value="${escapar(campos.punto)}"></label>
+        <label>Coordenadas públicas opcionales<input name="geo" placeholder="Latitud, longitud" value="${escapar(campos.geo)}"></label>
         <button>Guardar puesto</button>
       </form>
       ${mio ? `<form id="pieza">
@@ -81,6 +98,7 @@ function mostrar(conservar) {
         <button type="button" id="abrirMedida">Medir con foto</button><button>Publicar pieza</button></form>`:''}</details>`
 
   } else if (!datos.vende) $('#panel').replaceChildren()
+  else if (mio) refrescarPuesto(mio)
   const anteriores = new Map([...document.querySelectorAll('.gemelo img')].map(img=>[img.parentElement.id,img.parentElement]))
   const directa=location.pathname.startsWith('/p/')
   const elegida=ficha(location.pathname,datos.puestos)
@@ -116,33 +134,49 @@ async function actualizar(cambio) {
   }
   ocupado = true
   const antes = datos
+  let cuerpo = {accion:'ver'}
+  if (cambio) ({cuerpo, pendiente} = solicitar(cambio, pendiente))
   try {
-    const r = await fetch(api, {cache:'no-store',signal:AbortSignal.timeout(12000),...token && {
+    const directo = !token && patron.exec(location.pathname)
+    const r = await fetch(directo ? api+'?puesto='+directo[1] : api, {cache:'no-store',signal:AbortSignal.timeout(12000),...token && {
       method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-      body:JSON.stringify(cambio || {accion:'ver'})}})
+      body:JSON.stringify(cuerpo)}})
     if (r.status===401) {
       sessionStorage.removeItem('sesion')
       location.reload()
       return
     }
     if (!r.ok) {
+      if (cambio && r.status < 500) pendiente = null
+      const {error} = await r.json().catch(()=>({}))
       if (r.status===409) setTimeout(()=>actualizar(),1000)
-      estado.textContent = r.status===409 && cambio?.accion==='lote' ? 'El puesto cambió durante el escaneo. No se guardó nada. Escanea de nuevo.' :
+      estado.textContent = error==='capacidad' ? 'Este puesto llegó a su límite de apartados. No se apartó nada; avisa a la vendedora.' :
+        r.status===409 && cambio?.accion==='lote' ? 'El puesto cambió durante el escaneo. No se guardó nada. Escanea de nuevo.' :
         r.status===409 ? 'Cambió la oferta, el inventario o el cupo. Revisa la bolsa.' : 'No se pudo guardar o consultar. Revisa los datos y tu acceso.'
       if (cambio) alert(estado.textContent)
       return
     }
-    datos = await r.json()
+    const nuevos = await r.json()
+    if (cambio) pendiente = null
+    if (nuevos.acuse && !nuevos.puestos) {
+      estado.textContent = 'Guardado. Actualizando la plaza…'
+      setTimeout(()=>actualizar(),1000)
+      return true
+    }
+    datos = nuevos
     if (cambio || JSON.stringify(datos)!==JSON.stringify(antes)) {
       verificar(datos)
       mostrar(!cambio || ['cerca','en_camino'].includes(cambio.accion))
       if (!antes && location.pathname.startsWith('/p/')) ($('.seleccion') || $('#lista')).scrollIntoView({block:'center'})
       if (!antes && /^#p-[a-f0-9]{24}$/.test(location.hash)) $(location.hash)?.scrollIntoView()
     }
-    estado.textContent = 'Actualizado a las '+new Date().toLocaleTimeString('es-MX')+' · Avisos de llegada visibles 90 s'
+    const choque = $('#puesto')?.dataset.choque
+    estado.textContent = choque ? 'Otro celular cambió el puesto ('+choque+'). Revisa antes de guardar.' :
+      'Actualizado a las '+new Date().toLocaleTimeString('es-MX')+' · Avisos de llegada visibles 90 s'
     return true
   } catch {
-    estado.textContent = 'Sin conexión. Comprueba el estado antes de repetir una acción.'
+    estado.textContent = cambio ? 'Se perdió la respuesta. Revisa la plaza antes de repetir la acción.' :
+      'Sin conexión. Comprueba el estado antes de repetir una acción.'
   } finally { ocupado=false }
 }
 
@@ -150,14 +184,18 @@ $('#panel').onsubmit = e => {
   e.preventDefault()
   const p = datos.puestos.find(p=>p.propio)
   const d = Object.fromEntries(new FormData(e.target))
+  let version = p?.version||0
   if (e.target.id==='puesto') {
     try { d.geo = coordenadas(d.geo) } catch (error) { return alert(error.message) }
+    const {choque} = e.target.dataset
+    if (choque && !confirm('Otro celular cambió '+choque+'. ¿Guardar lo que escribiste encima?')) return mostrar(false)
+    version = Number(e.target.dataset.version)
   }
   if (e.target.id==='pieza') {
     d.precio = Math.round(Number(d.precio)*100)
     d.cantidad = Number(d.cantidad)
   }
-  actualizar({...d,accion:e.target.id,puesto:p?.id,version:p?.version||0})
+  actualizar({...d,accion:e.target.id,puesto:p?.id,version})
 }
 
 $('#lista').onclick = async e => {
