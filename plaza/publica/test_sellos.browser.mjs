@@ -13,3 +13,18 @@ export async function probarSellos() {
   await new Promise(resolve => setTimeout(resolve, 1200))
   if (bloque.querySelector('canvas, .antes')) throw Error('Quedaron capas del cambio anterior')
 }
+
+export async function probarPausa() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const cuadro = window.requestAnimationFrame
+  const bloque = document.querySelector('.feature')
+  try {
+    window.requestAnimationFrame = () => 0
+    bloque.querySelector('[data-step="1"]').click()
+    await new Promise(resolve => setTimeout(resolve, 1200))
+    if (bloque.querySelector('canvas, .antes') || bloque.querySelector('.actual .copy').style.opacity)
+      throw Error('La pieza queda oculta si se pausa la animación')
+  } finally {
+    window.requestAnimationFrame = cuadro
+  }
+}

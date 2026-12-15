@@ -64,9 +64,12 @@ function sellos(a,p){
 
 export function carrusel(bloque, piezas, dibujar) {
   const actual = bloque.querySelector('.actual')
-  let indice = 0, cuadro, toque
+  const duracion = 980
+  let indice = 0, cuadro, toque, fin
   function terminar() {
+    clearTimeout(fin)
     cancelAnimationFrame(cuadro)
+    actual.querySelector('.copy').style.opacity = ''
     bloque.querySelectorAll('.antes, canvas').forEach(n => n.remove())
     bloque.classList.remove('enCurso')
   }
@@ -93,10 +96,9 @@ export function carrusel(bloque, piezas, dibujar) {
     const entrante = actual.querySelector('.copy')
     const inicio = performance.now()
     function animar(t) {
-      const p = Math.max(0, (t - inicio) / 980)
+      const p = Math.max(0, (t - inicio) / duracion)
       if (p >= 1 || reducido.matches || bloque.hidden) {
         terminar()
-        entrante.style.opacity = ''
         return
       }
       saliente.style.opacity = 1 - suave(tramo(p, .17, .34))
@@ -105,6 +107,7 @@ export function carrusel(bloque, piezas, dibujar) {
       sellos({ ctx, w, h, antes }, p)
       cuadro = requestAnimationFrame(animar)
     }
+    fin = setTimeout(terminar, duracion)
     animar(inicio)
   }
   bloque.addEventListener('click', e => {

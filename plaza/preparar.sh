@@ -10,7 +10,7 @@ for foto in F1.jpg F2.jpg F3.jpg portada.jpg catalogo.css; do
   cp "$origen/$foto" "$destino/demo/"
 done
 cp "$origen/demo.mp4" "$origen/bolsita.mp4" "$destino/"
-sed 's|demo.mp4|/demo.mp4|g;s|<body>|<body><a href="/">Volver a Plaza</a>|' "$origen/index.html" > "$destino/demo/index.html"
+sed 's|demo.mp4|/demo.mp4|g;s|</style>|</style><link rel="stylesheet" href="/publica/tema.css"><body class="utilidad archivo"><header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><a href="/">Plaza</a></header>|' "$origen/index.html" > "$destino/demo/index.html"
 cp index.html favicon.ico vercel.json "$destino/"
 for carpeta in publica fila tarjetas entregas red piloto impacto; do
   mkdir "$destino/$carpeta"
@@ -22,7 +22,7 @@ for carpeta in publica fila tarjetas entregas red piloto impacto; do
         for fuente in "$archivo"/*.woff2 "$archivo"/*-OFL.txt; do
           if [ -f "$fuente" ]; then cp "$fuente" "$destino/publica/fuentes/"; fi
         done ;;
-      *.html|*.mjs|*.css|*.jpg|*.webp) cp "$archivo" "$destino/$carpeta/" ;;
+      *.html|*.mjs|*.css|*.jpg|*.webp|*.svg) cp "$archivo" "$destino/$carpeta/" ;;
     esac
   done
 done

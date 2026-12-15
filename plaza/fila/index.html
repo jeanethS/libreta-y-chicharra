@@ -4,44 +4,34 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fila por foto · Chicharra</title>
 <style>
-*{box-sizing:border-box}
-body{margin:auto;max-width:640px;padding:18px 16px 48px;background:#fff9ef;color:#34221f;font:16px/1.45 system-ui}
-header,article,.acciones,label{display:flex;gap:10px;align-items:center}
-header,article{justify-content:space-between}
-header strong{font:bold 25px Georgia;color:#be164e}
-h1,h2{font:bold 32px Georgia;margin:24px 0 8px}
-h2{font-size:22px}
+article,.acciones,label{display:flex;gap:10px;align-items:center}
+article{justify-content:space-between}
 p{margin:6px 0 12px}
-article{background:#422929;color:white;padding:16px;border-radius:18px}
-article strong{display:block;font:bold 21px Georgia}
-article span{min-width:80px;text-align:right}
+article{padding:16px;border-radius:18px}
+article>span{min-width:80px;text-align:right}
 #saldo{font-size:32px}
-section,details{background:white;border:1px solid #eadcd2;border-radius:18px;padding:16px;margin-top:16px}
 summary{font-weight:700;cursor:pointer}
-textarea,button,select{border:1px solid #dec6ce;border-radius:12px;font:inherit;padding:10px;color:inherit;min-height:44px;background:white}
 textarea{display:block;width:100%;margin:10px 0}
-button,select,label{cursor:pointer}
-button{font-weight:650;color:#a30d43}
-button:disabled{color:#736864;background:#f4eee8;cursor:auto}
-button:not(:disabled):hover{background:#ffe3ee;color:#91133f}
 :focus-visible{outline:3px solid #136b5f;outline-offset:3px}
-.primary{background:#be164e;color:#fff;border:none;width:100%}
+.primary{background:var(--vino);color:#fff;border:none;width:100%}
 ol{padding:0;list-style:none;margin:0}
-li{padding:14px 0;border-top:1px solid #eee1da;overflow-wrap:anywhere}
+li{padding:14px 0;border-top:1px solid var(--l);overflow-wrap:anywhere}
 li:first-child{border-top:none}
 .acciones{margin-top:8px;flex-wrap:wrap;gap:6px}
 .acciones select{flex:1}
-input{width:22px;height:22px;accent-color:#be164e;flex-shrink:0}
+input{width:22px;height:22px;accent-color:var(--vino);flex-shrink:0}
 label{margin:12px 0}
-#aviso,.duda{color:#a30d43;font-weight:650}
+#aviso,.duda{color:var(--vino);font-weight:650}
 #aviso:empty{margin:0}
 small{display:block;color:#665454;font-size:14px}
 #foto{width:100%;height:auto;font:inherit}
 #previa{max-width:100%;height:auto}
 #pieza{width:90px;height:44px;font:inherit}
 </style>
-<main><a href="/">Volver a Plaza</a>
-<header><strong>chicharra</strong><button id="reinicio">Reiniciar</button></header>
+<link rel="stylesheet" href="/publica/tema.css">
+<body class="utilidad">
+<header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><button id="reinicio">Reiniciar</button></header>
+<main>
 <h1>Fila por foto</h1>
 <p>Demo local · Solo alias inventados. Solo los totales quedan en esta pestaña.</p>
 <article><div><strong>Aretes de corona</strong><span id="codigo">Foto A1</span> · $35 MXN el par</div>
