@@ -6,4 +6,12 @@ Desde la raíz, ejecuta `python3 -m http.server 8080 --directory plaza --bind 12
 2. Comprueba las respuestas, ordena con las flechas y valida el orden. Confirma tres apartados. La cuarta solicitud queda en espera.
 3. Libera un par, revisa el historial y confirma de nuevo para asignarlo a la siguiente persona.
 
-La simulación usa un par por alias y una foto. No guarda datos al recargar ni envía mensajes. Ejecuta `node --test plaza/fila/test_fila.mjs` para verificar las reglas.
+## Captura de Facebook
+
+Elige una captura ficticia de una sola pieza en «Leer captura de Facebook». La imagen se procesa en el navegador. No se guarda ni se sube. Al preparar, cancelar, cambiar de imagen o salir se descartan la imagen y la transcripción. La demo no entra a Facebook ni envía mensajes.
+
+Si el navegador ofrece `TextDetector`, verifica lo que leyó. Si no, pega el texto extraído con tu dispositivo o transcribe desde la vista previa. Usa un alias y su comentario separados por dos puntos o por un salto de línea. Marca las respuestas con `Autora:` o `Respuesta:`. Revisa el orden y corrige nombres repetidos antes de preparar, porque dos alias iguales ocupan un turno.
+
+Indica el código de la pieza, prepara la fila y decide cada turno. Solo quedan la etiqueta del mensaje, pieza, línea y turno anónimo. La simulación usa un par por turno. Al pulsar «Terminar medición y ver impacto» se guardan los segundos desde la preparación y los totales de apartados y liberaciones en `sessionStorage` de esta pestaña.
+
+Ejecuta `node --test plaza/fila/test_fila.mjs` para verificar las reglas.
