@@ -150,7 +150,10 @@ async function actualizar(cambio) {
       if (cambio && r.status < 500) pendiente = null
       const {error} = await r.json().catch(()=>({}))
       if (r.status===409) setTimeout(()=>actualizar(),1000)
-      estado.textContent = error==='capacidad' ? 'Este puesto llegó a su límite de apartados. No se apartó nada; avisa a la vendedora.' :
+      estado.textContent = error==='pendientes' ? 'Tienes 20 piezas pendientes. Confirma o libera alguna antes de pedir más.' :
+        error==='tarjetas' ? 'El puesto llegó al límite de tarjetas del piloto.' :
+        error==='ocupado' ? 'El puesto está ocupado. Revisa tu bolsa antes de volver a intentar.' :
+        error==='capacidad' ? 'Este puesto llegó a su límite de apartados. No se apartó nada; avisa a la vendedora.' :
         r.status===409 && cambio?.accion==='lote' ? 'El puesto cambió durante el escaneo. No se guardó nada. Escanea de nuevo.' :
         r.status===409 ? 'Cambió la oferta, el inventario o el cupo. Revisa la bolsa.' : 'No se pudo guardar o consultar. Revisa los datos y tu acceso.'
       if (cambio) alert(estado.textContent)

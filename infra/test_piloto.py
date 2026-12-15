@@ -352,3 +352,65 @@ class Piloto(unittest.TestCase):
         items = [self.nueva(nombre="Á"*60, marca=[i, i]) for i in range(20)]
         with patch("lambdas.plaza.validar_foto"):
             self.lote(items=items, foto="A"*160000)
+
+    def test_aviso_no_bloquea_otra_pieza(self):
+        self.crear()
+        self.v = 2
+        self.op("sol","pieza",nombre="Anillo",precio=100,cantidad=1)
+        pedido = self.op("ana","pedir",pieza="F1")["pedidos"][0]["id"]
+        self.op("sol","confirmar",pedido=pedido)
+        v = self.v
+        self.op("ana","cerca",pedido=pedido)
+        self.llamar("luz","pedir",puesto=self.p,pieza="F2",version=v)
+        self.llamar("eva","pedir",409,puesto=self.p,pieza="F2",version=v)
+        self.assertEqual(self.llamar("sol")["pedidos"][0]["aviso"],"cerca")
+        self.llamar("sol","puesto",409,nombre="Otro",punto="Viejo",version=v)
+
+    def test_limites_sin_perder_existencias(self):
+        self.crear()
+        self.v = 2
+        with patch.object(plaza,"POR_PERSONA",0):
+            self.op("ana","pedir",409,pieza="F1")
+        self.op("ana","pedir",pieza="F1")
+        self.op("sol","programa",cupo=1)
+        with patch.object(plaza,"SOCIAS",0):
+            self.op("ana","tarjeta",409)
+        self.op("ana","tarjeta")
+
+    def test_reintento_si_interfiere_un_aviso(self):
+        self.crear()
+        tabla = boto3.resource("dynamodb").Table("plaza")
+        original = plaza.guardar
+        def avisar(t, puesto, condicion):
+            if puesto["version"] == 3:
+                t.update_item(Key=dict(pk="P",sk=self.p),
+                              UpdateExpression="SET #v=:n, inventario=:i",
+                              ExpressionAttributeNames={"#v":"version"},
+                              ExpressionAttributeValues={":n":3,":i":2})
+            original(t, puesto, condicion)
+        with patch.object(plaza,"guardar",avisar):
+            vista = self.llamar("ana","pedir",puesto=self.p,pieza="F1",version=2)
+        self.assertEqual(vista["acuse"]["version"],4)
+        self.assertEqual(len(vista["pedidos"]),1)
+
+    def test_transaccion_ocupada(self):
+        self.crear()
+        cliente = boto3.resource("dynamodb").meta.client
+        fallo = cliente.exceptions.TransactionCanceledException(
+            {"CancellationReasons":[{"Code":"TransactionConflict"}]}, "TransactWriteItems")
+        with patch.object(plaza, "guardar",side_effect=fallo):
+            self.llamar("ana","pedir",503,puesto=self.p,pieza="F1",version=2)
+
+    def test_lectura_privada_purga_eta_vencida(self):
+        self.crear()
+        self.v = 2
+        pedido = self.op("ana","pedir",pieza="F1")["pedidos"][0]["id"]
+        self.op("sol","confirmar",pedido=pedido)
+        with patch("lambdas.plaza.time.time",return_value=1000000000) as reloj:
+            self.op("ana","en_camino",pedido=pedido,eta=5)
+            reloj.return_value += 90
+            self.assertNotIn("eta",self.llamar("sol")["pedidos"][0])
+        tabla = boto3.resource("dynamodb").Table("plaza")
+        fila = tabla.get_item(Key=dict(pk="P",sk=self.p))["Item"]
+        self.assertNotIn("eta",fila["pedidos"][0])
+        self.assertEqual(fila["version"],self.v)
