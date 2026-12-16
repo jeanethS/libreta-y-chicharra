@@ -44,6 +44,28 @@ small{display:block;color:#665454;font-size:14px}
 .rapida .espera{color:var(--vino);font-weight:650}
 .rapida #avanzado{margin-top:20px}
 .rapida #impacto a{display:block;padding:12px 0;color:var(--vino);font-weight:650}
+#libres{display:block;width:100%;height:12px;accent-color:var(--oro)}
+.rapida #fuentes,.rapida #libres,#fuentes:has(#captura[hidden] + #entrada[hidden]){display:none}
+body:not(.rapida) main article>div{flex:1;min-width:0}
+body:not(.rapida) main article:before{content:"";background:url(/publica/aretes-corona.webp) center/cover;width:76px;aspect-ratio:1;border-radius:12px}
+#fuentes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));margin-top:16px}
+#fuentes details{margin:0;border:1px solid var(--l);background:white;padding:16px;border-radius:12px;box-shadow:var(--sombra);min-width:0}
+#fuentes summary{font:530 1.35rem var(--type)}
+#fuentes summary small{font:600 .87rem Instrument,system-ui;color:var(--s);margin-bottom:6px}
+#fuentes details[open]{grid-column:1/-1}
+#fuentes #cancelar{background:transparent;border:none;color:var(--t);text-decoration:underline}
+#fila .acciones button{width:auto;padding-inline:12px}
+body:not(.rapida) #fila li{display:grid;align-items:center;grid-template-columns:1fr 1.35fr;gap:0 10px}
+body:not(.rapida) #fila .acciones{grid-column:2;grid-row:1/span 2;margin:0}
+body:not(.rapida) #fila small{grid-column:1}
+@media(min-width:940px){
+  .utilidad main:has(#entrada)>#fuentes{grid-column:1;align-self:start}
+}
+@media(max-width:580px),(min-width:940px) and (max-width:1050px){
+  body:not(.rapida) #fila li{display:block}
+  body:not(.rapida) #fila .acciones{margin-top:6px}
+}
+@media(max-width:480px){body:not(.rapida) main article:before{width:46px}}
 </style>
 <link rel="stylesheet" href="/publica/menu.css"><script type="module" src="/publica/menu.mjs"></script>
 <body class="utilidad">
@@ -51,10 +73,12 @@ small{display:block;color:#665454;font-size:14px}
 <main>
 <h1>Fila por foto</h1>
 <p>Demo local · Solo alias inventados. Solo los totales quedan en esta pestaña.</p>
-<article><div><strong>Aretes de corona</strong><span id="codigo">Foto A1</span> · $35 MXN el par</div>
+<article><div><strong>Aretes de corona</strong><span id="codigo">Foto A1</span> · $35 MXN el par
+<progress id="libres" value="3" max="3" aria-label="Pares libres"></progress></div>
 <span><strong id="saldo">3 / 3</strong>libres</span></article>
+<div id="fuentes">
 <details id="captura">
-<summary>Leer captura de Facebook</summary>
+<summary><span><small>Publicación con foto</small>Leer captura</span></summary>
 <p>Elige una captura ficticia de una pieza. La imagen se procesa aquí. No se guarda ni se sube. Se descarta al preparar la fila o al cancelar.</p>
 <label for="foto">Captura opcional (PNG, JPG o WebP)</label>
 <input id="foto" type="file" accept="image/png,image/jpeg,image/webp" autocomplete="off">
@@ -68,7 +92,7 @@ small{display:block;color:#665454;font-size:14px}
 <button id="cancelar">Cancelar captura</button>
 </details>
 <details id="entrada">
-<summary>Copilot · Pegar hilo</summary>
+<summary><span><small>Comentarios en texto</small>Pegar hilo</span></summary>
 <label for="texto">Una línea por intervención. Usa «Autora» o «Respuesta» para separar respuestas de pedidos.</label>
 <textarea id="texto" rows="7" maxlength="4000" autocomplete="off" spellcheck="false">Luna: Yo pi [editado]
 Autora: lista
@@ -78,6 +102,7 @@ Nube: Mío
 Flor: Yo</textarea>
 <button id="importar" class="primary">Preparar borrador</button>
 </details>
+</div>
 <p id="aviso" role="status"></p>
 <section id="borrador">
 <div id="guia" hidden aria-live="polite"><small id="paso"></small><strong id="tarea"></strong><p id="instruccion"></p></div>
@@ -89,7 +114,7 @@ Flor: Yo</textarea>
 </section>
 <p id="impacto" hidden><a href="../impacto/">Terminar medición y ver impacto</a></p>
 <details id="registro">
-<summary>Ver historial · Replay</summary>
+<summary>Historial de turnos</summary>
 <ol id="eventos"></ol>
 </details>
 <p id="avanzado" hidden><a href="/fila/">Probar un hilo con dudas o una captura</a></p>
