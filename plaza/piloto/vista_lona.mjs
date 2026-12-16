@@ -1,5 +1,5 @@
 import { imagen, posicion } from './visual.mjs'
-import { leerLona, validarBase, comparar, evaluar, crearCalibracion, anotarCorreccion, reiniciarCalibracion } from './lona.mjs'
+import { leerLona, validarBase, comparar, evaluar, crearCalibracion, anotarCorreccion, reiniciarCalibracion, exportarCalibracion, leerCalibracion } from './lona.mjs'
 
 const $=id=>document.getElementById(id)
 const vista=$('vista'), ctx=vista.getContext('2d')
@@ -242,22 +242,73 @@ lab.htmlFor='afinar'
 lab.append(opt,' Usar esta corrección para ajustar la detección')
 const aplicar=document.createElement('button')
 aplicar.type='button'
+aplicar.id='aplicar-afinado'
 aplicar.className='sec'
 aplicar.hidden=true
 aplicar.textContent='Afinar detección'
 const volver=document.createElement('button')
 volver.type='button'
 volver.className='sec'
-volver.textContent='Volver al umbral fijo'
+volver.id='borrar-lona'
+volver.textContent='Borrar ajuste y volver al umbral fijo'
 const nota=document.createElement('p')
 nota.id='nota-afinado'
-caja.append(lab,aplicar,volver,nota)
+caja.append(lab,aplicar,nota)
 $('revision').append(caja)
+const clave='plaza.lona.v1'
+const recordar=document.createElement('input')
+recordar.type='checkbox'
+recordar.id='recordar-lona'
+recordar.autocomplete='off'
+const etiqueta=document.createElement('label')
+etiqueta.append(recordar,' Recordar el ajuste en este navegador')
+const memoria=document.createElement('p')
+memoria.id='memoria-lona'
+memoria.setAttribute('role','status')
+recordar.setAttribute('aria-describedby',memoria.id)
+document.querySelector('main footer').append(etiqueta,memoria,volver)
+
+const privado='Solo para esta sesión. Si compartes el dispositivo, deja la opción desactivada.'
+const guardado='Se guardan solo los conteos de correcciones. Cualquiera que use este navegador compartirá el ajuste.'
+function restaurar(){
+  try{
+    const texto=localStorage.getItem(clave)
+    const datos=leerCalibracion(texto)
+    if(texto!==null && !datos) localStorage.removeItem(clave)
+    Object.assign(calibracion,datos??crearCalibracion())
+    recordar.checked=!!datos
+    memoria.textContent=datos?guardado:privado
+  }catch{
+    recordar.checked=false
+    memoria.textContent='No se pudo leer el ajuste. Solo se usará esta sesión.'
+  }
+}
+function guardar(){
+  try{
+    localStorage.setItem(clave,exportarCalibracion(calibracion))
+    memoria.textContent=guardado
+  }catch{
+    recordar.checked=false
+    memoria.textContent='No se guardó el ajuste. Solo se usará esta sesión. Puede quedar una versión anterior.'
+  }
+}
+restaurar()
+window.addEventListener('storage',e=>{
+  if(recordar.checked && (e.key===clave || e.key===null)) restaurar()
+})
+window.addEventListener('pageshow',e=>{
+  if(recordar.checked && e.persisted) restaurar()
+})
+recordar.onchange=()=>{
+  if(recordar.checked) guardar()
+  else volver.click()
+}
 opt.onchange=()=>{ aplicar.hidden=!opt.checked }
 aplicar.onclick=()=>{
   if (!opt.checked || !lectura) return
   const reales=Array.from($('opciones').querySelectorAll('[aria-pressed=true]'),b=>Number(b.textContent))
   const r=anotarCorreccion(calibracion,lectura.base,lectura.actual,reales)
+  if(recordar.checked) guardar()
   lectura=null
   opt.checked=false
   aplicar.hidden=true
@@ -265,6 +316,13 @@ aplicar.onclick=()=>{
 }
 volver.onclick=()=>{
   reiniciarCalibracion(calibracion)
+  recordar.checked=false
+  try{
+    localStorage.removeItem(clave)
+    memoria.textContent='Ajuste borrado. '+privado
+  }catch{
+    memoria.textContent='Se reinició la sesión. No pude borrar el ajuste del navegador.'
+  }
   lectura=null
   opt.checked=false
   aplicar.hidden=true

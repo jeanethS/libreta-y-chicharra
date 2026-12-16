@@ -77,6 +77,10 @@ export function anotarCorreccion(cal,base,actual,retiradas) {
       else if (retirada) c.om++
     }
   }
+  return elegirFactor(cal)
+}
+
+function elegirFactor(cal) {
   const fijo=BANDA.indexOf(FACTOR_FIJO)
   let mejor=fijo
   if (cal.n>=2) mejor=BANDA.reduce((a,_,i)=>
@@ -96,4 +100,39 @@ export function reiniciarCalibracion(cal) {
   cal.train=limpio.train
   cal.test=limpio.test
   return {factor:FACTOR_FIJO,aplicado:false}
+}
+
+export function exportarCalibracion({n,train,test}) {
+  const conteos=grupo=>grupo.map(({ok,fa,om})=>[ok,fa,om])
+  return JSON.stringify([n,conteos(train),conteos(test)])
+}
+
+function leerGrupo(grupo,lecturas) {
+  if(!Array.isArray(grupo) || grupo.length!==BANDA.length) return null
+  const conteos=[]
+  for(const fila of grupo){
+    if(!Array.isArray(fila) || fila.length!==3 ||
+       !fila.every(v=>Number.isSafeInteger(v) && v>=0)) return null
+    const [ok,fa,om]=fila
+    if(ok+fa+om>5*lecturas) return null
+    const previo=conteos.at(-1)
+    // Al subir el umbral se detectan más huecos sobre las mismas piezas.
+    if(previo && (ok+om!==previo.ok+previo.om || ok<previo.ok || fa<previo.fa)) return null
+    conteos.push({ok,fa,om})
+  }
+  return conteos
+}
+
+export function leerCalibracion(texto) {
+  if(typeof texto!=='string' || texto.length>1024) return null
+  let datos
+  try{ datos=JSON.parse(texto) }catch{ return null }
+  if(!Array.isArray(datos) || datos.length!==3) return null
+  const [n,a,b]=datos
+  if(!Number.isSafeInteger(n) || n<0 || n>Number.MAX_SAFE_INTEGER/10) return null
+  const train=leerGrupo(a,Math.ceil(n/2)), test=leerGrupo(b,Math.floor(n/2))
+  if(!train || !test) return null
+  const cal={n,train,test}
+  elegirFactor(cal)
+  return cal
 }
