@@ -1,0 +1,26 @@
+* { box-sizing: border-box }
+body { margin: 0 auto; width: min(100% - 32px, 1020px); background: var(--p); color: var(--t); font: 1rem/1.45 Instrument, system-ui, sans-serif }
+header, .marca, nav { display: flex; align-items: center }
+header { justify-content: space-between; padding: 18px 0; border-bottom: 1px solid var(--l) }
+a { color: var(--vino); text-underline-offset: 4px }
+.marca { text-decoration: none }
+header span { background: var(--chip); border-radius: 20px; padding: 6px 12px; font-size: .85rem }
+main { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 6%; margin: 44px 0 }
+img { width: 100%; max-height: 54vh; object-fit: contain; background: #f8f6f0; border: 1px solid var(--l); border-radius: 18px }
+p { margin: 0 }
+.categoria { color: var(--s); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 650 }
+h1, h2, .precio { font: 560 clamp(2.8rem, 4vw, 4.4rem)/1.05 var(--type), serif; letter-spacing: -.05em; margin: 10px 0 18px }
+.precio { font-size: 2rem }
+small { font: 650 .95rem Instrument, sans-serif; letter-spacing: normal }
+section { border-radius: 16px; background: var(--chip); padding: 20px }
+h2 { font-size: 1.45rem; margin: 0 0 6px; letter-spacing: -.02em }
+nav { flex-wrap: wrap; column-gap: 18px; border-top: 1px solid var(--l); padding: 10px 0 26px }
+nav a { padding: 12px 0 }
+[aria-current] { font-weight: 700; text-decoration: none }
+:focus-visible { outline: 3px solid var(--arcilla); outline-offset: 3px }
+@media (max-width: 700px) {
+  main { grid-template-columns: 1fr; gap: 20px; margin: 18px 0 }
+  img { height: min(36vh, 82vw) }
+  h1 { font-size: clamp(2rem, 9vw, 3rem); margin: 7px 0 12px }
+  header span { font-size: .75rem }
+}
