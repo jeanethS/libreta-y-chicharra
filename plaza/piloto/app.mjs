@@ -44,7 +44,7 @@ function pedido(filas, p) {
 function puesto(p,seleccion,venta) {
   const pedidos = datos.pedidos.filter(a => a.puesto===p.id)
   return `<section class="puesto" id="p-${p.id}" data-version="${p.version}">
-    ${venta ? '<h2>Catálogo</h2>' : `<small>${p.propio?'MI PUESTO':'PUESTO'}</small><h2>${escapar(p.nombre)}</h2>`}
+    ${venta ? '<h2 tabindex="-1">Catálogo</h2>' : `<small>${p.propio?'MI PUESTO':'PUESTO'}</small><h2>${escapar(p.nombre)}</h2>`}
     <p>Encuentro · ${escapar(p.punto)}</p>
     ${venta ? '' : boton('compartir','Compartir puesto')}
     ${beneficios(p,pedidos,boton)}
