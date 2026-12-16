@@ -7,7 +7,7 @@
 h1,h2,p{margin:.4rem 0}h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
 
-input:not([type=checkbox]),select{width:100%;display:block}
+input:not([type=checkbox]),select{width:100%}
 #borrar{color:var(--vino);background:transparent;text-decoration:underline}
 label{display:block;margin:.4rem 0}#aviso{font-weight:bold;color:var(--vino)}
 </style>
@@ -46,6 +46,11 @@ for (const [k,v] of Object.entries(tareas)) campos.tarea.add(new Option(v,k))
 let datos=[]
 function mostrar(){
   $('grupos').replaceChildren()
+  if(!datos.length){
+    const inicio=document.createElement('section')
+    inicio.innerHTML='<h2>Manual vs. Plaza</h2><p>Aún no hay mediciones. Registra la misma tarea con ambos métodos.</p><small>Verás la diferencia de tiempo al reunir '+MIN_MUESTRAS+' muestras por método y tamaño de lote.</small>'
+    $('grupos').append(inicio)
+  }
   for(const g of resumir(datos)){
     const panel=document.createElement('section')
     function linea(tag,texto){
@@ -56,6 +61,11 @@ function mostrar(){
     linea('h2',tareas[g.tarea]+' · '+g.lote+' piezas')
     for(const [nombre,d] of [['Manual',g.manual],['Plaza',g.plaza]]){
       linea('p',nombre+' · '+d.n+' muestras · '+d.ventas+' ventas recuperadas')
+      const avance=document.createElement('progress')
+      avance.max=MIN_MUESTRAS
+      avance.value=d.n
+      avance.setAttribute('aria-label',nombre+' · muestras para comparar')
+      panel.append(avance)
       if(g.suficiente) linea('p','Mediana de '+d.segundos+' s y '+d.mensajes+' mensajes')
     }
     if(!g.suficiente) linea('small','Sin datos suficientes. Registra al menos '+MIN_MUESTRAS+' muestras por método.')

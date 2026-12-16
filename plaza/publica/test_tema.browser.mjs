@@ -21,6 +21,18 @@ export async function probarTema() {
             if (texto.getClientRects().length!==1) throw Error('Se corta '+enlace.textContent+' en '+ruta)
           }
         }
+        if (ruta==='/impacto/') {
+          const campo=d.querySelector('select')
+          if (campo.offsetHeight>54) throw Error('Selector con flecha en otra línea')
+          const form=d.querySelector('form')
+          for(const nombre of ['lote','segundos','mensajes']) form.elements[nombre].value='2'
+          const antes=d.querySelector('#grupos progress')?.value || 0
+          form.requestSubmit()
+          if(d.querySelector('#grupos progress')?.value!==antes+1) throw Error('Falta el avance de mediciones')
+        }
+        if(ancho===1280 && ruta==='/tarjetas/' &&
+            d.querySelector('#t3').getBoundingClientRect().top>d.querySelector('#piezas').closest('section').getBoundingClientRect().bottom)
+          throw Error('Los movimientos quedaron debajo de la bolsa')
         const mas=barra.querySelector('button')
         mas.click()
         if (!d.querySelector('#atajos:popover-open a[href="/#mapa"]')) throw Error('Falta el mapa en '+ruta)

@@ -81,15 +81,18 @@ body details[open]>summary::after{transform:rotate(225deg)}
   .utilidad main:has(#entrada){grid-template-rows:repeat(7,max-content) 1fr}
   .utilidad:not(.archivo) main:has(#entrada)>section{grid-row:3/span 6;grid-column:2}
   .utilidad main:has(#entrada)>:is(article,details,#aviso){grid-column:1}
-  .utilidad main:has(#t-sol)>[aria-labelledby=t-of]{grid-column:2;grid-row:3/span 2}
+  .utilidad main:has(#t-sol)>[aria-labelledby=t-of]{grid-column:2;grid-row:3/span 3}
   .utilidad main:has(#t-sol)>#aviso{grid-column:1}
-  #grupos:empty{display:none}
-  .utilidad:not(.archivo) main:has(#grupos:empty)>form{grid-column:1/-1}
-  .utilidad:not(.archivo) main:has(#t-punto)>[aria-labelledby=t-form]{grid-row:4/span 2;grid-column:2}
-  .utilidad:not(.archivo) main:has(#t-punto)>[aria-labelledby=t-citas]{grid-row:5;grid-column:1}
-  .utilidad main:has(#fase)>figure{grid-column:1;grid-row:4/span 5}
+  .utilidad:not(.archivo) main:has(#grupos)>form{grid-column:2;grid-row:4/span 2}
+  .utilidad main:has(#grupos){grid-template-rows:repeat(4,max-content) 1fr}
+  .utilidad main:has(#t1){grid-template-rows:repeat(4,max-content) 1fr}
+  .utilidad:not(.archivo) main:has(#t1)>[aria-labelledby=t2]{grid-column:2;grid-row:4/span 2}
+  .utilidad main:has(#t1)>#aviso{grid-column:2;grid-row:6}
   .utilidad main:has(#fase)>:is(nav,#alerta,#estado,#revision){grid-column:2}
-  .utilidad main:has(#t1)>[aria-labelledby=t3]{grid-column:1/-1}
+  .utilidad:not(.archivo) main:has(#fase)>#guia{grid-column:2;grid-row:3}
+  .utilidad:not(.archivo) main:has(#fase)>figure{grid-row:3/span 5}
+  .utilidad:not(.archivo) main:has(#t-sol)>#asignacion{grid-column:1;grid-row:5}
+  .utilidad main:has(#t-sol){grid-template-rows:repeat(4,max-content) 1fr}
   .inicio .portada>div{padding:26px 38px}
   .inicio .portada h1{font-size:clamp(2.6rem,4vw,3.65rem)}
   .inicio .portada img{aspect-ratio:auto;max-height:340px}
@@ -109,7 +112,7 @@ body details[open]>summary::after{transform:rotate(225deg)}
   body select:not([multiple]):not([size]),body select:not([multiple])::picker(select){
     appearance:base-select;background:var(--p);color:var(--t);font:inherit
   }
-  body select:not([multiple]):not([size]){padding-inline:14px;align-items:center}
+  body select:not([multiple]):not([size]){display:flex;justify-content:space-between;padding-inline:14px;align-items:center}
   body select::picker-icon{color:var(--vino)}
   body select:open::picker-icon{rotate:180deg}
   body select:not([multiple])::picker(select){
@@ -119,4 +122,17 @@ body details[open]>summary::after{transform:rotate(225deg)}
   body select:not([multiple]) option{padding:10px 12px;border-radius:9px;min-height:44px}
   body select:not([multiple]) option:checked{background:var(--chip);color:var(--vino);font-weight:600}
   body select:not([multiple]) option:is(:hover,:focus-visible){background:var(--vino);color:white}
+}
+
+#atajos strong{color:var(--t);border-bottom:1px solid var(--l);padding-bottom:9px}
+#atajos a{font-variant-numeric:tabular-nums}
+body :is(input,textarea,select):focus-visible{outline:3px solid var(--vino);outline-offset:2px}
+body :is(input,textarea,select):disabled{cursor:not-allowed}
+@media(hover:hover){
+  body :is(input,textarea):enabled:hover{border-color:var(--vino)}
+  .control button:hover,.bag:hover{background:var(--chip)}
+}
+@media(prefers-reduced-motion:no-preference){
+  body :is(input,textarea,button){transition:border-color .16s,background-color .16s,color .16s}
+  body button:enabled:active:not(.card,.logo){translate:0 1px}
 }

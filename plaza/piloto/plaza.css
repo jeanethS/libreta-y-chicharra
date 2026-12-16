@@ -116,3 +116,7 @@ dialog.lote :is(input,select,button):focus-visible{outline:3px solid var(--vino)
 #vender button:hover{background:var(--accent);color:var(--t)}
 #vender output:empty{display:none}
 .apartados{scroll-margin-top:2rem}
+
+.inventario{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.inventario span{padding:10px 4px;background:#ffffff12;text-align:center;border-radius:10px;font-size:.87rem}
+.inventario b{display:block;font:520 1.75rem var(--type);font-variant-numeric:tabular-nums;color:var(--accent)}
