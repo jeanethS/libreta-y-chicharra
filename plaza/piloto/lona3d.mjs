@@ -130,7 +130,8 @@ function ajustar(geometria,foto,puntos){
 }
 
 export function crearMesa(canvas,giro){
-  if(!canvas.getContext('webgl2',{alpha:true,antialias:true})) return null
+  const contexto=canvas.getContext('webgl2',{alpha:true,antialias:true})
+  if(!contexto) return null
   const render=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
   render.setSize(1104,800,false)
   render.shadowMap.enabled=true
@@ -148,18 +149,22 @@ export function crearMesa(canvas,giro){
   sol.shadow.radius=4
   const mesa=new T.Group()
   escena.add(mesa,sol,new T.HemisphereLight(0xfff8ea,0xeee0db,1.63))
-  // Un cuarto de luz sencillo da reflejos al metal sin cargar archivos.
-  const pm=new T.PMREMGenerator(render), sala=new T.Scene()
-  sala.add(new T.Mesh(new T.SphereGeometry(10,16,8),new T.MeshBasicMaterial({color:0xa8906f,side:T.BackSide})))
-  for(const [x,y,z,b] of [[-4,4,7,5],[6,-3,4,2.5],[0,6,-3,1.5]]){
-    const panel=new T.Mesh(new T.PlaneGeometry(4,4),new T.MeshBasicMaterial({color:new T.Color(b,b*.93,b*.8),side:T.DoubleSide}))
-    panel.position.set(x,y,z)
-    panel.lookAt(0,0,0)
-    sala.add(panel)
+  function reflejos(){
+    // Un cuarto de luz sencillo da reflejos al metal sin cargar archivos.
+    const pm=new T.PMREMGenerator(render), sala=new T.Scene()
+    sala.add(new T.Mesh(new T.SphereGeometry(10,16,8),new T.MeshBasicMaterial({color:0xa8906f,side:T.BackSide})))
+    for(const [x,y,z,b] of [[-4,4,7,5],[6,-3,4,2.5],[0,6,-3,1.5]]){
+      const panel=new T.Mesh(new T.PlaneGeometry(4,4),new T.MeshBasicMaterial({color:new T.Color(b,b*.93,b*.8),side:T.DoubleSide}))
+      panel.position.set(x,y,z)
+      panel.lookAt(0,0,0)
+      sala.add(panel)
+    }
+    const mapa=pm.fromScene(sala,.04)
+    sala.traverse(o=>{o.geometry?.dispose(); o.material?.dispose()})
+    pm.dispose()
+    escena.environment=mapa.texture
+    return mapa
   }
-  escena.environment=pm.fromScene(sala,.04).texture
-  sala.traverse(o=>{o.geometry?.dispose(); o.material?.dispose()})
-  pm.dispose()
   const mate=(color,roughness=.5)=>new T.MeshStandardMaterial({color,roughness})
   const oro=new T.MeshStandardMaterial({color:0xe3b25e,metalness:1,roughness:.24})
   const lienzo=new T.CanvasTexture(trama())
@@ -279,7 +284,16 @@ export function crearMesa(canvas,giro){
   corazon.rotation.z=.22
   corazon.rotation.x=.07
 
+  const vida=new AbortController(), {signal}=vida
+  let pausado=false, entorno
+  canvas.addEventListener('webglcontextlost',()=>{
+    entorno?.dispose()
+    entorno=null
+    escena.environment=null
+  },{signal})
   function dibujar(){
+    if(signal.aborted || pausado || document.hidden || contexto.isContextLost()) return
+    entorno??=reflejos()
     mesa.rotation.z=Number(giro.value)*Math.PI/180
     const angulo=Math.abs(mesa.rotation.z), c=Math.cos(angulo), s=Math.sin(angulo)
     camara.zoom=Math.min(1.08,1.44/(.84*(1.15*c+1.79*s)+.1),1.95/(1.79*c+1.15*s))
@@ -287,6 +301,30 @@ export function crearMesa(canvas,giro){
     render.shadowMap.needsUpdate=true
     render.render(escena,camara)
   }
+  function reanudar(){
+    if(!canvas.hidden) dibujar()
+  }
+  document.addEventListener('visibilitychange',reanudar,{signal})
+  window.addEventListener('pageshow',e=>{
+    if(!e.persisted)return
+    pausado=false
+    reanudar()
+  },{signal})
+  window.addEventListener('pagehide',e=>{
+    pausado=true
+    if(e.persisted)return
+    vida.abort()
+    giro.oninput=canvas.onpointerdown=canvas.onpointermove=null
+    const recursos=new Set([sol.shadow])
+    escena.traverse(o=>{
+      if(o.geometry) recursos.add(o.geometry)
+      if(o.material) recursos.add(o.material)
+      if(o.material?.map) recursos.add(o.material.map)
+    })
+    recursos.forEach(r=>r.dispose())
+    entorno?.dispose()
+    render.dispose()
+  },{signal})
   giro.oninput=dibujar
   canvas.onpointerdown=e=>{
     canvas.setPointerCapture(e.pointerId)
@@ -298,11 +336,15 @@ export function crearMesa(canvas,giro){
     }
   }
   return ({alertas,foto,puntos})=>{
+    if(signal.aborted)return
     piezas.forEach((p,i)=>p.visible=!foto&&!alertas.includes(i+1))
     impresa.visible=!!foto
-    if(foto){
-      ajustar(impresa.geometry,foto,puntos)
-      impresa.material.map?.dispose()
+    if(impresa.material.map && impresa.material.map.image!==foto){
+      impresa.material.map.dispose()
+      impresa.material.map=null
+    }
+    if(foto) ajustar(impresa.geometry,foto,puntos)
+    if(foto && !impresa.material.map){
       impresa.material.map=new T.CanvasTexture(foto)
       impresa.material.map.colorSpace=T.SRGBColorSpace
       impresa.material.needsUpdate=true
