@@ -33,6 +33,24 @@ class Piloto(unittest.TestCase):
         self.p = self.llamar()["puestos"][0]["id"]
         self.llamar("sol","pieza",puesto=self.p,nombre="Aretes",precio=3500,cantidad=1,version=1)
 
+    def test_referencia_privada_entre_dispositivos(self):
+        self.crear()
+        args = dict(puesto=self.p, version=2)
+        self.llamar("ana", "guardar_referencia", 403, **args)
+        self.llamar("sol", "guardar_referencia", solicitud="ref1", referencia={"F1":99}, **args)
+        for usuaria in ("", "ana"):
+            self.assertNotIn("referencia", self.llamar(usuaria)["puestos"][0])
+        self.llamar("ana", "pedir", pieza="F1", **args)
+        self.llamar("sol", "guardar_referencia", solicitud="ref1", referencia={"F1":99}, **args)
+        tienda = self.llamar("sol")["puestos"][0]
+        self.assertEqual(tienda["referencia"], {"F1":1})
+        self.assertEqual(tienda["piezas"][0]["disponibles"], 0)
+        self.llamar("sol", "borrar_referencia", 409, **args)
+        args["version"] = tienda["version"]
+        self.llamar("ana", "borrar_referencia", 403, **args)
+        self.llamar("sol", "borrar_referencia", **args)
+        self.assertNotIn("referencia", self.llamar("sol")["puestos"][0])
+
     def test_separacion(self):
         self.crear()
         self.llamar("ana","puesto",403,nombre="Luna",punto="Otro",version=0)

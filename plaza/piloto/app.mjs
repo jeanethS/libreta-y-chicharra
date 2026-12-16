@@ -41,6 +41,21 @@ function pedido(filas, p) {
     ${confirmado ? boton('liberar','Liberar bolsa',a.id) : ''}</article>`
 }
 
+function referencia(p) {
+  if (!p.propio || !p.piezas.length) return ''
+  const guardar = boton('guardar_referencia', p.referencia ? 'Actualizar referencia' : 'Guardar referencia')
+  return `<details><summary>Comparar existencias</summary>
+    <p>Guarda las unidades libres de ahora para compararlas desde tus dispositivos. Solo tú ves esta referencia.</p>
+    ${guardar} ${p.referencia ? boton('borrar_referencia','Borrar referencia') : ''}</details>`
+}
+
+function diferencia(p,x) {
+  if (!p.propio || !p.referencia) return ''
+  const antes = p.referencia[x.id]
+  if (antes === x.disponibles) return ''
+  return `<br><strong data-diferencia>${antes === undefined ? 'Nueva en el catálogo' : 'Unidades libres · '+antes+' → '+x.disponibles}</strong>`
+}
+
 function puesto(p,seleccion,venta) {
   const pedidos = datos.pedidos.filter(a => a.puesto===p.id)
   return `<section class="puesto" id="p-${p.id}" data-version="${p.version}">
@@ -48,13 +63,14 @@ function puesto(p,seleccion,venta) {
     <p>Encuentro · ${escapar(p.punto)}</p>
     ${venta ? '' : boton('compartir','Compartir puesto')}
     ${beneficios(p,pedidos,boton)}
+    ${venta ? referencia(p) : ''}
     ${p.propio && p.piezas.length ? boton('editar','Crear o cambiar gemelo') : ''}
     ${p.propio ? boton('escanear','Escanear puesto con foto') : ''}
     ${p.propio && p.revision ? boton('quitar','Retirar foto') : ''}
     ${p.revision ? `<div class="gemelo" id="foto-${p.id}">Cargando foto…</div>${boton('mapa','Ver mapa 3D')}` : ''}
     ${p.piezas.map(x => {
       const pedidoActual = pedidos.some(a=>a.pieza===x.id && ['solicitado','confirmado'].includes(a.estado))
-      return `<article id="${p.id}-${x.id}" class="${seleccion===x?'seleccion':''}"><div><a href="${ruta(p,x)}">${x.id} · ${escapar(x.nombre)}</a>${x.descripcion ? `<br>${escapar(x.descripcion)}` : ''}<br>${precio.format(x.precio/100)} MXN · ${x.disponibles ? x.disponibles+' disponibles' : 'Agotada por ahora'}</div>
+      return `<article id="${p.id}-${x.id}" class="${seleccion===x?'seleccion':''}"><div><a href="${ruta(p,x)}">${x.id} · ${escapar(x.nombre)}</a>${x.descripcion ? `<br>${escapar(x.descripcion)}` : ''}<br>${precio.format(x.precio/100)} MXN · ${x.disponibles ? x.disponibles+' disponibles' : 'Agotada por ahora'}${venta ? diferencia(p,x) : ''}</div>
         ${boton('compartir','Compartir y QR',x.id)}
         ${!p.propio && x.disponibles && !pedidoActual ? boton('pedir',token?'Mío':'Entrar para pedir',x.id):''}</article>`
     }).join('') || '<p>Aún sin piezas.</p>'}
@@ -196,7 +212,7 @@ async function actualizar(cambio) {
     datos = nuevos
     if (cambio || JSON.stringify(datos)!==JSON.stringify(antes)) {
       verificar(datos)
-      mostrar(!cambio || ['cerca','en_camino'].includes(cambio.accion))
+      mostrar(!cambio || ['cerca','en_camino','guardar_referencia','borrar_referencia'].includes(cambio.accion))
       if (!antes && location.pathname.startsWith('/p/')) ($('.seleccion') || $('#lista')).scrollIntoView({block:'center'})
       if (!antes && /^#p-[a-f0-9]{24}$/.test(location.hash)) $(location.hash)?.scrollIntoView()
     }
@@ -241,6 +257,12 @@ $('#lista').onclick = async e => {
   }
   if (accion==='compartir') return compartir(p,p.piezas.find(x=>x.id===id))
   if (!token) return entrar()
+  if (accion==='guardar_referencia' || accion==='borrar_referencia') {
+    if (!p.propio) return
+    const borrar = accion==='borrar_referencia'
+    if (p.referencia && !confirm(borrar?'¿Borrar la referencia de este puesto?':'¿Sustituir la referencia anterior con las existencias actuales?')) return
+    return actualizar({accion,puesto,version:p.version})
+  }
   if (accion==='programa') {
     const valor=prompt('Cupo total de promociones del puesto (0 a 200). Al activar, las tarjetas quedan vigentes y solo podrás ampliar el cupo.',String(p.cupo??10))
     if (valor===null) return
