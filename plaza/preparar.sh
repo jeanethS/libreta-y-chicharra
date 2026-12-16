@@ -30,3 +30,4 @@ npm ci --ignore-scripts --no-audit --no-fund
 cp node_modules/qrcode-generator/dist/qrcode.mjs "$destino/piloto/"
 cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js "$destino/piloto/"
 cp node_modules/three/LICENSE "$destino/piloto/three-LICENSE.txt"
+sed "s|from 'three';|from './three.module.js';|" node_modules/three/examples/jsm/controls/OrbitControls.js > "$destino/piloto/orbita.mjs"
