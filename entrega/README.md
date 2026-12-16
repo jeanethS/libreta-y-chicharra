@@ -6,6 +6,12 @@ Para preparar la entrega, descarga el [kit de WordPress](kit-chicharra.zip), des
 
 El [guion de 2 min 48 s](rodaje/guion.md) sigue una sola venta desde los dos lados del mostrador. La compradora encuentra la pieza y la vendedora resuelve el turno. Primero graben la etiqueta NFC, el QR CoDi y la reacción de la caja, de 01:23 a 02:15. El guion indica qué mostrar si solo se dispone de la malla de ejemplo.
 
+El [montaje de referencia](rodaje/base.mp4) de 1 min 34.75 s tiene [subtítulos](rodaje/base.vtt) y usa datos de ejemplo. Se preparó antes del guion de dos perspectivas. El guion tiene su propio minutaje. Falta grabar el pago y la reacción de Chicharra para el jurado.
+
+Para editar, usen la [tienda con lámpara giratoria y maqueta](rodaje/tienda-3d.mp4), la [fila de Flor](rodaje/fila.mp4) y el [recorrido de Plaza](rodaje/plaza.mp4). Este último conserva la tienda anterior entre 00:03 y 00:08. Para esa escena usen el clip de la lámpara.
+
+El [kit de mostrador](rodaje/mostrador.zip) contiene la etiqueta de Flor y un letrero con QR a la fila de ejemplo. Impriman el PDF al 100 %. Para el NFC, sirvan solo la carpeta `fichas` en la raíz de un sitio HTTPS y escriban en cada etiqueta la URL de su producto. Las rutas son `/aretes/`, `/anillo/`, `/pulsera/`, `/collar/` y `/lampara/`. El precio de demostración es $0.01 MXN por pieza. Tanto el letrero como las fichas son informativos. La vendedora genera el QR CoDi por separado en la caja.
+
 ## Plaza, inventario y voz
 
 | Versión | Duración | Uso |
