@@ -12,6 +12,7 @@ export async function probarTema() {
         await d.fonts.ready
         const barra=d.querySelector('#barra')
         if (!barra || barra.children.length!==5) throw Error('Falta navegación en '+ruta)
+        if (barra.querySelectorAll("[aria-current],.activo").length!==1) throw Error("Debe haber una sección activa en "+ruta)
         const rect=barra.getBoundingClientRect()
         if (ancho===320 && (Math.abs(rect.bottom-d.defaultView.innerHeight)>1 || rect.width<ancho)) throw Error('Barra fuera del borde inferior en '+ruta)
         if (ancho===1280) {

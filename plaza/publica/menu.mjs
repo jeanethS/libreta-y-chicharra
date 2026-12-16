@@ -65,6 +65,6 @@ barra.setAttribute('role','navigation')
 barra.setAttribute('aria-label','Secciones')
 barra.innerHTML=principales.map(enlace).join('')+
   `<button popovertarget="atajos">${icono('M4 6h16M4 12h16M4 18h16')}Más</button>`
-if(menu.querySelector('[aria-current]')) barra.lastChild.className='activo'
+if(!barra.querySelector('[aria-current]')) barra.lastChild.className='activo'
 const cabecera=document.querySelector('body>header')
 cabecera.querySelector('.logo,.marca').after(barra)
