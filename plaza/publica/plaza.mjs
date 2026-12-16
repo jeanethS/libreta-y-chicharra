@@ -1,4 +1,5 @@
 import { canal, estado, filtrar, resolver } from './catalogo.mjs'
+import { montarMundo } from './mundo.mjs'
 
 const portada = document.querySelector('#portada')
 const rotulo = document.querySelector('#rotulo')
@@ -115,6 +116,7 @@ function mostrar() {
   else if (pieza) detalle(puesto, pieza)
   else if (puesto) contenido.innerHTML = tarjetas(puesto)
   else contenido.innerHTML = '<p>Esta ficha no existe. <a href="#/">Buscar en la plaza</a></p>'
+
 }
 
 let regreso
@@ -126,6 +128,29 @@ for (const origen of [contenido,resultados]) origen.addEventListener('click', ev
 })
 
 const reducir = matchMedia('(prefers-reduced-motion: reduce)')
+
+const abrir=document.createElement('button')
+abrir.textContent='Recorrer en 3D'
+abrir.className='recorrer'
+rotulo.after(abrir)
+abrir.onclick=()=>{
+  const espacio=document.createElement('dialog')
+  espacio.setAttribute('aria-label','Tianguis en miniatura')
+  espacio.className='paseo'
+  espacio.innerHTML='<form method="dialog"><strong>Explora los puestos</strong><button>Cerrar</button></form>'
+  document.body.append(espacio)
+  const mundo=montarMundo(espacio.firstChild,filtrar('',false,true))
+  mundo.marcar(location.hash)
+  const elegir=()=>espacio.close()
+  espacio.addEventListener('click',e=>{if(e.target.closest('a')) elegir()})
+  window.addEventListener('hashchange',elegir)
+  espacio.onclose=()=>{
+    window.removeEventListener('hashchange',elegir)
+    mundo.limpiar()
+    espacio.remove()
+  }
+  espacio.showModal()
+}
 
 filtros.oninput = evento => {
   explorar()
