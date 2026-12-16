@@ -8,6 +8,8 @@ export function mostrarVenta(guia, sesion, datos, mio) {
   const apartados = mio ? agrupar(datos.pedidos.filter(a=>a.puesto===mio.id &&
     ['solicitado','confirmado'].includes(a.estado))).length : 0
   const paso = !sesion || !datos?.vende ? 1 : !mio ? 2 : !mio.piezas.length ? 3 : 4
+  const historial=paso===4 && datos.pedidos.some(a=>a.puesto===mio.id)
+  if(!historial) delete guia.dataset.vista
   let titulo, texto, acciones = ''
   if (!sesion) {
     titulo = 'Abre tu puesto'
@@ -30,7 +32,8 @@ export function mostrarVenta(guia, sesion, datos, mio) {
     titulo = mio.nombre
     texto = apartados ? 'Revisa las solicitudes y coordina las entregas.' :
       'Comparte el catálogo. Cuando alguien toque “Mío”, verás su solicitud aquí.'
-    acciones = (apartados ? `<button data-apartados>Ver apartados (${apartados})</button>` : '')+
+    acciones = '<button data-resumen>Resumen</button><button data-inventario>Inventario</button>'+
+      (historial ? `<button data-apartados>Ver apartados (${apartados})</button>` : '')+
       '<button data-compartir>Compartir mi puesto</button>'
   }
   guia.innerHTML = `${paso===1?'<img src="/publica/anillo-sol.webp" alt="">':''}<div class="pasoVenta">
@@ -49,7 +52,11 @@ export function mostrarVenta(guia, sesion, datos, mio) {
     const b = e.target.dataset
     if ('registro' in b || 'entrar' in b) return entrar('registro' in b)
     if ('compartir' in b) return compartir(mio)
-    if ('apartados' in b) document.querySelector('#lista .apartados')?.focus()
+    if ('resumen' in b) delete guia.dataset.vista
+    if ('inventario' in b || 'apartados' in b) {
+      guia.dataset.vista='inventario' in b ? 'inventario' : 'apartados'
+      document.querySelector('inventario' in b ? '#lista .puesto>h2' : '#lista .apartados')?.focus()
+    }
     if ('solicitud' in b) {
       const salida = guia.querySelector('output')
       try {
