@@ -104,12 +104,12 @@ function escena(T, canvas, lista, alElegir) {
     const hit = ray.intersectObjects(meshes)[0]
     if (hit) alElegir(hit.object.userData.href)
   }
-  canvas.addEventListener('pointerup', clic)
+  canvas.addEventListener('click', clic)
   pintar()
   return {
     marcar,
     limpiar() {
-      canvas.removeEventListener('pointerup', clic)
+      canvas.removeEventListener('click', clic)
       for (const g of geos) g.dispose()
       for (const m of mats) m.dispose()
       r.dispose()
@@ -154,7 +154,10 @@ export function montarMundo(ancla, puestos, opt = {}) {
     canvas.style.gridColumn='1/-1'
     nav.prepend(canvas)
     cargar().then(T => {
-      const vista = escena(T, canvas, lista, href => { location.hash = href })
+      const vista = escena(T, canvas, lista, href => {
+        location.hash = href
+        opt.alElegir?.()
+      })
       if (sesion.tomar(vista)) vista.marcar(marca)
     }).catch(() => canvas.remove())
   }

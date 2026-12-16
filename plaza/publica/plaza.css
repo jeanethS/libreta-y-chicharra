@@ -228,7 +228,11 @@ footer { padding: 20px 0 30px; margin-top: 40px; border-top: 1px solid var(--lin
   .puestos .foto{aspect-ratio:1}
   .puestos{gap:28px}
 }
-#portada .recorrer{min-height:44px;min-width:0;padding:6px 10px;font-size:.9rem;line-height:1.1}
+#portada .recorrer{min-height:44px;min-width:min-content;overflow-wrap:normal;padding:6px 10px;font-size:.9rem;line-height:1.1}
+@media(min-width:761px){
+  #portada #filtros{flex-shrink:1;min-width:0}
+  #volver[hidden] + #portada .vuelo{display:none}
+}
 @media(max-width:760px){
   #volver[hidden] + #portada .vuelo{display:none}
   #portada .recorrer{justify-self:end;max-width:100%}
