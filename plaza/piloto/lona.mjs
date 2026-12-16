@@ -31,10 +31,13 @@ export function leerLona({width,height,data}, puntos) {
   return celdas.map(ocupacion)
 }
 
+export const referenciaOcupada=lectura=>lectura[5]>.08
+export const piezaIndistinta=base=>base.slice(0,5).findIndex(v=>v<.055)
+
 export function validarBase(base) {
-  const falta=base.slice(0,5).findIndex(v=>v<.055)
+  const falta=piezaIndistinta(base)
   if (falta>=0) throw Error('No distingo la pieza '+(falta+1)+'. Céntrala y usa un fondo de otro color.')
-  if (base[5]>.08) throw Error('Deja libre la esquina inferior derecha y evita las sombras.')
+  if (referenciaOcupada(base)) throw Error('Deja libre la esquina inferior derecha y evita las sombras.')
 }
 
 export const FACTOR_FIJO=.3
@@ -44,7 +47,7 @@ const costo=c=>2*c.fa+c.om
 
 export function comparar(base,actual,factor=FACTOR_FIJO) {
   validarBase(base)
-  if (actual[5]>.08) throw Error('El espacio vacío cambió. Revisa las marcas y la luz.')
+  if (referenciaOcupada(actual)) throw Error('El espacio vacío cambió. Revisa las marcas y la luz.')
   const f=BANDA.includes(factor)?factor:FACTOR_FIJO
   return [1,2,3,4,5].filter(n=>actual[n-1]<Math.min(.08,base[n-1]*f))
 }
