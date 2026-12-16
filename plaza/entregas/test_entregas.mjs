@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crearRadar, coincidencia, AVISO_MS } from './entregas.mjs';
+import { crearRadar, coincidencia, rotulo, AVISO_MS } from './entregas.mjs';
 
 const HORA = 3_600_000;
 const reloj = (inicio = 0) => { const r = () => r.t; r.t = inicio; return r; };
@@ -120,3 +120,17 @@ test('solo una recolectora compatible por punto y turno, con revocación', () =>
   r.t = punto.vence;
   assert.equal(radar.estado().recoleccion, null);
 });
+
+test('el resumen del canal refleja el punto vigente y olvida el turno al moverlo', () => {
+  const radar = crearRadar(reloj())
+  radar.agregarCita('Ana')
+  assert.equal(rotulo(radar.estado()), 'Sin publicar')
+  radar.publicar(punto)
+  radar.reconfirmar(1)
+  radar.asignar({inicio:'12:00', fin:'13:00'}, '12:40')
+  assert.equal(rotulo(radar.estado()), '1/1 citas confirmadas · Turno 12:40')
+  radar.mover({referencia:'Muelle'})
+  assert.equal(rotulo(radar.estado()), '0/1 citas confirmadas')
+  radar.retirar()
+  assert.equal(rotulo(radar.estado()), 'Sin publicar')
+})
