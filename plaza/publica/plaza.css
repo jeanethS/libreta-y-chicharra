@@ -201,3 +201,10 @@ footer { padding: 20px 0 30px; margin-top: 40px; border-top: 1px solid var(--lin
 @keyframes giro { 50% { transform: rotate(-22deg) } 80% { transform: rotate(6deg) } }
 @keyframes ficha { from { opacity: 0; translate: 0 10px } }
 @keyframes trazo { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+
+.foto,#filtros{border-radius:12px}
+.piezas a{font-variant-numeric:tabular-nums}
+@media(min-width:940px){
+  .puestos .foto{aspect-ratio:1}
+  .puestos{gap:28px}
+}

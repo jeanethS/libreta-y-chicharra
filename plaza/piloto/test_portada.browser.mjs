@@ -10,6 +10,10 @@ export async function entradaSinCuenta() {
     throw Error('Falta identificar o ilustrar el ejemplo')
   if (!document.querySelector('#demo a[href="/impacto/"]') || !document.querySelector('#registro'))
     throw Error('Faltan la medición y el acceso de registro')
+  for(const ruta of ['/#mapa','/piloto/lona.html','/entregas/']){
+    const enlace=portada.querySelector('a[href="'+ruta+'"]')
+    if(!enlace || enlace.offsetHeight<44) throw Error('Falta acceso directo a '+ruta)
+  }
   const previa = new URL(document.querySelector('meta[property="og:image"]').content)
   const foto = await fetch(previa.pathname)
   if (!foto.ok || foto.headers.get('Content-Type') !== 'image/jpeg') throw Error('Falta la portada para compartir')

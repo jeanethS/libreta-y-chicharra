@@ -142,3 +142,11 @@ a{color:var(--vino);text-underline-offset:4px}
  .slide:not(.tirando) i{transition:transform .2s ease-out}
 }
 @keyframes asomar{from{opacity:0;translate:0 7px}}
+
+.control button,.bag{padding-inline:12px;border:1px solid var(--l);border-radius:24px}
+.card .frame,.feature,.avance button{border-radius:12px;overflow:hidden}
+.card strong,.count{font-variant-numeric:tabular-nums}
+@media(min-width:1200px){
+  .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 18px}
+  .card .name{font-size:1.3rem}
+}
