@@ -111,9 +111,17 @@ export function canal(marco, controles) {
   marca.add(ondas,gota,ojo)
   scene.add(marca)
   let giro=.33, zoom=1, version=0
+  const vida=new AbortController(), {signal}=vida
+  let pausado=false, ancho=0, alto=0
   function dibujar(){
+    if(signal.aborted || pausado || document.hidden || canvas.hidden || context.isContextLost()) return
     const w=marco.clientWidth, h=marco.clientHeight
     if(!w||!h)return
+    if(w!==ancho || h!==alto){
+      renderer.setSize(w,h,false)
+      ancho=w
+      alto=h
+    }
     const mitad=Math.max(4.95,9.5*h/w)/zoom
     camara.top=mitad
     camara.bottom=-mitad
@@ -131,16 +139,37 @@ export function canal(marco, controles) {
   }
   canvas.hidden=false
   controles.hidden=false
-  canvas.addEventListener('webglcontextlost',()=>{ canvas.hidden=true; controles.hidden=true })
+  canvas.addEventListener('webglcontextlost',()=>{ canvas.hidden=true; controles.hidden=true },{signal})
   canvas.addEventListener('webglcontextrestored',()=>{
     canvas.hidden=false
     controles.hidden=false
+    renderer.shadowMap.needsUpdate=true
     dibujar()
-  })
-  new ResizeObserver(()=>{
-    renderer.setSize(marco.clientWidth,marco.clientHeight,false)
+  },{signal})
+  const tamano=new ResizeObserver(dibujar)
+  tamano.observe(marco)
+  document.addEventListener('visibilitychange',dibujar,{signal})
+  window.addEventListener('pageshow',e=>{
+    if(!e.persisted)return
+    pausado=false
     dibujar()
-  }).observe(marco)
+  },{signal})
+  window.addEventListener('pagehide',e=>{
+    pausado=true
+    if(e.persisted)return
+    vida.abort()
+    tamano.disconnect()
+    canvas.onpointerdown=canvas.onpointermove=null
+    for(const id of ['#izq','#der','#ampliar']) controles.querySelector(id).onclick=null
+    const recursos=new Set([papel,sol.shadow])
+    scene.traverse(o=>{
+      if(o.geometry) recursos.add(o.geometry)
+      if(o.material) recursos.add(o.material)
+      if(o.isInstancedMesh) recursos.add(o)
+    })
+    recursos.forEach(r=>r.dispose())
+    renderer.dispose()
+  },{signal})
   controles.querySelector('#izq').onclick=()=>{ giro-=Math.PI/8; dibujar() }
   controles.querySelector('#der').onclick=()=>{ giro+=Math.PI/8; dibujar() }
   controles.querySelector('#ampliar').onclick=e=>{
@@ -160,6 +189,7 @@ export function canal(marco, controles) {
     dibujar()
   }
   return (punto,muelle)=>{
+    if(signal.aborted)return
     const actual=punto?.version||0
     if(version===actual)return
     version=actual

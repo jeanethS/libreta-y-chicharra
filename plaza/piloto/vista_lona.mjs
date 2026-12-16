@@ -242,11 +242,18 @@ function proyectar(alertas){
 }
 import('./lona3d.mjs').then(({crearMesa})=>{
   const espacio=$('espacio')
+  const mesa=crearMesa(espacio,$('girarLona'))
+  let en3d
   espacio.addEventListener('webglcontextlost',()=>{
+    en3d=!espacio.hidden
     escena=null
     cambiarVista(false)
   })
-  escena=crearMesa(espacio,$('girarLona'))
+  espacio.addEventListener('webglcontextrestored',()=>{
+    escena=mesa
+    cambiarVista(en3d)
+  })
+  escena=mesa
   cambiarVista(true)
 }).catch(()=>{
   escena=null
