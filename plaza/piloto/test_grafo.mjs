@@ -52,3 +52,11 @@ test('en una mezcla de estados queda solo el confirmado, sin copia a disco', () 
   assert.equal(proyectar(null).length, 0)
   assert.equal(proyectar({ puestos: pa, pedidos: {} }).length, 0)
 })
+
+test('dos bazares pueden reutilizar el mismo id de puesto y pieza', () => {
+  const puestos = ['sol','luna'].map(tenant => ({ id:'p', tenant, piezas:[pieza('F1',{tenant})] }))
+  const pedidos = ['sol','luna','otro'].map(tenant => pedido(tenant,'p','confirmado',{tenant}))
+  const filas = proyectar({puestos, pedidos})
+  assert.deepEqual(filas.map(f => [f.pedido.tenant, f.puesto.tenant, f.pieza.tenant]),
+    [['sol','sol','sol'], ['luna','luna','luna']])
+})
