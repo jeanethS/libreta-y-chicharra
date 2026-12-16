@@ -2,7 +2,20 @@
 
 Para preparar la entrega, descarga el [kit de WordPress](kit-chicharra.zip), descomprímelo y abre `Entrega.html` en Chrome. La página incluye los textos del portal, las instrucciones de prueba y la declaración de componentes previos. El archivo `chicharra.zip` dentro del kit es el plugin para WooCommerce.
 
-## Demo narrada
+## Plaza, inventario y voz
+
+| Versión | Duración | Uso |
+|---|---:|---|
+| [Recorrido completo](chicharra-showcase.mp4) · [Subtítulos](chicharra-showcase.srt) | 2 min 59.5 s | Apartados, inventario, foto y voz, búsqueda, bolsa, cobros de ejemplo, conciliación, lealtad y entregas. Incluye 30 capítulos. |
+| [Montaje con espacio para el cobro](chicharra-montaje.mp4) · [Subtítulos](chicharra-montaje.srt) | 1 min 41.9 s | Insertar la toma del equipo en 01:07.667, justo antes de la prueba de avisos repetidos. Con una toma de 75 segundos queda en 2 min 56.9 s. Desplazar los subtítulos del cierre la misma cantidad. |
+
+Ambos cortes usan datos ficticios. Para la entrega falta grabar el cobro CoDi en producción desde que Chicharra lo genera hasta que recibe el resultado y reacciona. Ocultar el código de autorización y los datos bancarios. Verificar el enlace sin sesión y la duración final de hasta tres minutos.
+
+La ficha de los aretes representa el resultado del [ensayo de catálogo](https://github.com/jeanethS/libreta-y-chicharra/pull/103). [Muse Ember 1.1](https://openrouter.ai/meta/muse-ember-1.1:free) recibió una foto y una nota de voz sintética. El script comparó las cifras con el dictado transcrito localmente. El 15 de diciembre dio tres pares a $35 por par. Es una prueba separada del sitio. OpenRouter anuncia el retiro de este modelo para el 16 de diciembre de 2026.
+
+La venta en efectivo de $50 reproduce una prueba local con Whisper y el bot privado. La bocina ilustra el aviso de pago en modo discreto. El ensayo público de WhatsApp funciona con texto y sin cobros.
+
+## Cortes anteriores
 
 | Versión | Duración | Recorrido |
 |---|---:|---|
