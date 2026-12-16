@@ -112,13 +112,15 @@ dialog::backdrop{background:#fbfaf5}
   var corte = document.getElementById("corte"), totales = document.getElementById("totales");
   var verCorte = document.getElementById("ver-corte");
   function editar() {
-    if (!confirmar.hidden || !qr.hidden) respuesta.textContent = "";
+    if (!confirmar.hidden) respuesta.textContent = "";
     codigo.value = "";
-    confirmar.hidden = qr.hidden = true;
+    confirmar.hidden = true;
   }
   monto.oninput = editar;
   token.oninput = function () {
     editar();
+    qr.hidden = true;
+    qr.removeAttribute("src");
     respuesta.textContent = totales.textContent = "";
   };
   document.getElementById("limpiar").onclick = function () {
