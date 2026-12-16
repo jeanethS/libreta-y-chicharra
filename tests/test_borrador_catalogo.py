@@ -119,7 +119,7 @@ class BorradorCatalogoTest(unittest.TestCase):
                 self.assertEqual(self.ejecutar(texto)[0], 1)
 
     def test_apocopes_en_cantidad_y_precio(self):
-        for cantidad, palabra in [(21, 'veintiún'), (31, 'treinta y un')]:
+        for cantidad, palabra in [(1, 'un'), (21, 'veintiún'), (31, 'treinta y un'), (41, 'cuarenta y un')]:
             with self.subTest(palabra=palabra):
                 self.args[-1] = f'Tengo {palabra} pares, a {palabra} pesos el par'
                 contenido = json.dumps(dict(BORRADOR, cantidad=cantidad, precio_mxn=cantidad))
@@ -127,7 +127,7 @@ class BorradorCatalogoTest(unittest.TestCase):
 
     def test_nombre_solo_describe_aspecto_sin_cifras_ni_precio(self):
         for nombre in ['Aretes a 500 pesos', 'Aretes de plata 925', 'Tres pares de aretes',
-                       'Aretes a quinientos', 'Aretes a treinta y cinco pesos',
+                       'Aretes a quinientos', 'Quinientas coronas', 'Aretes a treinta y cinco pesos',
                        'Aretes de corona en oferta', 'Aretes a ５００ MXN']:
             with self.subTest(nombre=nombre):
                 codigo, texto, _ = self.ejecutar(json.dumps(dict(BORRADOR, nombre=nombre)))
