@@ -29,3 +29,11 @@ test('el paquete conserva las fuentes y sus licencias', async () => {
     if (sitio !== origen) assert.deepEqual(contenido, await readFile(join(origen, 'fuentes', archivo)))
   }
 })
+
+if (process.env.PLAZA_PAQUETE) test('los tres visores pueden importar Three.js localmente', async () => {
+  const piloto = join(sitio, '..', 'piloto')
+  for (const nombre of ['three.module.js','three.core.js','three-LICENSE.txt']) {
+    const archivo = await readFile(join(piloto, nombre))
+    assert.ok(archivo.length)
+  }
+})

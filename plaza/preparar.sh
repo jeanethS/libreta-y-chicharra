@@ -28,3 +28,5 @@ for carpeta in publica fila tarjetas entregas red piloto impacto; do
 done
 npm ci --ignore-scripts --no-audit --no-fund
 cp node_modules/qrcode-generator/dist/qrcode.mjs "$destino/piloto/"
+cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js "$destino/piloto/"
+cp node_modules/three/LICENSE "$destino/piloto/three-LICENSE.txt"
