@@ -1,0 +1,9 @@
+#paseo3d{margin:1rem auto;max-width:48rem;background:var(--light);border:1px solid var(--l);border-radius:1rem;padding:.75rem 1rem}
+#paseo3d summary{line-height:1.4;padding:.75rem 0}
+#paseo3d p{margin:0 0 .75rem}
+#paseo3d nav[hidden]{display:none}
+#paseo3d nav{justify-content:center}
+#paseo3d canvas{cursor:pointer;background:radial-gradient(ellipse at 50% 65%,#dfd2b7,#f8f4ec 65%);border-radius:.75rem}
+#paseo3d .tianguis a{display:grid;align-items:center;min-height:44px;overflow-wrap:anywhere}
+#paseo3d .tianguis a:last-of-type:nth-of-type(odd){grid-column:1/-1}
+#paseo3d button{min-width:0;padding-inline:.5rem}
