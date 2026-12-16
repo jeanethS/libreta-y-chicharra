@@ -7,6 +7,18 @@ const esquinas=['superior izquierda','superior derecha','inferior derecha','infe
 const puntos=[]
 let foto, base, alertas, demo=false, cursor
 
+let escena, proyeccion={alertas:[]}
+function cambiarVista(usar3d){
+  if(usar3d && escena && proyeccion){
+    try{ escena(proyeccion) }catch{ escena=null }
+  }
+  $('controles').hidden=!escena || !proyeccion
+  vista.hidden=!!(usar3d && escena && proyeccion)
+  $('espacio').hidden=!vista.hidden
+  $('angulo').hidden=!vista.hidden
+  $('modo').textContent=vista.hidden?'Ver en 2D':'Ver en 3D'
+}
+$('modo').onclick=()=>cambiarVista(!vista.hidden)
 function ejemplo(retiradas=[]) {
   const hoja=document.createElement('canvas')
   hoja.width=720
@@ -128,6 +140,8 @@ $('archivo').onchange=async e=>{
   $('accion').disabled=$('ejemplo').disabled=$('ver').disabled=true
   try {
     foto=await imagen(archivo)
+    proyeccion=null
+    cambiarVista(false)
     cursor=null
     puntos.length=0
     $('revision').hidden=$('ejemplo').hidden=true
@@ -146,6 +160,7 @@ $('archivo').onchange=async e=>{
 
 function resultado(actual) {
   alertas=comparar(base,actual)
+  proyectar(alertas)
   $('fase').textContent=demo?'EJEMPLO SIMULADO':'COMPARACIÓN LOCAL'
   $('guia').textContent=demo?'Quitamos la flor, la llave y el corazón. Compara las alertas con las piezas que faltan.':
     'Cuenta de izquierda a derecha. Arriba están 1, 2 y 3. Abajo están 4 y 5.'
@@ -159,6 +174,7 @@ function resultado(actual) {
   for (let i=1;i<=5;i++) {
     const b=document.createElement('button')
     b.textContent=i
+    if(alertas.includes(i)) b.className='propuesta'
     b.setAttribute('aria-pressed','false')
     b.onclick=()=>{
       b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))
@@ -182,8 +198,9 @@ $('ver').onclick=()=>{
       $('estado').textContent='También puedes dejar todo en su lugar y probar con una sombra.'
       $('accion').textContent='Elegir segunda foto'
       $('ver').hidden=$('deshacer').hidden=true
-      ilustrar([])
-      $('pie').textContent='Recuerda los números de las piezas que quitaste.'
+      mostrar(foto)
+      proyectar([])
+      $('pie').textContent='Arriba van 1, 2 y 3. Abajo van 4, 5 y un espacio libre.'
     }
     vista.tabIndex=-1
     vista.setAttribute('aria-label',$('pie').textContent)
@@ -207,3 +224,21 @@ $('ejemplo').onclick=()=>{
   resultado(leer(ejemplo([1,3,5])))
 }
 ilustrar([])
+
+function proyectar(alertas){
+  proyeccion={alertas,foto,puntos:[...puntos]}
+  $('espacio').setAttribute('aria-label',alertas.length?'Revisa los espacios '+alertas.join(', '):'Cinco espacios y un sexto libre.')
+  cambiarVista(true)
+}
+import('./lona3d.mjs').then(({crearMesa})=>{
+  const espacio=$('espacio')
+  espacio.addEventListener('webglcontextlost',()=>{
+    escena=null
+    cambiarVista(false)
+  })
+  escena=crearMesa(espacio,$('girarLona'))
+  cambiarVista(true)
+}).catch(()=>{
+  escena=null
+  cambiarVista(false)
+})
