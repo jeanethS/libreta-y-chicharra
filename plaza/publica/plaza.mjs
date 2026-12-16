@@ -139,13 +139,14 @@ abrir.onclick=()=>{
   espacio.className='paseo'
   espacio.innerHTML='<form method="dialog"><strong>Explora los puestos</strong><button>Cerrar</button></form>'
   document.body.append(espacio)
-  const mundo=montarMundo(espacio.firstChild,filtrar('',false,true))
-  mundo.marcar(location.hash)
   const elegir=()=>espacio.close()
+  const mundo=montarMundo(espacio.firstChild,filtrar('',false,true),{alElegir:elegir})
+  const marcar=()=>mundo.marcar(location.hash)
+  marcar()
   espacio.addEventListener('click',e=>{if(e.target.closest('a')) elegir()})
-  window.addEventListener('hashchange',elegir)
+  window.addEventListener('hashchange',marcar)
   espacio.onclose=()=>{
-    window.removeEventListener('hashchange',elegir)
+    window.removeEventListener('hashchange',marcar)
     mundo.limpiar()
     espacio.remove()
   }
