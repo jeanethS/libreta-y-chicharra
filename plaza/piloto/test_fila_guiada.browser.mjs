@@ -36,6 +36,7 @@ export async function probarFilaGuiada() {
     $('[aria-label="Liberar apartado de Luna"]').click()
     exigir($('#saldo').textContent === '1 / 3' && $('#confirmar').disabled, 'Liberar no debe confirmar a Flor automáticamente')
     exigir($('#fila li:last-child').textContent.includes('En espera'), 'Flor debe esperar una nueva confirmación')
+    exigir($('#confirmar').textContent === 'Confirmar el turno de Flor', 'El botón guiado debe nombrar el turno pendiente')
     exigir(visible('#confirmar'), 'La segunda confirmación queda debajo del menú móvil')
     confirmar()
     exigir($('#fila li:last-child').textContent.includes('Apartado') && $('#saldo').textContent === '0 / 3', 'El par liberado debe llegar a Flor')
@@ -53,6 +54,11 @@ export async function probarFilaGuiada() {
     $ = await cargar('/fila/')
     exigir($('#guia').hidden && $('#fila select').value === 'revisar', 'La entrada avanzada debe conservar el pedido ambiguo')
     exigir($('#texto').value.includes('Yo pi [editado]') && $('#ecos').textContent.includes('Autora: lista'), 'Se perdió el hilo avanzado original')
+    $('#texto').value = 'Nube: Yo'
+    $('#importar').click()
+    exigir($('#confirmar').textContent === 'Confirmar 1 solicitud', 'Una solicitud avanzada debe usar singular')
+    confirmar()
+    exigir($('#fila li').textContent.includes('Apartado'), 'El texto singular debe conservar la confirmación manual')
   } finally {
     if (anterior === null) sessionStorage.removeItem('plaza.impacto.v1')
     else sessionStorage.setItem('plaza.impacto.v1', anterior)
