@@ -3,12 +3,23 @@ export const CLAVE='plaza.fantasma.v1'
 const stock=p=>p?.estado==='Disponible'?1:0
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 
-export function guardar(almacen,piezas){
-  const foto=[]
-  for(const p of piezas||[]){
-    if(!p||!Number.isInteger(p.id)) continue
-    foto.push({id:p.id,stock:stock(p)})
+const idValido=id=>Number.isSafeInteger(id)&&id>=0
+
+function referencia(filas){
+  if(!Array.isArray(filas)) return null
+  const valores=new Map()
+  for(const fila of filas){
+    if(!idValido(fila?.id)||(fila.stock!==0&&fila.stock!==1)) continue
+    if(valores.has(fila.id)&&valores.get(fila.id)!==fila.stock) return null
+    valores.set(fila.id,fila.stock)
   }
+  if(filas.length&&!valores.size) return null
+  return Array.from(valores,([id,stock])=>({id,stock}))
+}
+
+export function guardar(almacen,piezas){
+  const foto=referencia(piezas.map(p=>({id:p?.id,stock:stock(p)})))
+  if(!foto) throw Error('Referencia de inventario inválida.')
   almacen.setItem(CLAVE,JSON.stringify(foto))
   return foto
 }
@@ -20,11 +31,7 @@ export function leer(almacen){
   if(crudo==null||crudo==='') return null
   let data
   try{data=JSON.parse(crudo)}catch{return null}
-  if(!Array.isArray(data)) return null
-  return data.flatMap(row=>{
-    if(!row||!Number.isInteger(row.id)||(row.stock!==0&&row.stock!==1)) return []
-    return [{id:row.id,stock:row.stock}]
-  })
+  return referencia(data)
 }
 
 export function borrar(almacen){

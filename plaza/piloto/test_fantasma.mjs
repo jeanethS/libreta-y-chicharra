@@ -56,3 +56,32 @@ test('borrar quita la foto y descarta datos de personas',()=>{
   assert.match(vacio,/Guarda en este dispositivo/)
   assert.equal(vacio.includes('data-fantasma="borrar"'),false)
 })
+
+test('una referencia ilegible no marca todo el catálogo como nuevo',()=>{
+  const a=caja()
+  for(const filas of [[null,{id:1,stock:2}],[{id:-1,stock:1}],[{id:Number.MAX_SAFE_INTEGER+1,stock:0}]]){
+    a.setItem(CLAVE,JSON.stringify(filas))
+    assert.equal(leer(a),null)
+  }
+  a.setItem(CLAVE,'[]')
+  assert.deepEqual(leer(a),[])
+})
+
+test('los duplicados idénticos se cuentan una vez y los contradictorios invalidan la referencia',()=>{
+  const a=caja(), fila={id:0,stock:1}
+  a.setItem(CLAVE,JSON.stringify([fila,fila]))
+  assert.deepEqual(leer(a),[fila])
+  const conflicto=[fila,{id:0,stock:0}]
+  for(const filas of [conflicto,conflicto.slice().reverse()]){
+    a.setItem(CLAVE,JSON.stringify(filas))
+    assert.equal(leer(a),null)
+  }
+})
+
+test('guardar existencias contradictorias conserva la última referencia válida',()=>{
+  const a=caja()
+  const imagen=guardar(a,[piezas[0],piezas[0]])
+  assert.deepEqual(imagen,[{id:0,stock:1}])
+  assert.throws(()=>guardar(a,[piezas[0],{id:0,estado:'Confirmado'}]))
+  assert.deepEqual(leer(a),imagen)
+})
