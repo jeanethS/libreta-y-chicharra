@@ -2,12 +2,21 @@
 // Las lecturas del sensor solo se usan para mover los sliders; no se guardan ni se envían.
 // Con giroscopio, Girar mezcla la orientación y la tasa del evento. 0.98 sigue al giro y 0.02 corrige deriva.
 const ESPERA_MS = 2000
+const SALTO_MS = 500
 const SIN_SENSOR = 'No pudimos usar el sensor de movimiento. Usa los controles de abajo.'
 const SIN_PERMISO = 'Sin permiso de movimiento. Usa los controles de abajo.'
 
 export function fusionarGiro(orientacion, tasa, dt, previo) {
   if (![orientacion, tasa, dt, previo].every(Number.isFinite) || dt <= 0) return orientacion
   return (previo + tasa * dt) * 0.98 + orientacion * 0.02
+}
+
+// rotationRate trae X, Y, Z en alpha, beta, gamma; el gamma de la orientación gira sobre Y.
+// Con el teléfono inclinado, dar la vuelta también mueve Y: esa parte se descuenta.
+export function tasaLateral({ alpha, beta, gamma }, inclinacion, lado) {
+  const b = inclinacion * Math.PI / 180, g = lado * Math.PI / 180
+  if (Math.abs(Math.cos(b)) < 0.2) return NaN
+  return beta - Math.tan(b) * (gamma * Math.cos(g) - alpha * Math.sin(g))
 }
 
 export function instalarMovimiento(dialog) {
@@ -26,7 +35,7 @@ export function instalarMovimiento(dialog) {
   controles.insertBefore(estado, controles.querySelector('.ajustes'))
 
   let activo = false, pidiendo = false, leyo = false, espera
-  let ancla = null, estimado = null, conTasa = false
+  let ancla = null, estimado = null, conTasa = false, cabeceo = 0, ultima = null
 
   const poner = (rango, valor) => {
     const v = Math.round(Math.min(+rango.max, Math.max(+rango.min, valor)))
@@ -38,6 +47,8 @@ export function instalarMovimiento(dialog) {
     if (!Number.isFinite(e.gamma) || !Number.isFinite(e.beta)) return
     leyo = true
     ancla = e.gamma
+    cabeceo = e.beta
+    if (conTasa && e.timeStamp - ultima > SALTO_MS) conTasa = false
     if (!conTasa) {
       estimado = e.gamma
       poner(giro, e.gamma)
@@ -45,11 +56,14 @@ export function instalarMovimiento(dialog) {
     poner(inclinacion, e.beta)
   }
   const leerMovimiento = e => {
-    const tasa = e.rotationRate && e.rotationRate.gamma
-    const dt = typeof e.interval === 'number' ? e.interval / 1000 : 0
-    if (!Number.isFinite(tasa)) return
-    if (ancla == null || !(dt > 0) || dt > 0.5) return
-    estimado = fusionarGiro(ancla, tasa, dt, estimado ?? ancla)
+    // Se mide con timeStamp: interval llega en ms en Chromium y en segundos en WebKit.
+    const ms = ultima === null ? 0 : e.timeStamp - ultima
+    ultima = e.timeStamp
+    conTasa = false
+    if (ancla === null || !e.rotationRate || !(ms > 0) || ms > SALTO_MS) return
+    const tasa = tasaLateral(e.rotationRate, cabeceo, ancla)
+    if (![e.rotationRate.alpha, e.rotationRate.beta, e.rotationRate.gamma, tasa].every(Number.isFinite)) return
+    estimado = fusionarGiro(ancla, tasa, ms / 1000, estimado ?? ancla)
     conTasa = true
     poner(giro, estimado)
   }
@@ -60,7 +74,7 @@ export function instalarMovimiento(dialog) {
     }
     win.clearTimeout(espera)
     activo = false
-    ancla = estimado = null
+    ancla = estimado = ultima = null
     conTasa = false
     boton.textContent = 'Mover con el teléfono'
     boton.setAttribute('aria-pressed', 'false')
@@ -79,7 +93,7 @@ export function instalarMovimiento(dialog) {
     if (rOri !== 'granted' || (Mov && rMov !== 'granted')) return parar(SIN_PERMISO)
     if (dialog.open === false || doc.hidden) return
     leyo = false
-    ancla = estimado = null
+    ancla = estimado = ultima = null
     conTasa = false
     activo = true
     win.addEventListener('deviceorientation', leer)
