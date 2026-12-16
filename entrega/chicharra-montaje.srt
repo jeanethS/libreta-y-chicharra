@@ -1,0 +1,149 @@
+1
+00:00:00,250 --> 00:00:03,436
+En Plaza Chicharra, cuatro
+personas dicen “mío”.
+
+2
+00:00:03,436 --> 00:00:04,963
+Solo quedan tres pares.
+
+3
+00:00:05,500 --> 00:00:06,329
+Luna cancela.
+
+4
+00:00:06,329 --> 00:00:10,157
+Tú confirmas el turno de Flor
+y siguen apartados tres pares.
+
+5
+00:00:10,708 --> 00:00:13,950
+Cada puesto publica sus
+piezas, precios y existencias,
+
+6
+00:00:13,950 --> 00:00:15,330
+y comparte su catálogo.
+
+7
+00:00:15,875 --> 00:00:19,375
+Tengo tres pares, a treinta
+y cinco pesos el par.
+
+8
+00:00:22,125 --> 00:00:26,665
+Explora la mesa en tres dimensiones y
+revisa posibles faltantes en la lona.
+
+9
+00:00:27,208 --> 00:00:29,171
+También puedes buscar por foto.
+
+10
+00:00:29,171 --> 00:00:32,842
+Aquí el anillo aparece primero
+entre las piezas parecidas.
+
+11
+00:00:33,375 --> 00:00:36,153
+Dos celulares piden la
+última pieza a la vez.
+
+12
+00:00:36,153 --> 00:00:37,450
+Solo Ana la consigue.
+
+13
+00:00:38,000 --> 00:00:40,807
+En el ensayo de WhatsApp
+eliges una pulsera.
+
+14
+00:00:40,807 --> 00:00:43,040
+Ana la apartó y Luz está en espera.
+
+15
+00:00:43,583 --> 00:00:45,759
+Escribe pasar para ceder el turno.
+
+16
+00:00:45,759 --> 00:00:48,511
+Puedes simular la venta
+y pedir el resumen.
+
+17
+00:00:49,042 --> 00:00:51,105
+Apunta cincuenta en efectivo.
+
+18
+00:00:51,625 --> 00:00:56,238
+El bot privado reconoce el monto de la
+nota de voz y espera tu confirmación.
+
+19
+00:00:56,750 --> 00:00:57,900
+En el bazar privado,
+
+20
+00:00:57,900 --> 00:01:01,639
+las piezas de cada clienta se
+reúnen en un pedido de WooCommerce.
+
+21
+00:01:02,167 --> 00:01:05,334
+Para cobrar de verdad, la
+dueña confirma el importe.
+
+22
+00:01:05,334 --> 00:01:07,039
+Veamos qué pasa con el pago.
+
+23
+00:01:07,917 --> 00:01:11,409
+En una prueba local, repetimos
+el mismo aviso de pago.
+
+24
+00:01:11,409 --> 00:01:13,478
+El pedido se marcó una sola vez.
+
+25
+00:01:14,000 --> 00:01:17,922
+La tarjeta guarda sellos y aplica
+el descuento que más te conviene.
+
+26
+00:01:18,458 --> 00:01:19,460
+Para la entrega,
+
+27
+00:01:19,460 --> 00:01:23,468
+el radar busca horarios compatibles
+y te deja reservar un turno.
+
+28
+00:01:24,000 --> 00:01:26,024
+Una recolectora puede ayudarte.
+
+29
+00:01:26,024 --> 00:01:29,485
+Una palabra y un símbolo les
+sirven para reconocerse.
+
+30
+00:01:30,000 --> 00:01:31,461
+Para medir el ahorro,
+
+31
+00:01:31,461 --> 00:01:35,774
+compara el mismo lote a mano y
+con Chicharra. Registra tiempo,
+
+32
+00:01:35,774 --> 00:01:37,095
+mensajes y errores.
+
+33
+00:01:37,625 --> 00:01:41,285
+Del primer “mío” a la entrega,
+sabes de quién es cada pieza.
