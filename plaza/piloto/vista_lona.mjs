@@ -1,10 +1,12 @@
+import { muestrear, cambios } from './lona_libre.mjs'
 import { imagen, posicion } from './visual.mjs'
-import { leerLona, validarBase, comparar, evaluar, crearCalibracion, anotarCorreccion, reiniciarCalibracion, exportarCalibracion, leerCalibracion } from './lona.mjs'
+import { leerLona, referenciaOcupada, piezaIndistinta, comparar, evaluar, crearCalibracion, anotarCorreccion, reiniciarCalibracion, exportarCalibracion, leerCalibracion } from './lona.mjs'
 
 const $=id=>document.getElementById(id)
 const vista=$('vista'), ctx=vista.getContext('2d')
 const esquinas=['superior izquierda','superior derecha','inferior derecha','inferior izquierda']
 const puntos=[]
+let referencia, libre=false
 let foto, base, alertas, demo=false, cursor
 const calibracion=crearCalibracion()
 let lectura=null
@@ -104,17 +106,22 @@ function marcar() {
   ctx.lineWidth=r/6
   ctx.strokeStyle='#42132d'
   puntos.forEach(([x,y],i)=>{
-    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.stroke()
+    const margen=r+ctx.lineWidth/2
+    const cx=Math.max(margen,Math.min(vista.width-margen,x))
+    const cy=Math.max(margen,Math.min(vista.height-margen,y))
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(cx,cy); ctx.stroke()
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill(); ctx.stroke()
     ctx.font='bold '+r*1.3+'px system-ui'
     ctx.textAlign='center'
     ctx.fillStyle='#42132d'
-    ctx.fillText(String(i+1),x,y+r*.45)
+    ctx.fillText(String(i+1),cx,cy+r*.45)
     ctx.fillStyle='#ffe375'
   })
   $('deshacer').hidden=!puntos.length
   $('ver').hidden=puntos.length!==4
+  $('libre').hidden=!!base || puntos.length!==4
   $('estado').textContent=puntos.length===4?'Revisa las marcas antes de continuar.':
-    'Toca la esquina '+esquinas[puntos.length]+' de la hoja ('+(puntos.length+1)+' de 4).'
+    'Toca la esquina '+esquinas[puntos.length]+' de la lona ('+(puntos.length+1)+' de 4).'
   $('alerta').textContent=''
 }
 
@@ -163,7 +170,7 @@ $('archivo').onchange=async e=>{
     $('pie').textContent=base?'Después de retirar piezas':'Antes de retirar piezas'
     $('accion').textContent='Cambiar foto'
     vista.tabIndex=0
-    vista.setAttribute('aria-label','Foto de la hoja. Toca las esquinas o usa las flechas y Enter. Mayúsculas permite ajuste fino.')
+    vista.setAttribute('aria-label','Foto de la lona. Toca las esquinas o usa las flechas y Enter. Mayúsculas permite ajuste fino.')
     marcar()
   } catch(error) {
     $('alerta').textContent=error.name==='Error'?error.message:'No pude abrir esa foto. Prueba con un JPG de hasta 12 MB.'
@@ -201,23 +208,52 @@ function resultado(actual) {
   }
 }
 
-$('ver').onclick=()=>{
+function revisarZonas(muestra){
+  const zonas=cambios(referencia,muestra)
+  mostrar(foto)
+  const radio=Math.min(vista.width,vista.height)/52
+  ctx.fillStyle='rgba(255,201,42,.65)'
+  ctx.strokeStyle='#42132d'
+  ctx.lineWidth=radio/6
+  for(const [x,y] of zonas??[]){
+    ctx.beginPath()
+    ctx.arc(x*vista.width,y*vista.height,radio,0,Math.PI*2)
+    ctx.fill()
+    ctx.stroke()
+  }
+  $('fase').textContent='COMPARACIÓN LIBRE'
+  $('estado').textContent=!zonas?'Cambió gran parte de la imagen. Repite la foto desde el mismo lado con luz parecida.':
+    zonas.length?'Revisa las zonas amarillas. Una sombra o una pieza movida también pueden causar cambios.':
+    'Sin cambios claros. Comprueba las piezas pequeñas o de color parecido al fondo.'
+  $('guia').textContent='Verifica en la lona qué piezas faltan.'
+  $('pie').textContent=zonas?.length?'Zonas con cambios en la segunda foto':'Segunda foto'
+  $('accion').textContent='Repetir segunda foto'
+  $('ver').hidden=$('deshacer').hidden=true
+}
+
+function usarFoto(forzarLibre){
   try {
-    const actual=leerLona(foto.getContext('2d').getImageData(0,0,foto.width,foto.height),puntos)
+    const datos=foto.getContext('2d').getImageData(0,0,foto.width,foto.height)
+    const actual=leerLona(datos,puntos)
     if (base) {
-      resultado(actual)
-      mostrar(foto)
+      if(libre || referenciaOcupada(actual)) revisarZonas(muestrear(datos,puntos))
+      else {
+        resultado(actual)
+        mostrar(foto)
+      }
     } else {
-      validarBase(actual)
+      referencia=muestrear(datos,puntos)
+      libre=forzarLibre || referenciaOcupada(actual) || piezaIndistinta(actual)>=0
       base=actual
       $('fase').textContent='REFERENCIA LISTA'
-      $('guia').textContent='Retira tres objetos sin mover los demás. Vuelve a fotografiar la hoja completa desde el mismo lado.'
-      $('estado').textContent='También puedes dejar todo en su lugar y probar con una sombra.'
+      $('guia').textContent='Vuelve a fotografiar la lona desde el mismo lado. Marca las mismas cuatro esquinas.'
+      $('estado').textContent=libre?'Modo libre. Compararemos zonas sin exigir cinco piezas ni una esquina vacía.':
+        'También puedes dejar todo en su lugar y probar con una sombra.'
       $('accion').textContent='Elegir segunda foto'
-      $('ver').hidden=$('deshacer').hidden=true
+      $('libre').hidden=$('ver').hidden=$('deshacer').hidden=true
       mostrar(foto)
-      proyectar([])
-      $('pie').textContent='Arriba van 1, 2 y 3. Abajo van 4, 5 y un espacio libre.'
+      if(!libre) proyectar([])
+      $('pie').textContent=libre?'Primera foto · Distribución libre':'Arriba van 1, 2 y 3. Abajo van 4, 5 y un espacio libre.'
     }
     vista.tabIndex=-1
     vista.setAttribute('aria-label',$('pie').textContent)
@@ -225,6 +261,8 @@ $('ver').onclick=()=>{
     puntos.length=0
   } catch(error) { $('alerta').textContent=error.message }
 }
+$('ver').onclick=()=>usarFoto(false)
+$('libre').onclick=()=>usarFoto(true)
 $('evaluar').onclick=()=>{
   const reales=Array.from($('opciones').querySelectorAll('[aria-pressed=true]'),b=>Number(b.textContent))
   const {aciertos,falsas,omitidas}=evaluar(alertas,reales)
