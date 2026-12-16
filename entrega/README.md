@@ -8,12 +8,15 @@ Para preparar la entrega, descarga el [kit de WordPress](kit-chicharra.zip), des
 |---|---:|---|
 | [Recorrido completo](chicharra-showcase.mp4) · [Subtítulos](chicharra-showcase.vtt) | 2 min 59.5 s | Apartados, inventario, foto y voz, búsqueda, bolsa, cobros de ejemplo, conciliación, lealtad y entregas. Incluye 30 capítulos. |
 | [Montaje con espacio para el cobro](chicharra-montaje.mp4) · [Subtítulos](chicharra-montaje.vtt) | 1 min 41.9 s | Insertar la toma del equipo en 01:07.667, justo antes de la prueba de avisos repetidos. Con una toma de 75 segundos queda en 2 min 56.9 s. Desplazar los subtítulos del cierre la misma cantidad. |
+| [Plaza de cerca](plaza-de-cerca.mp4) | 50.4 s | Video complementario con subtítulos integrados. Muestra la captura de comentarios, el gemelo del puesto, el QR de la ficha, dos celulares, el aviso de llegada y un cambio simultáneo. |
 
-Ambos cortes usan datos ficticios. Para la entrega falta grabar el cobro CoDi en producción desde que Chicharra lo genera hasta que recibe el resultado y reacciona. Ocultar el código de autorización y los datos bancarios. Verificar el enlace sin sesión y la duración final de hasta tres minutos.
+Los tres videos usan datos ficticios. Para la entrega falta grabar el cobro CoDi en producción desde que Chicharra lo genera hasta que recibe el resultado y reacciona. Ocultar el código de autorización y los datos bancarios. Verificar el enlace sin sesión y la duración final de hasta tres minutos.
 
 La ficha de los aretes representa el resultado del [ensayo de catálogo](https://github.com/jeanethS/libreta-y-chicharra/pull/103). [Muse Ember 1.1](https://openrouter.ai/meta/muse-ember-1.1:free) recibió una foto y una nota de voz sintética. El script comparó las cifras con el dictado transcrito localmente. El 15 de diciembre dio tres pares a $35 por par. Es una prueba separada del sitio. OpenRouter anuncia el retiro de este modelo para el 16 de diciembre de 2026.
 
 La venta en efectivo de $50 reproduce una prueba local con Whisper y el bot privado. La bocina ilustra el aviso de pago en modo discreto. El ensayo público de WhatsApp funciona con texto y sin cobros.
+
+En el video complementario, Chrome no pudo leer automáticamente la captura. Se transcribió el ejemplo y se revisaron los turnos antes de confirmar. El QR corresponde a una ficha de prueba y las dos sesiones de Chrome trabajan con datos locales. No hay que añadir este clip al montaje para el jurado.
 
 ## Cortes anteriores
 
