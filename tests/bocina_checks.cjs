@@ -76,7 +76,10 @@ function boot({responses, wakeLock} = {}) {
     document,
     location: {hash: "#token=tok-secreto"},
     navigator,
-    speechSynthesis: {speak: (utterance) => spoken.push(utterance.text)},
+    speechSynthesis: {
+      speak: (utterance) => spoken.push(utterance.text),
+      cancel: () => { spoken.length = 0; },
+    },
     fetch: (url, options) => {
       calls.push({url, options});
       const response = queue.shift();
@@ -201,14 +204,18 @@ async function outageScenario() {
 
 async function discreetScenario() {
   const env = boot({responses: [
-    ok(4),
+    ok(3),
+    ok(4, [{id: 4, texto: "Pago pendiente de locución por 300"}]),
     ok(5, [{id: 5, texto: "¡Cayeron 500! Referencia 4F2A"}]),
     ok(6, [{id: 6, texto: "Ojo: llegó otro pago de $500 al QR ya pagado. No se contó como venta. Referencia 4F2A"}]),
   ]});
   await env.flush();
   env.elements.activar.onclick();
+  await env.tick();
+  assert.match(env.spoken.at(-1), /300/);
   env.elements.discreto.checked = true;
   env.elements.discreto.onchange();
+  assert.ok(!env.spoken.some(t => t.includes("300")), "el modo discreto debe cortar la cola de voz");
   await env.tick();
 
   assert.equal(env.elements.lista.children.length, 1);

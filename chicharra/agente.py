@@ -374,7 +374,8 @@ class Agente:
             return Resultado(error)
         if carton:
             texto = (f"Cartón {datos['nombre']} por ${pesos(datos['cents'])}. "
-                     "Imprímelo y pégalo en tu cartón. Si no gritó, no te pagaron.")
+                     "Imprímelo y pégalo en tu cartón. Si no oyes el aviso, escribe «cuadrar» "
+                     "y revisa «movimientos» antes de volver a cobrar.")
             for pago in pagados:
                 texto += " " + aviso(pago)
             return Resultado(texto, _png(respuesta.get("qrImage")), qr_texto=respuesta.get("qrString"))

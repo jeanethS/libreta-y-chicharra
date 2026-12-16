@@ -178,7 +178,12 @@ dialog::backdrop{background:#fbfaf5}
       "Content-Type": "application/json", Authorization: "Bearer " + token.value
     }, body: JSON.stringify({texto: texto})});
     var d = await r.json();
-    if (!r.ok) throw new Error(d.error || "No se pudo consultar. Revisa el estado antes de volver a cobrar.");
+    if (!r.ok) {
+      var error = new Error(d.error || "No se pudo consultar. Revisa el estado antes de volver a cobrar.");
+      error.rechazado = r.status >= 400 && r.status < 500;
+      throw error;
+    }
+    if (typeof d.texto !== "string") throw new Error("Respuesta incompleta del puesto.");
     return d;
   }
   verCorte.onclick = async function () {
@@ -208,7 +213,12 @@ dialog::backdrop{background:#fbfaf5}
       codigo.value = "";
       if (d.imagen) { qr.src = "data:image/png;base64," + d.imagen; qr.hidden = false; }
       else if (d.qr_texto) respuesta.textContent += "\npey no envió imagen del QR. Usa WhatsApp para compartir el cobro.";
-    } catch (e) { respuesta.textContent = e.message; }
+    } catch (e) {
+      codigo.value = "";
+      respuesta.textContent = texto.startsWith("confirmar ") && !e.rechazado
+        ? "Se perdió la respuesta. El QR pudo haberse creado. En WhatsApp escribe «cuadrar» y revisa «movimientos» antes de volver a cobrar. Si hay dudas, consulta al responsable del puesto."
+        : e.message;
+    }
     finally {
       enviando = false;
       monto.readOnly = token.readOnly = false;
