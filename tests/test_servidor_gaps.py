@@ -57,6 +57,22 @@ class ServidorGapsTests(unittest.TestCase):
         self.assertEqual(self.llamadas, ["/codi/qr"])
         self.assertEqual(resultado["qr_texto"], "000201010212")
 
+    def test_corte_breve_es_privado_y_respeta_la_confirmacion_pendiente(self):
+        with urllib.request.urlopen(self.base + "/calculadora") as r:
+            html = r.read().decode()
+        self.assertIn('type="button" id="ver-corte"', html)
+        self.assertIn('<dialog id="corte"', html)
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            self.mensaje("corte breve", "incorrecto")
+        self.assertEqual(error.exception.code, 401)
+        borrador = self.mensaje("cobra 0.01")
+        codigo = re.search(r"confirmar ([0-9A-F]{6})", borrador["texto"]).group(1)
+        self.assertIn("CoDi confirmado: $0.00", self.mensaje("corte breve")["texto"])
+        self.assertEqual(self.llamadas, [])
+        self.mensaje("confirmar " + codigo)
+        self.assertIn("CoDi confirmado: $0.00", self.mensaje("corte breve")["texto"])
+        self.assertEqual(self.llamadas, ["/codi/qr"])
+
     def test_mensaje_no_acepta_json_que_no_es_objeto_o_texto_que_no_es_string(self):
         for datos in ([], None, {"texto": []}):
             req = urllib.request.Request(self.base + "/mensaje", json.dumps(datos).encode(),
@@ -84,6 +100,9 @@ class ServidorGapsTests(unittest.TestCase):
             req = urllib.request.Request(self.base + "/webhooks/pey", cuerpo, firmar(cuerpo))
             with urllib.request.urlopen(req) as r:
                 self.assertEqual(r.status, 200)
+        resumen = self.mensaje("corte breve")["texto"]
+        self.assertIn("CoDi confirmado: $0.01", resumen)
+        self.assertIn("Pagos digitales: 1", resumen)
         self.assertEqual(len(avisos), 2)
         self.assertIn("No se contó como venta", avisos[-1])
         self.assertEqual(self.conn.execute("select count(*) from pagos").fetchone()[0], 1)

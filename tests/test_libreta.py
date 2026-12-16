@@ -32,6 +32,16 @@ class LibretaTests(Base):
         _insertar_pago(self.conn, tx, "codi.pn.payment_received", str(cents / 100), None, None, None,
                        None, None, None, extra={"origen": "pedido", "carton_op": None, "retirado": 0})
 
+    def test_corte_breve_omite_nombres_y_encargos(self):
+        atiende(self.conn, "Mari")
+        self.pagar_carton("Blusa azul", 1, "t1")
+        apuntar_efectivo(self.conn, [5000], "Mari")
+        self.pagar_pedido(80000, "t2")
+        self.assertEqual(self.agente.responder("Corte breve").texto.splitlines(), [
+            "CoDi confirmado: $0.01", "Pagos digitales: 1",
+            "Efectivo apuntado: $50.00", "Total recibido: $50.01",
+        ])
+
     def test_corte_separa_carton_persona_efectivo_y_pedido(self):
         atiende(self.conn, "Toño")
         self.pagar_carton("Playeras 3 x 100", 10000, "t1")
