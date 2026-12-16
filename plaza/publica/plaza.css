@@ -202,6 +202,26 @@ footer { padding: 20px 0 30px; margin-top: 40px; border-top: 1px solid var(--lin
 @keyframes ficha { from { opacity: 0; translate: 0 10px } }
 @keyframes trazo { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
 
+/* Mapa isométrico de la plaza: solo en la portada de escritorio, en lugar de la chicharra */
+#mapa { display: none; position: relative; flex: 0 1 250px; margin-right: auto; min-width: 0 }
+#mapa img { display: block; width: 100%; height: auto }
+.pin {
+  position: absolute; display: flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 10px 0 5px;
+  translate: -50% -100%; border: 1px solid var(--linea); border-radius: 999px; background: #fffaf3;
+  font: 600 .8rem/1 Instrument, system-ui, sans-serif; white-space: nowrap; color: var(--tinta);
+  box-shadow: 0 4px 10px rgb(60 40 20 / .12)
+}
+.pin:hover { border-color: var(--rosa) }
+@media (min-width: 1010px) {
+  #volver[hidden] + #portada #mapa { display: block }
+  #volver[hidden] + #portada .vuelo { display: none }
+  .puestos section { border: 1px solid var(--linea); border-radius: 14px; padding: 14px; background: #fffaf3 }
+}
+@media (min-width: 1010px) and (prefers-reduced-motion: no-preference) {
+  .pin { transition: translate .18s ease-out }
+  .pin:is(:hover, :focus-visible) { translate: -50% calc(-100% - 4px) }
+}
+
 .foto,#filtros{border-radius:12px}
 .piezas a{font-variant-numeric:tabular-nums}
 @media(min-width:940px){
