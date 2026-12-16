@@ -102,3 +102,9 @@ test('alterna quién empieza cada par sin cambiar el tamaño del lote', () => {
     datos.push({...base,metodo}, {...base,lote:3}, {...base,tarea:'fila'})
   }
 })
+
+test('si faltan errores históricos, el resumen aclara cuántas rondas sí los registraron', () => {
+  const salida = resumenAnonimo([...muestras('manual',50,5,{errores:1}), base, ...muestras('plaza',40,5,{errores:0})])
+  assert.match(salida, /1 \(5 de 6\)/)
+  assert.match(salida, /10.5 s menos/)
+})
