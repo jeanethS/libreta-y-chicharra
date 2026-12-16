@@ -2,7 +2,6 @@
 a{color:inherit;text-underline-offset:.22em;font-weight:650}
 header,nav,form,article{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
 header,article{justify-content:space-between;padding:1rem 0}
-.portada{padding:clamp(1.4rem,5vw,3.5rem)}
 small{font-weight:750;font-size:.76rem;letter-spacing:.1em}
 h1,h2{font:bold clamp(2.25rem,6vw,4.6rem)/1 Georgia;letter-spacing:-.045em;margin:.8rem 0}
 h2{font-size:2rem}
@@ -93,10 +92,7 @@ dialog.lote :is(input,select,button):focus-visible{outline:3px solid var(--vino)
 
 .inicio :is(.portada,#registro,#demo)[hidden],#estado:empty{display:none}
 .accesos,.accionesVenta,.cabVenta{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1.2rem}
-.accesos{margin-top:1.25rem}
-.inicio .accesos button{margin:0}
-.accesos a,#vender a{color:var(--light);display:inline-flex;align-items:center;min-height:44px}
-#requisitos{font-size:.9rem;margin:.6rem 0 0}
+#vender a{color:var(--light);display:inline-flex;align-items:center;min-height:44px}
 #vender{margin-top:1rem;background:var(--banner);color:var(--light);scroll-margin:7rem}
 .pasoVenta{padding:clamp(18px,4vw,40px)}
 #vender img{display:block;height:clamp(100px,32vw,165px);border-radius:0}
@@ -112,7 +108,52 @@ dialog.lote :is(input,select,button):focus-visible{outline:3px solid var(--vino)
 #vender .notaVenta{border-top:1px solid #ffffff45;padding-top:1rem;font-size:.925rem;margin:1rem 0 0}
 #vender button{margin:0;background:var(--light);color:var(--vino);border-color:var(--light)}
 #vender button+button{background:transparent;color:var(--light)}
-#vender :focus-visible,.accesos a:focus-visible{outline-color:var(--light)}
+#vender :focus-visible,.ensayo a:focus-visible{outline-color:var(--light)}
 #vender button:hover{background:var(--accent);color:var(--t)}
 #vender output:empty{display:none}
 .apartados{scroll-margin-top:2rem}
+
+.escena{
+  display:grid;grid-template-columns:1fr 1fr;margin-top:clamp(14px,1.7vw,25px);
+  background:var(--banner);color:var(--light);border-radius:var(--radius);overflow:hidden
+}
+.relato{padding:clamp(26px,3.65vw,58px);align-self:center}
+.relato h1{margin:0;max-width:12ch;font-size:clamp(2.45rem,5.1vw,4.9rem);line-height:1.01}
+.relato p{margin:1em 0 1.25em;font-size:clamp(1rem,1.35vw,1.23rem);max-width:42ch;text-wrap:pretty}
+.relato .avisoDemo{font-size:.9rem;color:var(--accent);margin:1em 0 0;max-width:none}
+.ensayo{display:flex;align-items:center;gap:4px clamp(16px,2vw,32px);flex-wrap:wrap}
+.ensayo a{display:inline-flex;align-items:center;min-height:46px;color:var(--light);text-decoration:none}
+.ensayo svg{width:18px;height:18px;margin-right:5px;fill:currentColor}
+.ensayo a:first-child{background:var(--light);color:var(--t);padding:0 1.35em;border-radius:2rem}
+.ensayo a:first-child:hover{background:var(--accent)}
+.ensayo a:last-child:hover{text-decoration:underline}
+.escena figure{position:relative;margin:0}
+.escena img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;border-radius:0}
+.escena figcaption{
+  position:absolute;bottom:5%;left:5%;display:flex;align-items:center;gap:12px;
+  padding:8px 14px;font-size:.94rem;color:var(--t);background:var(--p);font-weight:600
+}
+.escena figcaption span{border-left:1px solid var(--l);padding-left:12px;font-variant-numeric:tabular-nums}
+.inicio .accesos{margin:0;padding:12px 0;border-bottom:1px solid var(--l)}
+.inicio .accesos a,.inicio #registro:not([hidden]){
+  display:inline-flex;align-items:center;min-height:44px;background:none;color:var(--vino);
+  font-size:1rem;font-weight:620;padding:0;border:0;text-decoration:underline;text-underline-offset:4px
+}
+.inicio .accesos :is(a,button):hover{color:var(--t);text-decoration-thickness:2px}
+#requisitos{font-size:.9rem;margin:0;color:var(--s)}
+@media(max-width:760px){
+  .escena{grid-template-columns:1fr}
+  .escena figure{grid-row:1;height:clamp(158px,48vw,285px)}
+  .escena figcaption{padding:4px 10px;font-size:.8rem;bottom:12px;left:16px}
+  .relato{padding:clamp(18px,5.4vw,30px)}
+  .relato h1{font-size:clamp(2.05rem,9.5vw,3.1rem);max-width:15ch}
+  .relato p{margin:.75em 0 1em}
+  .relato .avisoDemo{font-size:.84rem;margin-top:.7em}
+  .ensayo a{font-size:.95rem}
+  .ensayo a:first-child{padding:0 1em}
+  .inicio .accesos{row-gap:0;padding:6px 0 14px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .ensayo a{transition:background-color .18s,transform .18s}
+  .ensayo a:active{transform:scale(.98)}
+}

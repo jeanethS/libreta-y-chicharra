@@ -65,8 +65,6 @@ body details[open]>summary::after{transform:rotate(225deg)}
   #atajos>div:last-child strong{grid-column:span 2}
   #atajos a{font-size:.9rem;padding-inline:6px}
   #atajos strong{font-size:1.06rem;margin:6px}
-  .inicio .portada img{height:clamp(108px,31vw,170px)}
-  .inicio .portada>div{padding:18px}
 }
 @media(min-width:940px){
   .utilidad:not(.archivo) main{
@@ -90,9 +88,6 @@ body details[open]>summary::after{transform:rotate(225deg)}
   .utilidad main:has(#fase)>figure{grid-column:1;grid-row:4/span 5}
   .utilidad main:has(#fase)>:is(nav,#alerta,#estado,#revision){grid-column:2}
   .utilidad main:has(#t1)>[aria-labelledby=t3]{grid-column:1/-1}
-  .inicio .portada>div{padding:26px 38px}
-  .inicio .portada h1{font-size:clamp(2.6rem,4vw,3.65rem)}
-  .inicio .portada img{aspect-ratio:auto;max-height:340px}
   .inicio #demo{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:5vw}
   .inicio #demo .fotos{margin:0}
   .inicio #demo details{grid-column:1/-1}

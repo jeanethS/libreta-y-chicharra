@@ -52,15 +52,6 @@ body #aviso.error{background:var(--t);color:white}
 .utilidad .sellos li.on{background:var(--accent)}
 .utilidad section:has(>#t1){background:var(--banner);color:var(--light);border:0;border-radius:var(--radius)}
 .utilidad section:has(>#t1) #t1{margin:0 0 1rem}
-.inicio .portada{
-  margin-top:22px;display:grid;grid-template-columns:45% 55%;align-items:stretch;
-  color:var(--light);background:var(--banner);border-radius:var(--radius);padding:0
-}
-.portada>div{padding:clamp(22px,4vw,54px);align-self:center}
-.portada img{width:100%;height:100%;min-height:0;aspect-ratio:1.6;object-fit:cover;border-radius:0}
-.portada small{color:var(--accent);font-weight:600}
-.portada button{background:var(--light);color:var(--vino);display:block;margin:1.4rem 0 .45rem}
-.portada button:focus-visible{outline-color:var(--light)}
 .inicio .fotos img,.archivo .ch-bazar div,.archivo video{border-radius:var(--radius)}
 .inicio .sellos>div{font-family:var(--type);color:var(--accent)}
 .inicio dialog{background:var(--p);border-radius:20px}
@@ -70,12 +61,6 @@ body #aviso.error{background:var(--t);color:white}
 @media(max-width:690px){
   .cabecera{padding:9px 0;gap:5px}
   .cabecera>:not(.marca){font-size:.9rem}
-  .inicio .portada{grid-template-columns:1fr;margin-top:14px}
-  .portada img{grid-row:1;height:clamp(130px,43vw,215px)}
-  .portada>div{padding:20px}
-  .portada h1{font-size:clamp(2rem,8.5vw,3rem)}
-  .portada p{margin:.55em 0}
-  .portada button{margin:.75rem 0 .45rem}
   .utilidad .botones{grid-template-columns:1fr}
 }
 
@@ -91,3 +76,11 @@ body #aviso.error{background:var(--t);color:white}
 .utilidad section:has(>#t1) button{background:var(--light);color:var(--t)}
 .cabecera button:not(:disabled):hover{background:none;color:var(--t)}
 .inicio #demo>button{margin:4px 0}
+@media(min-width:390px){
+  .rapida main>article>div{position:relative;padding-left:56px}
+  .rapida main>article>div::before{
+    content:"";position:absolute;inset:50% auto auto 0;transform:translateY(-50%);
+    width:46px;height:46px;background:url(aretes-corona.webp) center/cover
+  }
+  .rapida main>article strong{font-size:clamp(1.23rem,5vw,1.55rem)}
+}

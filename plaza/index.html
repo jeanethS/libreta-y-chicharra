@@ -2,21 +2,47 @@
 <html lang="es-MX">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Plaza Chicharra · Bazar de nenis</title>
+<title>Chicharra · Apartados para tu bazar</title>
+<meta name="description" content="Cuatro personas dicen «mío» y solo hay tres pares. Prueba cómo Chicharra organiza los apartados de tu bazar, sin cuenta ni cobros.">
+<meta name="theme-color" content="#123e32">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Chicharra">
+<meta property="og:title" content="Chicharra · ¿A quién le toca el último par?">
+<meta property="og:description" content="Organiza los apartados de tu bazar y pasa el turno si alguien cancela. Prueba sin cuenta ni cobros.">
+<meta property="og:image" content="https://plaza.d1f5xx56p4e02g.amplifyapp.com/publica/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chicharra. Un par de aretes de corona en la mesa del bazar.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/piloto/plaza.css">
-<link rel="icon" href="data:,">
+<link rel="icon" href="/publica/chicharra.svg" type="image/svg+xml">
 <script type="module" src="/piloto/app.mjs"></script>
 <link rel="stylesheet" href="/publica/tema.css">
 <link rel="stylesheet" href="/publica/menu.css"><script type="module" src="/publica/menu.mjs"></script>
 <body class="inicio">
 <header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><button id="acceso">Entrar</button></header>
 <main>
-<section class="portada"><div>
-<h1>Tu bazar de nenis</h1>
-<p>Elige una pieza, di “Mío” y acuerda la entrega. Sin cobros en la plataforma.</p>
-<div class="accesos"><button id="registro">Crear cuenta</button><a href="/#vender">Quiero vender</a></div>
+<section class="portada">
+<div class="escena">
+<div class="relato">
+<h1>¿A quién le toca el último par?</h1>
+<p>Cuatro dicen «mío» y te quedan tres pares. Chicharra ordena los apartados de tu bazar y te muestra quién sigue si alguien cancela.</p>
+<div class="ensayo">
+<a href="/fila/?ejemplo=rapido">Probar sin cuenta</a>
+<a href="/demo/#demo"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M6 3 17 10 6 17Z"/></svg>Ver CoDi · 52 s</a>
+</div>
+<p class="avisoDemo">Ejemplo sin cobros. El pago del video es simulado.</p>
+</div>
+<figure><img src="/publica/aretes-corona.webp" alt="Dos aretes dorados en forma de corona" width="1404" height="936" fetchpriority="high">
+<figcaption>Aretes de corona <span>$35 el par</span></figcaption>
+</figure>
+</div>
+<div class="accesos">
+<a href="/#vender">Quiero vender</a>
+<button id="registro" aria-describedby="requisitos">Crear cuenta</button>
 <p id="requisitos">Para registrarte necesitas correo y una app de autenticación.</p>
-</div><img src="/publica/collar-luna.webp" alt="Collar de luna del catálogo de prueba">
+</div>
 </section>
 <section id="vender" hidden></section>
 <p role="status" id="estado">Conectando con la plaza…</p>
@@ -76,13 +102,14 @@
 <div id="lista"></div>
 <section id="demo">
 <div>
-<h2>Prueba un apartado sin cuenta</h2>
-<p>Revisa quién pidió los aretes primero y pasa el turno si alguien cancela. Son datos de ejemplo, sin cobros.</p>
-<div class="recorridos"><a href="/fila/">Probar la fila</a><a href="/demo/#demo">Ver el video</a></div>
+<h2>De la foto al apartado</h2>
+<p>Recorre los puestos de ejemplo o prueba con un hilo de comentarios. Compara cuánto tardas en llevar la fila a mano y con Chicharra.</p>
+<div class="recorridos"><a href="/publica/">Explorar puestos</a><a href="/impacto/">Medir mi tiempo</a></div>
 </div>
 <a class="fotos" href="/publica/" aria-label="Explorar los puestos de ejemplo"><img src="/publica/cuarzo-morado.webp" alt="Cuarzo morado"><img src="/publica/collar-luna.webp" alt="Collar de luna"><img src="/publica/anillo-sol.webp" alt="Anillo de sol"></a>
 <details><summary>Más pruebas del bazar</summary>
 <div class="pruebas">
+<a href="/fila/">Revisar un hilo de comentarios</a>
 <a href="/#mapa">Explorar el mapa 3D</a>
 <a href="/bolsita.mp4">Ver la compra y el canje de un cupón</a>
 <a href="/piloto/lona.html">Probar la lona</a>
