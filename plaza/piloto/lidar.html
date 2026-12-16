@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es-MX">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escaneo LiDAR · Chicharra</title>
+<link rel="stylesheet" href="/publica/tema.css">
+<link rel="stylesheet" href="/publica/menu.css">
+<script type="module" src="/publica/menu.mjs"></script>
+<script type="module" src="lidar.mjs"></script>
+<style>
+#taller{max-width:1260px;margin:24px auto}
+#taller h1{font-size:clamp(2rem,4vw,3.4rem)}
+#taller h2{font-size:1.6rem}
+.espacio{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,30%);gap:20px}
+.visor{background:#0d352b;border-radius:18px;position:relative;overflow:hidden;min-width:0}
+.visor canvas{display:block;width:100%;height:clamp(420px,62vh,760px);touch-action:none}
+.visor strong,.visor span{position:absolute;left:18px;right:18px;color:var(--light);pointer-events:none}
+.visor strong{top:18px;font-size:.9rem;color:#efd18b}
+.visor span{bottom:18px;font-size:.9rem}
+.ajustes{padding:20px;background:white;border:1px solid var(--l);border-radius:16px;min-width:0}
+.ajustes input[type=file]{width:100%;font-size:.88rem}
+.ajustes button{margin:6px 0}
+.ajustes output{display:block;font-variant-numeric:tabular-nums;margin:10px 0}
+#datos{background:var(--lino);padding:12px;border-radius:8px}
+#datos:empty{display:none}
+#taller summary{font-weight:600}
+#estilo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#estilo label{display:flex;align-items:center;gap:6px;min-height:44px}
+#taller input[type=color]{padding:3px;width:48px}
+@media(max-width:800px){.espacio{grid-template-columns:1fr}.visor canvas{height:42svh}.visor span{font-size:.8rem}}
+</style>
+<body class="utilidad">
+<header class="cabecera"><a href="/#mapa">Mapa 3D</a><a href="/" class="marca">Chicharra</a><a href="/">Plaza</a></header>
+<div id="taller" role="main">
+<a href="/#mapa">← Mapa del puesto</a>
+<h1>Escaneo LiDAR</h1>
+<div class="espacio">
+<section class="visor" aria-label="Vista del modelo">
+<canvas id="vista" tabindex="0" aria-label="Modelo 3D. Gira con las flechas y acerca con más o menos."></canvas>
+<strong id="origen">Ejemplo sintético · Sin escaneo</strong>
+<span>Arrastra para girar · Pellizca para acercar</span>
+</section>
+<section class="ajustes">
+<h2>Trae tu puesto</h2>
+<label>Malla OBJ en metros
+<input id="obj" type="file" accept=".obj"></label>
+<small>Solo triángulos · Hasta 24 MB · Se queda en tu dispositivo.</small>
+<output id="estado" role="status"></output>
+<output id="datos"></output>
+<div id="estilo">
+<label><input type="color" value="#cc9954" id="tono"> Color</label>
+<label><input type="checkbox" id="red"> Ver malla</label>
+</div>
+<button class="sec" id="centro">Centrar</button>
+<button id="exportar" disabled>Descargar Three.js</button>
+<div id="vinculos"></div>
+<details><summary>Cómo capturar con iPhone</summary>
+<p>En un iPhone con LiDAR, abre la app nativa Chicharra. Pulsa Iniciar LiDAR, rodea el puesto y detén la captura. Guarda el OBJ en Archivos y selecciónalo aquí.</p>
+<p>También puedes importar una malla triangular OBJ con eje Y vertical. El visor no verifica el origen del archivo. Las dimensiones incluyen el entorno y son aproximadas.</p>
+</details>
+</section></div></div>
+</body></html>
