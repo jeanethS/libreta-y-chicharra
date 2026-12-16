@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140">
+  <defs>
+    <g id="puesto">
+      <path fill="#eadfd2" d="M0-10 22 1 0 12-22 1Z"/>
+      <path fill="#cbb8a4" d="M-22 1 0 12v14L-22 15Z"/>
+      <path fill="#b39d86" d="M0 12 22 1v14L0 26Z"/>
+      <path stroke="#7d6a58" stroke-width="1.4" d="M-20 2v-25M20 2v-25M0 11v-22"/>
+      <path d="M0-38 26-25 0-12-26-25Z"/>
+      <path fill="#fffaf3" opacity=".55" d="M-17-29.5-8.5-34 0-29.5-8.5-25ZM0-21 8.5-25.5 17-21 8.5-16.5Z"/>
+      <path d="M-26-25 0-12v5L-26-20Z" opacity=".8"/>
+      <path d="M0-12 26-25v5L0-7Z" opacity=".65"/>
+      <circle cx="-8" cy="0" r="2.4" fill="#9b6bb3"/><circle cx="4" cy="4" r="2" fill="#d9a441"/><circle cx="10" cy="-1" r="2.2" fill="#6aa58a"/>
+    </g>
+    <g id="arbol">
+      <ellipse cx="0" cy="6" rx="9" ry="4" fill="#d8cdbf"/>
+      <path stroke="#7d6a58" stroke-width="2" d="M0 6v-8"/>
+      <circle cx="0" cy="-10" r="9" fill="#3f7d5c"/><circle cx="-3" cy="-13" r="4" fill="#5c9a76"/>
+    </g>
+  </defs>
+  <path fill="#f3ece3" d="M160 6 312 76 160 136 8 76Z"/>
+  <path fill="none" stroke="#e2d6c8" stroke-width="10" stroke-linecap="round" d="M60 98 260 48M84 52l170 64"/>
+  <path fill="none" stroke="#fffaf3" stroke-width="1.4" stroke-dasharray="3 5" d="M60 98 260 48M84 52l170 64"/>
+  <path fill="#e9e0d4" d="M160 62 180 72 160 82 140 72Z"/>
+  <circle cx="160" cy="70" r="5" fill="#a9c9d6"/>
+  <use href="#puesto" x="95" y="76" fill="#b32256"/>
+  <use href="#puesto" x="228" y="66" fill="#d46b1b"/>
+  <use href="#arbol" x="168" y="34"/>
+  <use href="#arbol" x="270" y="98"/>
+  <use href="#arbol" x="48" y="66"/>
+</svg>

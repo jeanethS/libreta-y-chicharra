@@ -23,6 +23,7 @@ export async function probarVistas() {
       const objetivo = doc.querySelector(selector).getBoundingClientRect()
       if (objetivo.bottom > limite || !objetivo.height)
         fallas.push(`${ancho}: ${selector} termina en ${Math.ceil(objetivo.bottom)}, límite ${limite}`)
+      probarMapa(doc, ancho, ruta)
       if (ancho === 320) await probarRegreso(doc)
       if (doc.documentElement.scrollWidth > ancho) fallas.push(`${ancho}: desborde horizontal`)
     }
@@ -30,6 +31,25 @@ export async function probarVistas() {
     marco.remove()
   }
   if (fallas.length) throw Error(fallas.join('\n'))
+}
+
+// El mapa lleva un enlace por puesto y solo aparece en la portada de escritorio.
+function probarMapa(doc, ancho, ruta) {
+  const mapa = doc.querySelector('#mapa')
+  if (!mapa) throw Error('Falta el mapa de la plaza')
+  const pines = [...mapa.querySelectorAll('a[href^="#/p/"]')]
+  const puestos = doc.querySelectorAll('.puestos section').length
+  const visible = Boolean(mapa.getBoundingClientRect().height)
+  if (ruta || ancho < 1010) {
+    if (visible) throw Error(`${ancho}${ruta}: el mapa no debe verse`)
+    return
+  }
+  if (!visible || pines.length !== puestos)
+    throw Error(`${ancho}: el mapa muestra ${pines.length} puestos de ${puestos}`)
+  for (const pin of pines) {
+    const caja = pin.getBoundingClientRect()
+    if (caja.height < 24 || !pin.textContent.trim()) throw Error(`${ancho}: pin ${pin.hash} sin nombre o muy chico`)
+  }
 }
 
 async function probarRegreso(doc) {
