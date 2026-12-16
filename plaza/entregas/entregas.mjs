@@ -85,3 +85,9 @@ export function crearRadar(reloj = () => Date.now()) {
     },
   };
 }
+
+export function rotulo({ punto, vencido, citas, recoleccion }) {
+  if (!punto) return vencido ? 'Vencido' : 'Sin publicar'
+  const confirmadas = citas.filter(c => c.estado === 'confirmada').length
+  return confirmadas + '/' + citas.length + ' citas confirmadas' + (recoleccion ? ' · Turno ' + recoleccion : '')
+}

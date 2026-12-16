@@ -17,32 +17,69 @@
 </style>
 <link rel="stylesheet" href="/publica/tema.css">
 
-<link rel="stylesheet" href="/publica/menu.css"><script type="module" src="/publica/menu.mjs"></script></head>
+<link rel="stylesheet" href="/publica/menu.css"><script type="module" src="/publica/menu.mjs"></script>
+<link rel="stylesheet" href="canal.css"></head>
 <body class="utilidad">
 <header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><a href="/">Plaza</a></header>
 
-<main>
-  <span class="demo">Demo local</span>
-  <h1>Radar del puesto</h1>
-  <p class="nota">Jornada de hoy en Xochimilco. Sin GPS: solo la referencia que tú escribes.</p>
-  <section aria-labelledby="t-punto"><h2 id="t-punto">Dónde estoy</h2><div id="tarjeta" aria-live="polite"></div></section>
-  <section aria-labelledby="t-form">
-    <h2 id="t-form">Actualizar punto</h2>
-    <label for="referencia">Referencia visual (sin personas)</label><input id="referencia" required>
+<main id="jornada">
+  <div class="canal">
+    <div class="encabezado">
+      <span>XOCHIMILCO · DEMO LOCAL</span>
+      <h1>Radar del puesto</h1>
+      <p id="rotulo"></p>
+    </div>
+    <div id="maqueta">
+      <canvas hidden aria-label="Canal de Xochimilco en miniatura"></canvas>
+      <a id="baliza" href="#referencia" aria-label="Editar punto de encuentro"></a>
+    </div>
+    <p class="escala">Sin GPS</p>
+    <div id="camara" hidden>
+      <button id="izq" aria-label="Girar a la izquierda">↶</button>
+      <button id="der" aria-label="Girar a la derecha">↷</button>
+      <button id="ampliar" aria-label="Acercar vista" aria-pressed="false">+</button>
+    </div>
+  </div>
+  <div class="paneles">
+  <section aria-labelledby="t-punto"><h2 id="t-punto">Dónde estoy</h2><div id="tarjeta" aria-live="polite"></div>
+  <details><summary>Editar punto</summary>
+    <label for="referencia">Referencia visual (sin personas)</label><input id="referencia" list="muelles" required>
+    <datalist id="muelles">
+      <option>Junto a la trajinera amarilla</option>
+      <option>Junto a la trajinera roja</option>
+      <option>Junto a la trajinera azul «Lupita»</option>
+      <option>Junto a la trajinera rosa</option>
+    </datalist>
+    <small>Elige una trajinera para ubicarla en el mapa. Las demás referencias se muestran al centro.</small>
     <label for="linea">Línea</label><input id="linea" required>
     <label for="direccion">Dirección</label><input id="direccion" required>
     <label for="vence">Me voy a las (hora local)</label><input id="vence" type="time" required>
-    <div class="fila"><button type="button" id="llegue">Activar radar</button><button type="button" id="retirar" class="sec">Apagar radar</button><button type="button" id="movi" class="sec">Me moví</button></div>
+    <button type="button" id="movi" class="sec">Me moví</button>
+  </details>
+    <div class="fila"><button type="button" id="llegue">Activar radar</button><button type="button" id="retirar" class="sec">Apagar radar</button></div>
     <p id="msg" class="msg" role="status"></p>
   </section>
+  <div>
   <section aria-labelledby="t-citas"><h2 id="t-citas">Citas de hoy</h2><ul id="citas"></ul></section>
+  <section aria-labelledby="t-avisos">
+    <h2 id="t-avisos">Aviso de cercanía</h2>
+    <details><summary>Enviar aviso</summary>
+    <label for="eta">Minutos para llegar</label><input id="eta" type="number" min="1" max="120">
+    <button id="llegada">Avisar tiempo estimado</button>
+    <label for="aviso">Mensaje (dura 90 s)</label><input id="aviso" value="Estoy a una cuadra">
+    <div class="fila"><button type="button" id="avisar">Avisar</button></div>
+    </details>
+    <p id="msg-aviso" class="msg" role="status"></p><ul id="avisos"></ul>
+  </section>
+  </div>
   <section aria-labelledby="t-ventanas">
-    <h2 id="t-ventanas">¿Coinciden las ventanas?</h2>
-    <div class="fila">
+    <h2 id="t-ventanas">Horarios y turnos</h2>
+    <p id="coincide" aria-live="polite"></p>
+    <details><summary>Comparar horarios</summary><div class="fila">
       <div><label for="a1">Puesto de</label><input id="a1" type="time" value="12:00"><label for="a2">a</label><input id="a2" type="time" value="13:00"></div>
       <div><label for="b1">Clienta de</label><input id="b1" type="time" value="12:30"><label for="b2">a</label><input id="b2" type="time" value="14:00"></div>
     </div>
-    <p id="coincide" aria-live="polite"></p>
+    </details>
     <h3>Recolección de una bolsa chica</h3>
     <label for="oferta">Turno ofrecido por la recolectora</label><input id="oferta" type="time" value="12:40">
     <p class="nota">Cada hora representa una oferta de prueba. Elige una dentro del horario común y antes de que termine.</p>
@@ -50,23 +87,17 @@
     <p id="turno"></p><p id="msg-turno" role="status"></p>
     <a href="../red/">Probar la entrega con recolectora</a>
   </section>
-  <section aria-labelledby="t-avisos">
-    <h2 id="t-avisos">Aviso de cercanía</h2>
-    <label for="eta">Minutos para llegar</label><input id="eta" type="number" min="1" max="120">
-    <button id="llegada">Avisar tiempo estimado</button>
-    <label for="aviso">Mensaje (dura 90 s)</label><input id="aviso" value="Estoy a una cuadra">
-    <div class="fila"><button type="button" id="avisar">Avisar</button></div>
-    <p id="msg-aviso" class="msg" role="status"></p><ul id="avisos"></ul>
-  </section>
+  </div>
   <div class="fila"><button type="button" id="adelantar" class="sec">Adelantar reloj 30 s</button></div>
 </main>
 <script type="module">
-  import { crearRadar, coincidencia } from './entregas.mjs';
+  import { crearRadar, coincidencia, rotulo } from './entregas.mjs';
 
   let desfase = 0;
   const reloj = () => Date.now() + desfase;
   const radar = crearRadar(reloj);
   const $ = (id) => document.getElementById(id);
+  let actualizarCanal
   const ultimo = {};
   const set = (id, html) => { if (ultimo[id] !== html) $(id).innerHTML = ultimo[id] = html; };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -74,7 +105,7 @@
   const aMs = (h) => { const d = new Date(reloj()); const [hh, mm] = h.split(':'); d.setHours(hh, mm, 0, 0); return +d; };
   const leer = () => ({ referencia: $('referencia').value, linea: $('linea').value, direccion: $('direccion').value, vence: $('vence').value === horaInicial ? p0.vence : aMs($('vence').value) });
 
-  const p0 = { referencia: 'Junto a la trajinera azul «Lupita»', linea: 'Tren Ligero, estación Xochimilco', direccion: 'Hacia el embarcadero Nuevo Nativitas', vence: Math.floor(reloj() / 60000) * 60000 + 3 * 3_600_000 };
+  const p0 = { referencia: $('muelles').options[2].value, linea: 'Tren Ligero, estación Xochimilco', direccion: 'Hacia el embarcadero Nuevo Nativitas', vence: Math.floor(reloj() / 60000) * 60000 + 3 * 3_600_000 };
   radar.agregarCita('Ana · 2 pares de aretes');
   radar.agregarCita('Lupe · collar de chaquira');
 
@@ -93,12 +124,17 @@
   }
 
   function pintar() {
-    const { punto, vencido, citas, avisos, recoleccion } = radar.estado();
+    const estado = radar.estado();
+    const { punto, vencido, citas, avisos, recoleccion } = estado;
+    const texto = rotulo(estado)
+    if ($('rotulo').textContent !== texto) $('rotulo').textContent = texto
+    $('maqueta').classList.toggle('encendido', Boolean(punto))
+    actualizarCanal?.(punto, [...$('muelles').options].findIndex(o => o.value === punto?.referencia))
     set('tarjeta', punto
       ? `<span class="estado activo">Activo</span><p><strong>${esc(punto.referencia)}</strong><br>${esc(punto.linea)} · ${esc(punto.direccion)}</p>
          <p class="nota">Versión ${punto.version} · actualizado ${hora(punto.actualizado)} · vence ${hora(punto.vence)}</p>`
       : `<span class="estado vencido">${vencido ? 'Vencido' : 'Sin publicar'}</span>
-         <p class="nota">${vencido ? 'Retiramos el punto. Tus citas y tu catálogo siguen aquí.' : 'Activa el radar para ensayar con un punto público.'}</p>`);
+         <p class="nota">${vencido ? 'Retiramos el punto. Tus citas y tu catálogo siguen aquí.' : esc($('referencia').value)}</p>`);
     set('citas', citas.map((c) => c.estado === 'confirmada'
       ? `<li>${esc(c.nombre)} <span class="estado activo">Confirmada</span></li>`
       : `<li>${esc(c.nombre)} <button type="button" class="sec" data-id="${c.id}">Reconfirmar</button></li>`).join(''));
@@ -107,6 +143,7 @@
       : '<li class="nota">Sin avisos vigentes.</li>');
     const c = ventana();
     $('llegue').disabled = Boolean(punto);
+
     for (const id of ['movi','retirar','avisar','llegada']) $(id).disabled = !punto;
     for (const id of ['a1','a2','b1','b2','oferta']) $(id).disabled = Boolean(recoleccion);
     $('asignar').disabled = !punto || !c || Boolean(recoleccion);
@@ -130,7 +167,15 @@
   $('avisar').onclick = () => intentar('msg-aviso', () => { radar.avisar($('aviso').value); return 'Aviso enviado. Vence en 90 s.'; });
   $('adelantar').onclick = () => { desfase += 30_000; pintar(); };
   for (const id of ['a1', 'a2', 'b1', 'b2']) $(id).oninput = pintar;
+  $('baliza').onclick = () => {
+    $('referencia').closest('details').open = true
+    $('referencia').focus()
+  }
   pintar();
+  import('./canal.mjs').then(({ canal }) => {
+    actualizarCanal = canal($('maqueta'), $('camara'))
+    pintar()
+  }).catch(() => { $('maqueta').querySelector('canvas').hidden = true })
   setInterval(pintar, 1000);
 </script>
 </body>
