@@ -34,6 +34,16 @@ async function prueba() {
       }
       if (vista === 'calculadora') {
         await page.fill('#token','prueba')
+        const ayuda = page.locator('.audio')
+        const acceso = ayuda.locator('a, summary')
+        await acceso.focus()
+        await page.keyboard.press('Enter')
+        assert.equal(await ayuda.locator('details[open]').count(),1,
+          'La calculadora debe explicar el acceso sin abrir una bocina sin clave')
+        assert.equal(page.context().pages().length,1)
+        assert.equal(await page.inputValue('#token'),'prueba')
+        await page.keyboard.press('Enter')
+        assert.equal(await ayuda.locator('details[open]').count(),0)
         const tecla = texto => page.locator('#teclas').getByRole('button',{name:texto,exact:true}).click()
         assert.equal(await page.locator('#teclas button').count(),12)
         for (const t of ['3','5','.','0','.','1','Borrar último carácter']) await tecla(t)
