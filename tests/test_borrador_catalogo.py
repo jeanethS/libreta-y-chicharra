@@ -21,15 +21,17 @@ class BorradorCatalogoTest(unittest.TestCase):
         self.foto.write_bytes(b'\xff\xd8\xff\xe0ejemplo\xff\xd9')
         self.args = ['--foto', str(self.foto), '--dictado', DICTADO]
 
-    def ejecutar(self, contenido=None, enviar=True, error=None):
+    def ejecutar(self, contenido=None, enviar=True, error=None, llave='clave-ficticia', raw=None):
         respuesta = MagicMock(status=200)
         respuesta.read.return_value = json.dumps({'choices': [{'finish_reason': 'stop',
             'message': {'content': contenido or json.dumps(BORRADOR)}}]}).encode()
+        if raw is not None:
+            respuesta.read.return_value = raw
         opener = MagicMock()
         opener.open.return_value.__enter__.return_value = respuesta
         opener.open.side_effect = error
         salida = io.StringIO()
-        with patch.dict(os.environ, {'INFRON_API_KEY': 'clave-ficticia'}, clear=True), \
+        with patch.dict(os.environ, {'INFRON_API_KEY': llave}, clear=True), \
                 patch.object(b.urllib.request, 'build_opener', return_value=opener), \
                 contextlib.redirect_stdout(salida), contextlib.redirect_stderr(salida):
             codigo = b.main(self.args + (['--enviar-ejemplo'] if enviar else []))
@@ -49,6 +51,16 @@ class BorradorCatalogoTest(unittest.TestCase):
         self.assertIn('Chicharra', req.get_header('User-agent'))
         self.assertNotIn('clave-ficticia', req.data.decode() + texto)
         self.assertEqual(opener.open.call_args.kwargs['timeout'], 20)
+        contenido = cuerpo['messages'][1]['content']
+        self.assertEqual(contenido[0]['text'], DICTADO)
+        self.assertTrue(contenido[1]['image_url']['url'].startswith('data:image/jpeg;base64,'))
+
+    def test_falta_clave_y_respuestas_excesivas_o_incompletas(self):
+        codigo, _, opener = self.ejecutar(llave='')
+        self.assertEqual(codigo, 1)
+        opener.open.assert_not_called()
+        for raw in [b'x' * 16385, b'{}', b'{', b'{"choices":[]}']:
+            self.assertEqual(self.ejecutar(raw=raw)[0], 1)
 
     def test_dictado_ambiguo_o_foto_invalida_no_envian(self):
         for dictado in ['Tengo varios pares', 'Tengo 3 pares a 0 pesos el par',
