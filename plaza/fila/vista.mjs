@@ -1,7 +1,19 @@
 import {leer, leerCaptura, textoDetectado, confirmar, liberar, saldo} from './fila.mjs'
 
 const el = id => document.getElementById(id)
+const rapido = new URLSearchParams(location.search).get('ejemplo') === 'rapido'
+const ejemploRapido = 'Luna: Yo\nSol: Yo\nNube: Mío\nFlor: Yo'
 let lote, inicio
+
+if (rapido) {
+  document.body.classList.add('rapida')
+  document.querySelector('h1').textContent = 'Prueba la fila'
+  document.querySelector('h1 + p').textContent = 'Ensayo local · Sin cuenta, mensajes ni pagos.'
+  el('texto').value = ejemploRapido
+  el('guia').hidden = el('avanzado').hidden = false
+  el('revision').textContent = 'Revisé estos turnos del ejemplo.'
+  el('borrador').append(el('impacto'))
+}
 
 function guardarImpacto() {
   const segundos = Math.ceil((performance.now() - inicio) / 1000)
@@ -47,7 +59,7 @@ function mostrar(mensaje = '') {
     agregar(item, 'small', pedido.pieza ? `Línea ${pedido.linea} · ${pedido.pieza} · ${pedido.texto}` : pedido.texto)
     const acciones = agregar(item, 'div', '')
     acciones.className = 'acciones'
-    if (version === 0) {
+    if (version === 0 && !rapido) {
       const tipo = agregar(acciones, 'select', '')
       tipo.setAttribute('aria-label', 'Decisión para ' + pedido.alias)
       for (const [valor, texto] of [['revisar','Revisar'],['pedido','Pide un par'],['omitir','Omitir']])
@@ -69,16 +81,16 @@ function mostrar(mensaje = '') {
         }
       }
     } else {
-      const nombres = {apartado:'Apartado', pedido:'En espera', liberado:'Liberado', omitir:'Omitido'}
-      agregar(acciones, 'span', nombres[pedido.estado])
+      const nombres = {apartado:'Apartado', pedido:version ? 'En espera' : 'Pide un par', liberado:'Liberado', omitir:'Omitido'}
+      agregar(acciones, 'span', nombres[pedido.estado]).className = version && pedido.estado === 'pedido' ? 'espera' : ''
       if (pedido.estado === 'apartado') {
         const boton = agregar(acciones, 'button', 'Liberar')
         boton.setAttribute('aria-label', 'Liberar apartado de ' + pedido.alias)
         boton.onclick = () => {
           if (confirm('¿Liberar el par de ' + pedido.alias + '?')) {
             liberar(lote, pedido.alias, version)
-            mostrar('Par liberado. Confirma de nuevo para pasar al siguiente turno.')
-            el('impacto').hidden = inicio === null
+            mostrar(rapido ? '' : 'Par liberado. Confirma de nuevo para pasar al siguiente turno.')
+            if (!rapido) el('impacto').hidden = inicio === null
           }
         }
       }
@@ -99,6 +111,31 @@ function actualizar() {
   el('respuestas').open = lote.dudas.length > 0
   el('confirmar').disabled = !el('orden').checked || pendientes > 0 || !pares
   el('confirmar').textContent = pendientes ? 'Revisa la fila antes de confirmar' : pares ? `Confirmar ${pares} de ${pedidos} solicitudes` : 'Sin apartados pendientes'
+  if (rapido) {
+    el('orden').closest('label').hidden = el('confirmar').hidden = !pares
+    el('resumen').textContent = `${pedidos} ${pedidos === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'}`
+    guiar()
+  }
+}
+
+function guiar() {
+  const flor = lote.fila.find(p => p.alias === 'Flor')
+  let paso, tarea, instruccion
+  if (!lote.eventos.length) {
+    [paso, tarea, instruccion] = ['Paso 1 de 3', 'Tres pares, cuatro pedidos', 'Revisa los turnos y confirma los primeros tres. Flor quedará en espera.']
+  } else if (flor.estado === 'pedido' && saldo(lote) === 0) {
+    [paso, tarea, instruccion] = ['Paso 2 de 3', 'Flor está en espera', 'Imagina que Luna cancela. Pulsa «Liberar» junto a Luna y acepta la cancelación.']
+  } else if (lote.fila.some(p => p.estado === 'pedido')) {
+    [paso, tarea, instruccion] = ['Paso 3 de 3', 'Hay un par libre', 'Revisa el siguiente turno y confirma de nuevo para pasarle el par a Flor.']
+  } else if (flor.estado === 'apartado') {
+    [paso, tarea, instruccion] = ['Ensayo completo', 'Flor ya tiene su apartado', 'El par liberado llegó al siguiente turno. Puedes ver el tiempo y las acciones de este ensayo.']
+  } else {
+    [paso, tarea, instruccion] = ['Ensayo completo', 'No quedan turnos en espera', 'Puedes revisar el historial, ver el impacto o reiniciar el ejemplo.']
+  }
+  el('impacto').hidden = inicio === null || lote.fila.some(p => p.estado === 'pedido')
+  el('paso').textContent = paso
+  el('tarea').textContent = tarea
+  el('instruccion').textContent = instruccion
 }
 
 const foto = el('foto'), previa = el('previa'), extraido = el('extraido')
@@ -184,16 +221,16 @@ el('orden').onchange = actualizar
 el('confirmar').onclick = () => {
   lote.dudas = []
   confirmar(lote, lote.eventos.length)
-  mostrar('Apartados simulados. La confirmación privada sigue pendiente.')
-  el('impacto').hidden = inicio === null
-  el('registro').open = true
+  mostrar(rapido ? '' : 'Apartados simulados. La confirmación privada sigue pendiente.')
+  if (!rapido) el('impacto').hidden = inicio === null
+  el('registro').open = !rapido
 }
 el('reinicio').onclick = () => {
   if (confirm('¿Borrar el ensayo y volver al ejemplo?')) {
     try { sessionStorage.removeItem('plaza.impacto.v1') } catch {}
     el('impacto').hidden = true
     el('pieza').value = 'A1'
-    el('texto').value = el('texto').defaultValue
+    el('texto').value = rapido ? ejemploRapido : el('texto').defaultValue
     cargar()
   }
 }
