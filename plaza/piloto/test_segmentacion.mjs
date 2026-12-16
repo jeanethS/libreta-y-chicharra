@@ -48,3 +48,26 @@ test('un bloque de otro color pegado no tiñe la pieza',()=>{
   assert.match(s.nombre,/rojo/)
   assert.doesNotMatch(s.nombre,/azul/)
 })
+
+function aro(f,cx,cy,radio,color,grosor=14) {
+  const r = radio+grosor
+  for (let y=cy-r;y<=cy+r;y++) for (let x=cx-r;x<=cx+r;x++)
+    if (Math.abs(Math.hypot(x-cx,y-cy)-radio)<grosor/2) f.data.set([...color,255],4*(y*f.width+x))
+}
+
+test('un collar grande en una foto de celular conserva su forma',()=>{
+  for (const [w,h,radio,dx] of [[1050,1400,200,0],[1050,1400,300,0],[1400,1050,230,60],[1400,1050,400,0]]) {
+    const f = lienzo(w,h)
+    aro(f,w/2,h/2,radio,[200,150,40])
+    const s = sugerir(f,en(w/2+dx,h/2,f))
+    assert.equal(s.categoria,'collar',`radio ${radio} en ${w}x${h}`)
+    assert.match(s.nombre,/amarillo/)
+  }
+})
+
+test('cuatro piezas alrededor de un hueco grande no son un collar',()=>{
+  const f = lienzo(1050,1400)
+  for (const [x,y,color] of [[200,660,[200,40,40]],[770,660,[40,40,200]],[485,380,[40,160,60]],[485,940,[200,150,40]]])
+    cuadro(f,x,y,80,color)
+  assert.equal(sugerir(f,en(525,700,f)).categoria,'otra')
+})
