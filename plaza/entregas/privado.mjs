@@ -6,10 +6,13 @@ const lista=radar.querySelector('ul')
 const estado=radar.querySelector('[role=status]')
 const boton=radar.querySelector('button')
 const avisos=new Map([['cerca','Cerca'],['en_camino','En camino'],['llegue','Ya llegué']])
-let consulta
+let consulta, sesionActual
 
 function limpiar(){
   consulta?.abort()
+  consulta=null
+  sesionActual=null
+  boton.disabled=false
   lista.replaceChildren()
   estado.textContent=''
   radar.hidden=true
@@ -18,7 +21,9 @@ function limpiar(){
 async function actualizar(){
   const token=sessionStorage.getItem('sesion')
   if(!token || document.hidden) return limpiar()
-  if(consulta && !consulta.signal.aborted) return
+  if(sesionActual && sesionActual!==token) limpiar()
+  if(consulta) return
+  sesionActual=token
   radar.hidden=false
   boton.disabled=true
   const tarea=consulta=new AbortController()
@@ -31,7 +36,8 @@ async function actualizar(){
     })
     if(!respuesta.ok) throw Error()
     const filas=proyectar(await respuesta.json())
-    if(tarea.signal.aborted || token!==sessionStorage.getItem('sesion')) return
+    if(tarea.signal.aborted) return
+    if(token!==sessionStorage.getItem('sesion')) return limpiar()
     lista.replaceChildren(...filas.map(({puesto,pieza,pedido})=>{
       const fila=document.createElement('li')
       const aviso=document.createElement('b')
@@ -61,6 +67,9 @@ function vencer(){
 }
 boton.onclick=actualizar
 document.addEventListener('visibilitychange',actualizar)
+window.addEventListener('storage',e=>{
+  if(e.storageArea===sessionStorage && sesionActual && sesionActual!==sessionStorage.getItem('sesion')) limpiar()
+})
 window.addEventListener('pagehide',limpiar)
 window.addEventListener('pageshow',e=>{ if(e.persisted) actualizar() })
 setInterval(vencer,1000)

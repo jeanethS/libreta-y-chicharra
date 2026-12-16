@@ -27,9 +27,19 @@ export async function probarRadar(){
     }
     await refrescar()
     if(!zona.textContent.includes('Anillo') || !zona.textContent.includes('Cerca')) throw Error('Falta la llegada')
+    const consultar=w.fetch
+    let responder
+    w.fetch=()=>new Promise(resolve=>{responder=resolve})
+    boton.click()
+    sessionStorage.setItem('sesion','otra')
+    responder(w.Response.json(datos))
+    await listo()
+    if(zona.textContent.includes('Anillo')) throw Error('El radar conservó entregas de otra sesión')
+    w.fetch=consultar
+    sessionStorage.setItem('sesion','ficticia')
     pedido.vence=1
     await refrescar()
-    if(zona.textContent.includes('Cerca')) throw Error('Aviso vencido')
+    if(!zona.textContent.includes('Anillo') || zona.textContent.includes('Cerca')) throw Error('Aviso vencido')
     w.fetch=async()=>new w.Response('',{status:403})
     await refrescar()
     if(zona.textContent.includes('Anillo')) throw Error('El radar conservó datos sin acceso')
