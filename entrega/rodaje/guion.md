@@ -29,13 +29,13 @@ Un solo video para el jurado · 2 min 48 s · 12 s de margen
 
 ### 00:23 a 00:37 · De la mesa al puesto 3D
 
-**Jeaneth** · «Así se ve mi puesto en 3D. La lona me señala posibles faltantes. Y aquí puedo abrir una malla de LiDAR. Esta es de ejemplo.»
+**Jeaneth** · «Así se ve mi puesto en 3D. Le marco qué faltó y la lona prueba si conviene ajustar la detección. Esta malla del visor LiDAR es de ejemplo.»
 
-**Imagen.** Girar Casa Luna, mostrar la comparación de existencias y la lona. Marcar una corrección. Abrir el visor OBJ, activar «Ver malla» y girar la geometría.
+**Imagen.** Girar Casa Luna, mostrar la comparación de existencias y la lona. Mostrar cómo se registra una corrección. El umbral solo cambia si hay al menos dos ejemplos y mejora la validación. Abrir el visor OBJ, activar «Ver malla» y girar la geometría.
 
 **Rótulos por toma.** Three.js · Relieve estimado por foto. Lona · Comparación visual y calibración. Visor LiDAR · OBJ de ejemplo.
 
-**Si capturaron una malla real.** Sustituir las dos últimas frases por «Escaneé mi mesa con el LiDAR del iPhone y abrí la malla aquí». Mostrar la captura de ARKit y el OBJ correspondiente. Si usan la malla incluida, conservar «Ejemplo sintético · Sin escaneo». Mostrar el giroscopio solo si se ve responder al dispositivo físico.
+**Si capturaron una malla real.** Sustituir la última frase por «Escaneé mi mesa con el LiDAR del iPhone y abrí la malla aquí». Mostrar la captura de ARKit y el OBJ correspondiente. Si usan la malla incluida, conservar «Ejemplo sintético · Sin escaneo». Mostrar el giroscopio solo si se ve responder al dispositivo físico.
 
 ### 00:37 a 00:52 · La compradora recorre Plaza
 
@@ -47,13 +47,13 @@ Un solo video para el jurado · 2 min 48 s · 12 s de margen
 
 ### 00:52 a 01:09 · Cuatro solicitudes y tres pares
 
-**Gio** · «En el grupo escribí “mío”. Estoy como Flor y quedé cuarta.»
+**Gio** · «Yo soy Flor. Escribí “mío” y quedé cuarta en la fila.»
 
 **Jeaneth** · «Pego los comentarios, reviso el orden y confirmo los tres primeros. Luna acaba de cancelar. Libero su par, reviso quién sigue… y ahora sí, Flor, es tuyo.»
 
-**Imagen.** Mostrar la fila del ejercicio de principio a fin. Luna, Sol y Nube tienen apartado. Flor espera. Pulsar «Liberar» en Luna, revisar otra vez y confirmar a Flor. Cortar a una prueba aislada de dos teléfonos solicitando la última pieza. Solo uno la obtiene.
+**Imagen.** Mostrar la fila del ejercicio de principio a fin. Luna, Sol y Nube tienen apartado. Flor espera. Pulsar «Liberar» en Luna, revisar otra vez y confirmar a Flor. Cortar a la prueba local de dos compradoras en sesiones de Chrome que solicitan la última pieza. Solo una la obtiene.
 
-**Rótulos.** Fila de ejemplo · La vendedora confirma. Prueba simultánea · Una última pieza, un apartado.
+**Rótulos.** Fila de ejemplo · La vendedora confirma. Chrome y Moto · Una última pieza, un apartado.
 
 ### 01:09 a 01:23 · Si la venta empieza en el chat
 
