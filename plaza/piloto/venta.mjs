@@ -37,6 +37,11 @@ export function mostrarVenta(guia, sesion, datos, mio) {
     <div class="cabVenta"><small>${paso<4 ? 'PASO '+paso+' DE 3' : 'MI PUESTO'} · BETA</small>
     <a href="/">Volver a la plaza</a></div>
     <h1></h1><p>${texto}</p>
+    ${paso===4 ? `<div class="inventario">
+      <span><b>${mio.piezas.length}</b>Fichas</span>
+      <span><b>${mio.piezas.reduce((total,p)=>total+p.disponibles,0)}</b>Unidades libres</span>
+      <span><b>${apartados}</b>Apartados activos</span>
+    </div>` : ''}
     ${acciones ? '<div class="accionesVenta">'+acciones+'</div>' : ''}
     <p class="notaVenta">Sin cobros en la beta. Puedes publicar y recibir apartados sin vincular tu banco.</p></div>`
   guia.querySelector('h1').textContent = titulo

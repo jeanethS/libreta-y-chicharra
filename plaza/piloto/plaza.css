@@ -108,24 +108,24 @@ dialog.lote :is(input,select,button):focus-visible{outline:3px solid var(--vino)
 #vender .notaVenta{border-top:1px solid #ffffff45;padding-top:1rem;font-size:.925rem;margin:1rem 0 0}
 #vender button{margin:0;background:var(--light);color:var(--vino);border-color:var(--light)}
 #vender button+button{background:transparent;color:var(--light)}
-#vender :focus-visible,.ensayo a:focus-visible{outline-color:var(--light)}
+#vender :focus-visible{outline-color:var(--light)}
 #vender button:hover{background:var(--accent);color:var(--t)}
 #vender output:empty{display:none}
 .apartados{scroll-margin-top:2rem}
 
 .escena{
   display:grid;grid-template-columns:1fr 1fr;margin-top:clamp(14px,1.7vw,25px);
-  background:var(--banner);color:var(--light);border-radius:var(--radius);overflow:hidden
+  background:var(--lino);color:var(--t);border-radius:18px;overflow:hidden;border:1px solid #dfd9ca
 }
-.relato{padding:clamp(26px,3.65vw,58px);align-self:center}
-.relato h1{margin:0;max-width:12ch;font-size:clamp(2.45rem,5.1vw,4.9rem);line-height:1.01}
+.relato{padding:clamp(24px,3vw,44px);align-self:center}
+.relato h1{margin:0;max-width:16ch;font-size:clamp(2.4rem,4.55vw,4.6rem);line-height:1.01}
 .relato p{margin:1em 0 1.25em;font-size:clamp(1rem,1.35vw,1.23rem);max-width:42ch;text-wrap:pretty}
-.relato .avisoDemo{font-size:.9rem;color:var(--accent);margin:1em 0 0;max-width:none}
+.relato .avisoDemo{font-size:.9rem;color:var(--s);margin:1em 0 0;max-width:none}
 .ensayo{display:flex;align-items:center;gap:4px clamp(16px,2vw,32px);flex-wrap:wrap}
-.ensayo a{display:inline-flex;align-items:center;min-height:46px;color:var(--light);text-decoration:none}
+.ensayo a{display:inline-flex;align-items:center;min-height:46px;color:var(--t);text-decoration:none}
 .ensayo svg{width:18px;height:18px;margin-right:5px;fill:currentColor}
-.ensayo a:first-child{background:var(--light);color:var(--t);padding:0 1.35em;border-radius:2rem}
-.ensayo a:first-child:hover{background:var(--accent)}
+.ensayo a:first-child{background:var(--vino);color:white;padding:0 1.35em;border-radius:2rem}
+.ensayo a:first-child:hover{background:var(--t)}
 .ensayo a:last-child:hover{text-decoration:underline}
 .escena figure{position:relative;margin:0}
 .escena img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;border-radius:0}
@@ -157,3 +157,34 @@ dialog.lote :is(input,select,button):focus-visible{outline:3px solid var(--vino)
   .ensayo a{transition:background-color .18s,transform .18s}
   .ensayo a:active{transform:scale(.98)}
 }
+
+.inventario{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.inventario span{padding:10px 4px;background:#ffffff12;text-align:center;border-radius:10px;font-size:.87rem}
+.inventario b{display:block;font:520 1.75rem var(--type);font-variant-numeric:tabular-nums;color:var(--accent)}
+
+.origen{display:block;color:var(--arcilla);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;font-weight:650;margin-bottom:14px}
+.relato h1 em{display:block;font-weight:420}
+.escena figcaption{border-radius:10px;box-shadow:var(--sombra)}
+.espacios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0 4px}
+.espacios a{
+  display:flex;align-items:center;gap:clamp(10px,1.5vw,24px);border-radius:14px;min-width:0;
+  background:#fffdf8;box-shadow:var(--sombra);border:1px solid #dfd9ca;padding:14px;
+  text-decoration:none;color:var(--s);font-size:.92rem;font-weight:450
+}
+.espacios a:last-child{background:var(--vino);color:var(--light);border-color:var(--vino)}
+.espacios svg{stroke:#60442e;stroke-width:1.4;stroke-linejoin:round;fill:none;width:24%;flex:none}
+.espacios strong{display:block;font:510 clamp(1.2rem,1.85vw,1.65rem)/1.1 var(--type);letter-spacing:-.04em;color:var(--t);margin-bottom:6px}
+.espacios a:last-child strong{color:white}
+.espacios a:hover{border-color:var(--oro)}
+@media(prefers-reduced-motion:no-preference){
+  .espacios a{transition:transform .22s,box-shadow .22s}
+  .espacios a:hover{transform:translateY(-3px);box-shadow:0 7px 16px #44362219}
+}
+@media(max-width:760px){
+  .origen{margin-bottom:8px;font-size:.68rem}
+  .espacios{gap:6px}
+  .espacios a{flex-direction:column;padding:8px 4px;gap:6px;text-align:center;font-size:0}
+  .espacios svg{width:58px}
+  .espacios strong{font:630 .85rem/1.2 Instrument,system-ui;letter-spacing:0;text-wrap:balance}
+}
+@media(max-width:550px){#mapa .maqueta span{font-size:.72rem;padding:.1rem .35rem}}

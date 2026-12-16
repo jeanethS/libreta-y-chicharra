@@ -21,6 +21,9 @@ export async function probarTema() {
             if (texto.getClientRects().length!==1) throw Error('Se corta '+enlace.textContent+' en '+ruta)
           }
         }
+        if(ancho===1280 && ruta==='/tarjetas/' &&
+            d.querySelector('#t3').getBoundingClientRect().top>d.querySelector('#piezas').closest('section').getBoundingClientRect().bottom)
+          throw Error('Los movimientos quedaron debajo de la bolsa')
         const mas=barra.querySelector('button')
         mas.click()
         if (!d.querySelector('#atajos:popover-open a[href="/#mapa"]')) throw Error('Falta el mapa en '+ruta)
