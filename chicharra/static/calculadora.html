@@ -6,8 +6,8 @@
 <style>
 *{box-sizing:border-box}
 html{background:#faf8f3;color:#112f28;font:16px/1.45 system-ui,sans-serif;accent-color:#123e32}
-body{max-width:66rem;margin:auto;padding:0 clamp(14px,4vw,40px) 32px;overflow-wrap:anywhere}
-header{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid #d5dcd4;margin-bottom:clamp(16px,4vw,44px)}
+body{max-width:80rem;margin:auto;padding:0 clamp(14px,4vw,40px) 32px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid #d5dcd4;margin-bottom:18px}
 header strong{font:600 1.9rem Georgia,serif;letter-spacing:-.06em}
 small{font-weight:650;color:#52665c;font-size:.8rem}
 h1,h2{font:normal clamp(2.1rem,5vw,3.3rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:0 0 12px}
@@ -17,33 +17,42 @@ button{min-height:46px;cursor:pointer;border:none;border-radius:12px;padding:10p
 button:active{transform:translateY(1px)}
 button:disabled{cursor:wait;opacity:.7}
 :focus-visible{outline:3px solid #a66614;outline-offset:3px}
-main{display:grid;gap:clamp(16px,3vw,40px);align-items:start}
-section,aside{min-width:0;padding:clamp(16px,3vw,30px);border-radius:20px}
-@media(min-width:740px){main{grid-template-columns:1fr 1fr}}
-
-body{max-width:60rem}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,1.15fr) minmax(0,1fr);gap:clamp(18px,3vw,48px);padding:clamp(20px,3.4vw,52px);background:radial-gradient(ellipse at 67% 28%,#255949,#0c372d 68%);border-radius:20px;color:#fffcf1}
+section,aside{min-width:0}
+aside{display:flex;flex-direction:column;gap:16px}
+.ficha,section{padding:clamp(16px,1.7vw,28px);background:#ffffff0e;border:1px solid #ffffff24;border-radius:16px}
+.ficha p{color:#e1ede6;margin:6px 0 18px;font-size:.94rem}
+.ficha h2{font-size:1.45rem}
+section{background:#ffffff12}
+h1{text-align:center;font-size:clamp(2rem,3.4vw,3.1rem)}
 label{display:block;font-weight:600;margin:14px 0 6px}
 input,button{width:100%}
-input{padding:12px;border:1px solid #859b8f;border-radius:10px}
-aside{background:white;border:1px solid #deddd4}
-section{background:linear-gradient(155deg,#184938,#08271f);color:#faf8f3;box-shadow:0 10px 24px #0c291b19}
-section :focus-visible{outline-color:#f1cd7b}
-section label{margin-top:0}
+input{min-width:0;padding:12px;border:1px solid #859b8f;border-radius:10px}
+main :focus-visible{outline-color:#ffdc92}
+section label{margin:0}
 button{background:#123e32;color:white}
 button:hover{background:#1c5946}
-#cobro>button{background:#e5bb68;color:#112f28;font-size:1.1rem}
-#cobro>button:hover{background:#f9d38c}
+#cobro>button{background:#06291f;color:white;font-size:1.05rem}
+#cobro>button:hover{background:#001f18}
+.audio{display:flex;flex-direction:column}
+.audio a{margin-top:auto;border:1px solid #f5dfab88;color:#ffedc3;border-radius:12px;text-decoration:none;display:grid;place-items:center;font-weight:600;min-height:46px}
+.audio a:hover{background:#ffffff12}
+.altavoz{width:100%;margin:auto;display:grid;place-items:center;position:relative;min-height:216px;isolation:isolate}
+.altavoz::before{content:"";position:absolute;width:100%;height:78px;background:repeating-linear-gradient(90deg,#95dac6 0 1px,transparent 1px 4px);mask-image:radial-gradient(ellipse,#000 40%,transparent 72%)}
+.altavoz i{position:relative;width:100px;height:158px;border-radius:50% / 14%;background:radial-gradient(#061411 1px,transparent 1px) 0 0/4px 4px,linear-gradient(90deg,#111b1a,#43504b 28%,#192723 66%,#050f0d);box-shadow:inset 0 -10px 7px #071713,0 20px 18px -6px #021b14}
+.altavoz i::before{content:"";position:absolute;inset:0 0 auto;height:25%;border-radius:50%;background:linear-gradient(145deg,#455751,#142422);border-bottom:3px solid #83e2cb;box-shadow:0 3px 7px #6edbb972,inset 0 2px 3px #8aa399}
 .importe{background:#082119;border-radius:12px;display:flex;align-items:center;padding-left:14px;font:2rem Georgia,serif;color:#ffdb91}
 #monto{min-width:0;font:500 clamp(1.7rem,5vw,2.65rem) system-ui;text-align:right;color:#fff;letter-spacing:-.04em;font-variant-numeric:tabular-nums;background:none;border:0}
 #monto::placeholder{color:#bacebd}
 #teclas{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}
 #teclas button{background:#ffffff14;border:1px solid #ffffff30;box-shadow:0 2px 0 #031d16;font-size:1.35rem;font-weight:500}
-#teclas button:hover{background:#ffffff2b}
+#teclas button:last-child{background:#deb867;color:#112f28}
+#teclas button:hover{filter:brightness(1.2);border-color:#f3dfae}
 #teclas button:active{background:#f9d38c;color:#082119;box-shadow:none}
 .importe-titulo{display:flex;align-items:baseline;justify-content:space-between}
 #limpiar{width:auto;font-size:.9rem;background:none;color:#ffe0a4;padding:0 4px;text-decoration:underline}
-#ver-corte{background:white;color:#123e32;border:1px solid #123e32;margin-top:16px}
-#ver-corte:hover{background:#e2eddf}
+#ver-corte{border:1px solid #ffffff60;margin-top:12px}
+#ver-corte:hover{background:#255949}
 pre{white-space:pre-wrap;font:inherit}
 pre:not(:empty){padding:16px;background:#e2eddf;border-radius:12px}
 #respuesta:empty{margin:0}
@@ -53,25 +62,42 @@ dialog{width:min(28rem,94%);padding:clamp(16px,5vw,32px);color:inherit;border:0;
 dialog::backdrop{background:#fbfaf5}
 #totales{font-variant-numeric:tabular-nums;line-height:1.85}
 #totales::first-line{font-weight:700}
-@media(max-width:739px){
-  body{max-width:32rem}
-  aside{padding:0;border:0;background:none}
-  h1{margin-bottom:4px}
-  p{margin:0;font-size:.92rem}
-  #teclas{margin:10px 0;gap:7px}
-  #teclas button{padding:6px}
+@media(max-width:979px){
+ main{grid-template-columns:minmax(0,1fr) minmax(310px,1.2fr);align-items:start}
+ section{grid-area:1/2/3/3}
+ .altavoz{display:none}
+}
+@media(max-width:689px){
+ body{max-width:34rem;padding-inline:8px}
+ main{grid-template-columns:1fr;gap:12px;padding:12px}
+ header{margin:0;padding:9px 8px}
+ header strong{font-size:1.5rem}
+ section{grid-area:auto}
+ .ficha,section{padding:12px}
+ .ficha h2,h1{font-size:1.45rem;text-align:left;margin:0}
+ .ficha p{font-size:.86rem;margin-bottom:6px}
+ .acceso h2,.seguridad h2{display:none}
+ .seguridad{background:none;padding:0 6px;border:0}
+ .seguridad p{margin:0}
+ .acceso label{margin:0 0 4px}
+ #ver-corte{margin-top:6px}
+ #teclas{margin:8px 0;gap:7px}
+ #teclas button{padding:5px}
 }
 </style>
 <header><strong>Chicharra</strong><small>Mi puesto</small></header>
 <main>
 <aside>
-<h1>Cobrar</h1>
-<p>Acceso privado del puesto. Cada cobro requiere tu código de confirmación.</p>
+<div class="ficha acceso">
+<h2>Mi puesto</h2>
 <label for="token">Clave de acceso del puesto</label>
 <input id="token" type="password" autocomplete="off">
 <button type="button" id="ver-corte">Ver corte de hoy</button>
+</div>
+<div class="ficha seguridad"><h2>Confirmación</h2><p>Revisa el monto antes de generar el QR. Cada cobro requiere tu código de confirmación.</p></div>
 </aside>
 <section>
+<h1>Cobrar</h1>
 <form id="cobro">
   <div class="importe-titulo">
     <label for="monto">Monto en pesos</label>
@@ -89,6 +115,12 @@ dialog::backdrop{background:#fbfaf5}
   <button type="submit">Revisar cobro</button>
 </form>
 </section>
+<aside class="ficha audio">
+<h2>Bocina del puesto</h2>
+<p>Escucha los pagos confirmados o usa el modo discreto para omitir el monto.</p>
+<div class="altavoz" aria-hidden="true"><i></i></div>
+<a href="/bocina" target="_blank" rel="noopener noreferrer">Abrir bocina ↗</a>
+</aside>
 </main>
 <pre id="respuesta" role="status" aria-live="polite"></pre>
 <img id="qr" alt="QR para pagar este cobro" hidden>
