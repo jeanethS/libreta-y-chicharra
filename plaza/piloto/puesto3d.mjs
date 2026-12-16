@@ -1,4 +1,5 @@
 import * as T from '/piloto/three.module.js'
+import {muestrear, relieve, aviso} from './relieve.mjs'
 
 const pi=Math.PI
 const rad=T.MathUtils.degToRad
@@ -179,7 +180,7 @@ export function crearPuesto(canvas,foto,ejemplo,fallo){
     for(let i=-4;i<=4;i++) caja(poste,lado*2.33,.5,i*.29,.07,.91,.279)
     caja(nogal,lado*2.33,.15,1.35,.1,.17,.1)
   }
-  let pared,mesa
+  let pared,mesa,altura=null,ultimoCorte
   if(ejemplo){
     caja(lino,0,2.3,-1.39,4.7,2.51,.1)
     for(let i=-5;i<=5;i++) caja(poste,.42*i,2.3,-1.46,.41,2.54,.12)
@@ -236,11 +237,19 @@ export function crearPuesto(canvas,foto,ejemplo,fallo){
       }
     }
   }else{
+    try{
+      const mini=document.createElement('canvas')
+      mini.width=32
+      mini.height=24
+      const g=mini.getContext('2d',{willReadFrequently:true})
+      g.drawImage(foto,0,0,32,24)
+      altura=muestrear(g.getImageData(0,0,32,24))
+    }catch{altura=null}
     const recorte=()=>{
       const t=new T.CanvasTexture(foto)
       t.colorSpace=T.SRGBColorSpace
       t.anisotropy=4
-      return objeto(new T.PlaneGeometry(4.6,2.6),t,0,0,0)
+      return objeto(new T.PlaneGeometry(4.6,2.6,altura?31:1,altura?23:1),t,0,0,0)
     }
     pared=recorte()
     pared.position.set(0,2.38,-1.3)
@@ -257,6 +266,22 @@ export function crearPuesto(canvas,foto,ejemplo,fallo){
       pared.material.map.offset.y=1-f
       pared.material.map.repeat.y=f
       mesa.material.map.repeat.y=1-f
+      if(altura && ultimoCorte!==f){
+        ultimoCorte=f
+        const subir=(malla,esPared)=>{
+          const pos=malla.geometry.attributes.position
+          for(let i=0;i<pos.count;i++){
+            const vg=pos.getY(i)/2.6+.5
+            const s=esPared?f*(1-vg):1-(1-f)*vg
+            pos.setZ(i, relieve(altura, pos.getX(i)/4.6+.5, s)*.14)
+          }
+          pos.needsUpdate=true
+          malla.geometry.computeVertexNormals()
+        }
+        subir(pared,true)
+        subir(mesa,false)
+        render.shadowMap.needsUpdate=true
+      }
     }
     const r=rad(giro), a=rad(angulo)
     camara.position.set(-12*Math.sin(r)*Math.cos(a),2+12*Math.sin(a),12*Math.cos(r)*Math.cos(a))
@@ -266,11 +291,21 @@ export function crearPuesto(canvas,foto,ejemplo,fallo){
     ctx.resetTransform()
     ctx.clearRect(0,0,canvas.width,canvas.height)
     ctx.drawImage(visor,0,0)
+    if(altura){
+      ctx.font='600 22px sans-serif'
+      ctx.fillStyle='#123e32'
+      ctx.fillText(aviso, 24, canvas.height-28)
+    }
     return (u,v)=>{
       const y=v/10000, p=new T.Vector3((u/10000-.5)*4.6,1.08,-1.3)
       if(y<f || f===1) p.y+=2.6*(1-y/f)
       else p.z+=2.6*(y-f)/(1-f)
       if(ejemplo && v===7500) p.set(p.x,.74,1.48)
+      if(altura){
+        const h=relieve(altura, u/10000, y)*.14
+        if(y<f || f===1) p.z+=h
+        else p.y+=h
+      }
       p.project(camara)
       return [(1+p.x)*50,(1-p.y)*50]
     }
