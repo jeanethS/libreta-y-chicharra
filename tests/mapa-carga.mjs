@@ -1,4 +1,4 @@
-// Requiere Playwright y Chrome: node --test plaza/piloto/mapa.carga.test-browser.mjs
+// Requiere Playwright y Chrome: node --test tests/mapa-carga.mjs
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const require=createRequire(import.meta.url)
 const { chromium }=require('playwright')
-const plaza=fileURLToPath(new URL('../',import.meta.url))
+const plaza=fileURLToPath(new URL('../plaza/',import.meta.url))
 let server, browser, base
 
 before(async()=>{
