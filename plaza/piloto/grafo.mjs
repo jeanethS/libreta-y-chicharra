@@ -14,14 +14,18 @@ function piezaDe(puesto, pedido) {
 export function proyectar(datos) {
   const puestos = Array.isArray(datos?.puestos) ? datos.puestos : []
   const pedidos = Array.isArray(datos?.pedidos) ? datos.pedidos : []
-  const porPuesto = new Map()
+  const porTenant = new Map()
   for (const puesto of puestos) {
-    if (puesto && typeof puesto.id === 'string' && !porPuesto.has(puesto.id)) porPuesto.set(puesto.id, puesto)
+    if (!puesto || typeof puesto.id !== 'string') continue
+    const tenant = puesto.tenant ?? null
+    if (!porTenant.has(tenant)) porTenant.set(tenant, new Map())
+    const porPuesto = porTenant.get(tenant)
+    if (!porPuesto.has(puesto.id)) porPuesto.set(puesto.id, puesto)
   }
   const filas = []
   for (const pedido of pedidos) {
     if (!pedido || pedido.estado !== 'confirmado' || typeof pedido.puesto !== 'string') continue
-    const puesto = porPuesto.get(pedido.puesto)
+    const puesto = porTenant.get(pedido.tenant ?? null)?.get(pedido.puesto)
     if (!puesto || !mismoTenant(puesto, pedido)) continue
     const pieza = piezaDe(puesto, pedido)
     if (!pieza) continue
