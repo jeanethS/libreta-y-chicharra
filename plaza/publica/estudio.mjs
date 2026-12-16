@@ -33,18 +33,25 @@ carrusel($('.feature'), especiales, i => {
 $('.story').onclick = e => {
   if (e.target.closest('.copy') && !e.target.closest('button')) $('.actual .lead').click()
 }
-$('nav').innerHTML = categorias.map(c => `<button data-cat="${c}">${c}</button>`).join('')
+$('nav').innerHTML = categorias.map(c =>
+  `<button data-cat="${c}">${c} <small>${buscar(c, '', '').length}</small></button>`).join('')
 function mostrar() {
   const lista = buscar(categoria, consulta, puesto)
   $('.feature').hidden = categoria !== 'Todo' || !!consulta || !!puesto
   for (const b of $('nav').children) b.setAttribute('aria-pressed', b.dataset.cat === categoria)
   $('#status').textContent = lista.length + (lista.length === 1 ? ' pieza' : ' piezas')
-  if (consulta || puesto) $('#status').insertAdjacentHTML('beforeend', ' <button data-do="limpiar">Quitar filtros ×</button>')
-  $('main').innerHTML = lista.map(p => `<button class="card" data-id="${productos.indexOf(p)}">
+  if (consulta || puesto || categoria !== 'Todo') $('#status').insertAdjacentHTML('beforeend', ' <button data-do="limpiar">Quitar filtros ×</button>')
+  $('main').innerHTML = lista.map(p => `<article class="card"><button class="ver" data-id="${productos.indexOf(p)}">
     ${foto(p)}<span class="row">${p.puesto}</span><span class="name">${p.nombre}</span><small>${p.nota}</small>
-    <strong>${dinero(p.precio)}${estadoBolsa(p)}</strong></button>`).join('') ||
+    <strong>${dinero(p.precio)}${estadoBolsa(p)}</strong></button>${accionCard(p)}</article>`).join('') ||
     '<p>No hay piezas con esos filtros. <button data-do="limpiar">Ver todo</button></p>'
   $('.count').textContent = $('#total').textContent = bolsa.size
+}
+function accionCard(p) {
+  if (!disponible(p)) return ''
+  const en = bolsa.has(p)
+  return `<button class="sumar" data-sumar="${productos.indexOf(p)}" aria-label="${en ? 'Ver en la bolsa' : 'Añadir a la bolsa'}: ${p.nombre}">
+    <span aria-hidden="true">${en ? '✓' : '+'}</span>${en ? 'En bolsa' : 'Añadir'}</button>`
 }
 function abrir(titulo, html, imagen = '') {
   panel.querySelectorAll('.viaje').forEach(n => n.remove())
@@ -54,7 +61,9 @@ function abrir(titulo, html, imagen = '') {
   $('#stage h2').focus({ preventScroll: true })
 }
 panel.onclose = () => {
-  if (origen && !origen.isConnected) $('.card[data-id="' + origen.dataset.id + '"]')?.focus({ preventScroll: true })
+  if (!origen || origen.isConnected) return
+  const clave = origen.dataset.id != null ? 'id' : 'sumar'
+  $(`main [data-${clave}="${origen.dataset[clave]}"]`)?.focus({ preventScroll: true })
 }
 function filtrar() {
   const opciones = lista => lista.map(v => `<option>${v}</option>`).join('')
@@ -146,7 +155,7 @@ document.addEventListener('click', e => {
   if (d.cat) { categoria = d.cat; mostrar(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
   if (d.id != null) detalle(b)
   if (d.sumar != null) {
-    const inicio = $('#stage .frame').getBoundingClientRect()
+    const inicio = (panel.open ? $('#stage .frame') : b.closest('.card').querySelector('.frame')).getBoundingClientRect()
     const p = productos[d.sumar], nueva = !bolsa.has(p)
     if (!disponible(p)) return
     if (nueva) { bolsa.add(p); mostrar() }
