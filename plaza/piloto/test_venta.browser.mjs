@@ -84,6 +84,7 @@ export async function probarVenta() {
     datos.pedidos = [{id:'P1',puesto:titular,pieza:'F1',estado:'solicitado'}]
     $ = await cargar()
     exigir($('#vender [data-apartados]') && $('[data-accion=confirmar]'), 'El apartado debe llegar al panel de la titular')
+    exigir($('#vender .inventario')?.textContent.includes('1Apartados activos'), 'Falta el resumen de la titular')
     $('#vender [data-apartados]').click()
     exigir($('.apartados')===marco.contentDocument.activeElement, 'No se llegó a los apartados')
     marco.width=1240

@@ -84,3 +84,69 @@ body #aviso.error{background:var(--t);color:white}
   }
   .rapida main>article strong{font-size:clamp(1.23rem,5vw,1.55rem)}
 }
+
+.utilidad main{font-variant-numeric:tabular-nums}
+.utilidad main>h1{letter-spacing:-.055em}
+.utilidad main>h1+p{margin-top:0;color:var(--s)}
+.utilidad main>details{padding-block:10px}
+.utilidad main>details[open]{border-color:#89a394}
+.utilidad main>details[open]>summary{border-bottom:1px solid var(--l);margin-bottom:14px}
+.utilidad main>article,.utilidad section:has(>#t1){border-radius:16px}
+.utilidad #grupos section:first-child{margin-top:0}
+.utilidad #movs{margin:0;padding-left:1.8rem}
+#movs li{border-top:1px solid var(--l);padding:6px 0 6px 8px}
+#movs li::marker{color:var(--s);font-size:.86rem}
+#cupones{border-top:1px dashed var(--accent);margin:0;padding:14px 0 0;list-style:none}
+#sellos li.on{background:var(--accent) url(chicharra.svg) center/70% no-repeat}
+#piezas{width:100%;min-width:0}
+#piezas label{border-bottom:1px solid var(--l);padding:6px 0;cursor:pointer}
+#piezas label:has(:checked){background:var(--chip)}
+.utilidad li.tarjeta.Disponible{border-color:#91af9e;background:#f3f8ef}
+.utilidad li.tarjeta.Disponible .estado{color:var(--vino);font-weight:650}
+.utilidad li.tarjeta:last-child{margin-bottom:0}
+.utilidad dl{gap:12px}
+.utilidad dd{margin:0;text-align:right;font-weight:600}
+.utilidad .faro{padding:16px;border-radius:12px;border:0;background:var(--chip)}
+#resumen{font:500 1.42rem var(--type);letter-spacing:-.035em}
+#borrador #respuestas{background:var(--p);border-radius:10px;padding:0 12px;margin:12px 0}
+#fila li{padding-block:10px}
+#fila .acciones select{min-width:0}
+#fila .acciones button{padding:0;width:44px}
+.inicio #panel details{min-width:0}
+.inicio #lista article{border-radius:12px}
+.inicio #lista article>div{min-width:0}
+.inicio #lista article a{font-size:1.1rem}
+.inicio dialog::backdrop{background:#0a2b24a3}
+.inicio dialog{max-height:92dvh;overscroll-behavior:contain}
+.inicio dialog input::file-selector-button,.utilidad input::file-selector-button{
+  border:none;padding:10px 14px;background:var(--chip);border-radius:8px;color:var(--vino);font:inherit;cursor:pointer
+}
+.archivo main{max-width:1180px;margin-block:18px}
+.archivo main h1{margin:0}
+.archivo main h2{margin:0 0 16px}
+.archivo .muestra{display:grid;gap:24px;margin-top:24px}
+.archivo ul.ch-bazar{margin:0;align-content:start}
+@media(max-width:939px){
+  .archivo ul.ch-bazar{grid-template-columns:1fr;gap:10px}
+  .archivo .ch-bazar li{display:grid;grid-template-columns:105px 1fr;column-gap:14px;align-items:center}
+  .archivo .ch-bazar div{grid-row:1/span 3;aspect-ratio:1;margin:0;border-radius:10px}
+  .archivo .ch-bazar span{left:5px;bottom:5px;padding:3px 8px}
+}
+@media(min-width:940px){
+
+  .archivo .muestra{grid-template-columns:1fr 1fr;gap:36px}
+  .inicio main:has(#vender:not([hidden]) .inventario){
+    display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,2fr);column-gap:24px;align-items:start
+  }
+  .inicio main>:is(#vender,#estado,aside){grid-column:1/-1}
+  #vender .pasoVenta:has(.inventario){
+    padding:20px 28px;display:grid;grid-template-columns:1fr 1fr;column-gap:24px
+  }
+  #vender :is(.cabVenta,.notaVenta){grid-column:1/-1}
+  #vender .inventario{grid-column:2;grid-row:2/span 2;align-self:center}
+  #vender .accionesVenta{grid-column:1/-1}
+  #vender .inventario b{font-size:2.35rem}
+  #vender:has(.inventario)~#lista .puesto{padding-top:0;margin-top:0;border:none}
+  #vender:has(.inventario)~#panel details{padding:10px 16px;margin-bottom:10px}
+  .inicio #panel details{padding-inline:16px;background:#fff;border-radius:12px;border:1px solid var(--l)}
+}
