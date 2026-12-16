@@ -17,7 +17,11 @@ p,h1,h2,h3{margin:0}
 nav button{flex-shrink:0;font-weight:520}
 nav [aria-pressed=true]{color:var(--vino)}
 .control{flex-wrap:wrap;gap:4px}
-.card{text-align:left;display:flex;flex-direction:column;min-width:0;font-weight:500}
+.card{display:flex;flex-direction:column;min-width:0}
+.ver{text-align:left;display:flex;flex-direction:column;gap:4px;font-weight:500;flex:1}
+.sumar{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:0 14px;border:1px solid var(--l);border-radius:24px;font-size:.9rem;color:var(--vino);background:var(--p)}
+.sumar span{font-size:1.1rem;line-height:1}
+.sumar:hover{background:var(--vino);color:#fff;border-color:var(--vino)}
 .frame{width:100%;display:grid;place-items:center;overflow:hidden;position:relative}
 .frame img{width:100%;height:100%;position:absolute;object-fit:contain}
 .lead img,.avance img{object-fit:cover}
@@ -33,10 +37,12 @@ header button,.control button{display:inline-flex;align-items:center;justify-con
 header button:not(.logo) svg,.control button svg,.turn svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 header .buscar{justify-self:start}header .bag{justify-self:end}
 .count{min-width:22px;line-height:22px}
-nav{mask:none;gap:clamp(17px,2.4vw,48px);padding:0;justify-content:safe center;overflow:auto;scrollbar-width:none}
+nav{mask:none;gap:8px;padding:12px 2px;justify-content:safe center;overflow:auto;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
-nav button{min-height:53px;padding:0 1px;color:var(--s);font-size:.95rem}
-nav [aria-pressed=true]{box-shadow:inset 0 -2px var(--vino);font-weight:650}
+nav button{min-height:44px;padding:0 16px;color:var(--s);font-size:.95rem;border:1px solid var(--l);border-radius:24px;background:var(--p)}
+nav button small{font-size:.78rem;color:inherit;opacity:.7;font-variant-numeric:tabular-nums}
+nav button:hover{border-color:var(--vino);color:var(--vino)}
+nav [aria-pressed=true],nav [aria-pressed=true]:hover{background:var(--vino);border-color:var(--vino);color:#fff;font-weight:650}
 .feature{--h:clamp(300px,27vw,396px);position:relative;isolation:isolate;touch-action:pan-y pinch-zoom;margin-top:22px;background:var(--banner);color:var(--light);border-radius:var(--radius);overflow:hidden}
 .story{display:grid;grid-template-columns:45% 1fr;height:var(--h)}
 .copy{align-self:center;display:flex;align-items:flex-start;flex-direction:column;padding:0 7%;margin-bottom:12px;z-index:1;pointer-events:none}
@@ -60,7 +66,7 @@ nav [aria-pressed=true]{box-shadow:inset 0 -2px var(--vino);font-weight:650}
 .control button{text-decoration:none}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 20px}
 .card .frame{aspect-ratio:1;margin-bottom:8px}
-.card{gap:4px}.card .row{color:var(--s);font-size:.92rem;font-weight:550}
+.card .row{color:var(--s);font-size:.92rem;font-weight:550}
 .card .name{font:var(--typeweight) clamp(1.12rem,1.58vw,1.72rem)/1.12 var(--type);letter-spacing:-.025em}
 .card strong{font-size:1rem;color:var(--t);font-weight:660;margin-top:3px}
 footer{border-top:1px solid var(--l);margin:0;padding:16px 0}
@@ -74,8 +80,9 @@ footer{border-top:1px solid var(--l);margin:0;padding:16px 0}
  header{padding:9px 0;gap:5px}header button:not(.logo) span:not(.count){display:none}
  header button:not(.logo){gap:4px;min-width:38px}
  .count{font-size:.74rem;min-width:18px;line-height:18px}
- nav{gap:21px;mask:linear-gradient(90deg,black 0 94%,transparent);padding-right:20px}
- nav button{min-height:43px;font-size:.9rem}
+ nav{gap:6px;mask:linear-gradient(90deg,black 0 94%,transparent);padding:8px 20px 8px 2px}
+ nav button{font-size:.9rem;padding:0 12px}
+ .sumar{min-height:40px;padding:0 11px;font-size:.84rem}
  .feature{margin:12px 0 0;--h:clamp(212px,52vw,265px)}
  .story{grid-template-columns:50% 50%}
  .copy{padding:13px min(3.6vw,20px) 44px;margin:0;align-self:stretch;justify-content:center;overflow-wrap:anywhere}
