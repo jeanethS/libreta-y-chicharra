@@ -112,19 +112,28 @@ export function abrirMapa(imagen,puesto){
   const d=document.querySelector('#mapa')
   const canvas=d.querySelector('canvas'), salida=d.querySelector('output')
   const [giro,angulo,limite]=d.querySelectorAll('[type=range]')
+  const rango=+giro.max
   const archivo=d.querySelector('input')
   const cambiar=d.querySelector('#plana')
   const lista=d.querySelector('ol')
-  let foto, marcas=[], inicial, plana=false, arrastre, carga=0
+  let foto, volumen, demo, marcas=[], inicial, plana=false, arrastre, carga=0
   function pintar(){
     if(!foto) return
+    const maximo=volumen && demo ? 180 : rango
+    giro.min=-maximo
+    giro.max=maximo
     const modelo=proyectar(foto.width,foto.height,+limite.value,+giro.value,+angulo.value)
-    const ubicar=dibujar(canvas,foto,modelo,plana)
+    const vista=!plana && volumen
+    canvas.dataset.vista=plana?'foto':vista?'volumen':'proyección'
+    const ubicar=vista ? volumen.dibujar(+giro.value,+angulo.value,+limite.value)
+      : dibujar(canvas,foto,modelo,plana)
     cambiar.textContent=plana?'Ver mapa 3D':'Ver foto'
     giro.disabled=angulo.disabled=plana
+    limite.disabled=!!volumen && demo
     for(const [i,m] of marcas.entries()){
       const [x,y]=ubicar(...m.xy)
       const pin=canvas.parentElement.children[i+1]
+      pin.hidden=!!vista && demo && Math.abs(giro.value)>90
       pin.style.left=x+'%'
       pin.style.top=y+'%'
     }
@@ -160,6 +169,9 @@ export function abrirMapa(imagen,puesto){
       if(turno!==carga || !d.open) return
       const ctx=nueva.getContext('2d')
       inicial=corte(ctx.getImageData(0,0,nueva.width,nueva.height))
+      volumen?.cerrar()
+      volumen=null
+      demo=origen===ejemplo
       foto=nueva
       marcas=[]
       lista.replaceChildren()
@@ -174,6 +186,17 @@ export function abrirMapa(imagen,puesto){
       }
       salida.textContent=(origen===ejemplo?'Ejemplo · ':'')+'Arrastra para girar. En «Ver foto» toca una zona para nombrarla.'
       restablecer()
+      const sinVolumen=()=>{
+        volumen?.cerrar()
+        volumen=null
+        pintar()
+      }
+      try{
+        const {crearPuesto}=await import('./puesto3d.mjs')
+        if(foto!==nueva || !d.open) return
+        volumen=crearPuesto(canvas,nueva,demo,sinVolumen)
+        pintar()
+      }catch{sinVolumen()}
     }catch{
       if(turno===carga) salida.textContent='No se pudo abrir la imagen. Elige JPG, PNG o WebP de hasta 12 MB.'
     }
@@ -212,7 +235,8 @@ export function abrirMapa(imagen,puesto){
   }
   canvas.onpointermove=e=>{
     if(!arrastre || !canvas.hasPointerCapture(e.pointerId)) return
-    giro.value=arrastre.g+(e.clientX-arrastre.x)*.45
+    const rumbo=arrastre.g+(e.clientX-arrastre.x)*.45
+    giro.value=+giro.max===180 ? rumbo-360*Math.floor((rumbo+180)/360) : rumbo
     angulo.value=arrastre.a-(e.clientY-arrastre.y)*.35
     pintar()
   }
@@ -220,6 +244,11 @@ export function abrirMapa(imagen,puesto){
   d.onclose=()=>{
     carga++
     foto=null
+    volumen?.cerrar()
+    volumen=null
+    giro.min=-rango
+    giro.max=rango
+    delete canvas.dataset.vista
     canvas.getContext('2d').reset()
     canvas.parentElement.replaceChildren(canvas)
     lista.replaceChildren()
