@@ -177,6 +177,8 @@ a{color:var(--vino);text-underline-offset:4px}
  .turn{inset:auto 0 55px auto;gap:0;background:var(--p);border-radius:22px;font-size:.7rem}
  .turn svg{width:16px}
  .card .sumar{min-height:44px}
+ .enlaces a,footer a,#stage a{display:inline-flex;align-items:center;min-height:44px}
+ .enlaces{row-gap:0}
 }
 @media(prefers-reduced-motion:no-preference){
  @supports(animation-timeline:view()){

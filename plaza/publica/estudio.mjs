@@ -55,7 +55,12 @@ function mostrar() {
     lista.sort((a,b)=>rango(a)-rango(b))
   }
   $('.feature').hidden = categoria !== 'Todo' || !!consulta || !!puesto
-  for (const b of $('nav').children) b.setAttribute('aria-pressed', b.dataset.cat === categoria)
+  const barra = $('nav[aria-label="Categorías"]')
+  for (const b of barra.children) b.setAttribute('aria-pressed', b.dataset.cat === categoria)
+  const activa = barra.querySelector('[aria-pressed=true]').getBoundingClientRect()
+  const borde = barra.getBoundingClientRect()
+  if (activa.left < borde.left || activa.right > borde.right - 20)
+    barra.scrollLeft += activa.left - borde.left - (borde.width - activa.width) / 2
   $('#status').textContent = lista.length + (lista.length === 1 ? ' pieza' : ' piezas')
   if (consulta || puesto || categoria !== 'Todo') $('#status').insertAdjacentHTML('beforeend', ' <button data-do="limpiar">Quitar filtros ×</button>')
   $('main').innerHTML = lista.map(p => `<article class="card"><button class="ver" data-id="${productos.indexOf(p)}">
@@ -172,7 +177,7 @@ document.addEventListener('click', e => {
   if (!b) return
   if (!panel.open) origen = b
   const d = b.dataset
-  if (d.cat) { categoria = d.cat; mostrar(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
+  if (d.cat) { categoria = d.cat; mostrar() }
   if (d.id != null) detalle(b)
   if (d.sumar != null) {
     const inicio = (panel.open ? $('#stage .frame') : b.closest('.card, .story').querySelector('.frame')).getBoundingClientRect()
