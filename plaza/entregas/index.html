@@ -25,6 +25,11 @@
   <span class="demo">Demo local</span>
   <h1>Radar del puesto</h1>
   <p class="nota">Jornada de hoy en Xochimilco. Sin GPS: solo la referencia que tú escribes.</p>
+  <nav class="saltos" aria-label="Ir a la sección de entrega">
+    <a href="#t-form">Punto</a><a href="#t-citas">Citas</a><a href="#t-avisos">Avisos</a><a href="#t-ventanas">Turnos</a>
+  </nav>
+  <div class="radar">
+  <div>
   <section aria-labelledby="t-punto"><h2 id="t-punto">Dónde estoy</h2><div id="tarjeta" aria-live="polite"></div></section>
   <section aria-labelledby="t-form">
     <h2 id="t-form">Actualizar punto</h2>
@@ -35,9 +40,21 @@
     <div class="fila"><button type="button" id="llegue">Activar radar</button><button type="button" id="retirar" class="sec">Apagar radar</button><button type="button" id="movi" class="sec">Me moví</button></div>
     <p id="msg" class="msg" role="status"></p>
   </section>
-  <section aria-labelledby="t-citas"><h2 id="t-citas">Citas de hoy</h2><ul id="citas"></ul></section>
+  </div>
+  <div>
+  <section aria-labelledby="t-citas"><h2 id="t-citas">Citas de hoy <span id="confirmadas"></span></h2><ul id="citas"></ul></section>
+  <section aria-labelledby="t-avisos">
+    <h2 id="t-avisos">Aviso de cercanía</h2>
+    <label for="eta">Minutos para llegar</label><input id="eta" type="number" min="1" max="120">
+    <button id="llegada">Avisar tiempo estimado</button>
+    <label for="aviso">Mensaje (dura 90 s)</label><input id="aviso" value="Estoy a una cuadra">
+    <div class="fila"><button type="button" id="avisar">Avisar</button></div>
+    <p id="msg-aviso" class="msg" role="status"></p><ul id="avisos"></ul>
+  </section>
+  </div>
+  <div>
   <section aria-labelledby="t-ventanas">
-    <h2 id="t-ventanas">¿Coinciden las ventanas?</h2>
+    <h2 id="t-ventanas">Horarios y turnos</h2>
     <div class="fila">
       <div><label for="a1">Puesto de</label><input id="a1" type="time" value="12:00"><label for="a2">a</label><input id="a2" type="time" value="13:00"></div>
       <div><label for="b1">Clienta de</label><input id="b1" type="time" value="12:30"><label for="b2">a</label><input id="b2" type="time" value="14:00"></div>
@@ -50,14 +67,8 @@
     <p id="turno"></p><p id="msg-turno" role="status"></p>
     <a href="../red/">Probar la entrega con recolectora</a>
   </section>
-  <section aria-labelledby="t-avisos">
-    <h2 id="t-avisos">Aviso de cercanía</h2>
-    <label for="eta">Minutos para llegar</label><input id="eta" type="number" min="1" max="120">
-    <button id="llegada">Avisar tiempo estimado</button>
-    <label for="aviso">Mensaje (dura 90 s)</label><input id="aviso" value="Estoy a una cuadra">
-    <div class="fila"><button type="button" id="avisar">Avisar</button></div>
-    <p id="msg-aviso" class="msg" role="status"></p><ul id="avisos"></ul>
-  </section>
+  </div>
+  </div>
   <div class="fila"><button type="button" id="adelantar" class="sec">Adelantar reloj 30 s</button></div>
 </main>
 <script type="module">
@@ -99,6 +110,7 @@
          <p class="nota">Versión ${punto.version} · actualizado ${hora(punto.actualizado)} · vence ${hora(punto.vence)}</p>`
       : `<span class="estado vencido">${vencido ? 'Vencido' : 'Sin publicar'}</span>
          <p class="nota">${vencido ? 'Retiramos el punto. Tus citas y tu catálogo siguen aquí.' : 'Activa el radar para ensayar con un punto público.'}</p>`);
+    $('confirmadas').textContent = citas.filter(c=>c.estado==='confirmada').length+' de '+citas.length+' confirmadas';
     set('citas', citas.map((c) => c.estado === 'confirmada'
       ? `<li>${esc(c.nombre)} <span class="estado activo">Confirmada</span></li>`
       : `<li>${esc(c.nombre)} <button type="button" class="sec" data-id="${c.id}">Reconfirmar</button></li>`).join(''));

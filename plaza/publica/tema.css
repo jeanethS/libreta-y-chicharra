@@ -91,3 +91,98 @@ body #aviso.error{background:var(--t);color:white}
 .utilidad section:has(>#t1) button{background:var(--light);color:var(--t)}
 .cabecera button:not(:disabled):hover{background:none;color:var(--t)}
 .inicio #demo>button{margin:4px 0}
+
+/* Mesas de trabajo */
+.utilidad main{font-variant-numeric:tabular-nums}
+.utilidad main>h1{letter-spacing:-.055em}
+.utilidad main>h1+p{margin-top:0;color:var(--s)}
+.utilidad main>details{padding-block:10px}
+.utilidad main>details[open]{border-color:#89a394}
+.utilidad main>details[open]>summary{border-bottom:1px solid var(--l);margin-bottom:14px}
+.utilidad main>article,.utilidad section:has(>#t1){border-radius:16px}
+.utilidad #grupos section:first-child{margin-top:0}
+#grupos progress{display:block;width:100%;height:12px;margin-bottom:14px}
+#grupos strong,#coincide{display:block;padding:12px;background:var(--chip);border-radius:10px}
+.utilidad form .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:4px 16px;margin-block:14px}
+.utilidad form .grid :is(input,select){margin-top:5px}
+.utilidad form>label{margin-bottom:16px}
+.utilidad form>button{margin:4px 6px 4px 0}
+.utilidad form input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
+.utilidad #movs{margin:0;padding-left:1.8rem}
+#movs li{border-top:1px solid var(--l);padding:6px 0 6px 8px}
+#movs li::marker{color:var(--s);font-size:.86rem}
+#cupones{border-top:1px dashed var(--accent);margin:0;padding:14px 0 0;list-style:none}
+#sellos li.on{background:var(--accent) url(chicharra.svg) center/70% no-repeat}
+#piezas{width:100%;min-width:0}
+#piezas label{border-bottom:1px solid var(--l);padding:6px 0;cursor:pointer}
+#piezas label:has(:checked){background:var(--chip)}
+.utilidad li.tarjeta.Disponible{border-color:#91af9e;background:#f3f8ef}
+.utilidad li.tarjeta.Disponible .estado{color:var(--vino);font-weight:650}
+.utilidad li.tarjeta:last-child{margin-bottom:0}
+.utilidad dl{gap:12px}
+.utilidad dd{margin:0;text-align:right;font-weight:600}
+.utilidad .faro{padding:16px;border-radius:12px;border:0;background:var(--chip)}
+#resumen{font:500 1.42rem var(--type);letter-spacing:-.035em}
+#borrador #respuestas{background:var(--p);border-radius:10px;padding:0 12px;margin:12px 0}
+#fila li{padding-block:10px}
+#fila .acciones select{min-width:0}
+#fila .acciones button{padding:0;width:44px}
+.saltos{display:none}
+.radar{display:grid;align-items:start;gap:16px}
+.radar>div{display:grid;gap:16px;min-width:0}
+.radar section{padding:18px;background:white;border:1px solid var(--l);border-radius:14px}
+.radar section:first-child:has(#tarjeta){background:var(--vino);color:var(--light);border:0}
+#tarjeta .nota{color:var(--accent)}
+#tarjeta .estado{background:var(--light);color:var(--t)}
+#tarjeta .activo{background:var(--accent)}
+.radar #confirmadas{display:block;margin-top:8px;font:600 .92rem Instrument,system-ui;letter-spacing:normal}
+.radar label{font-size:.92rem;margin-bottom:4px}
+.radar #llegada{margin-top:10px;width:100%}
+.radar .msg:empty,.radar [role=status]:empty{display:none}
+.radar li .estado{flex:none}
+.radar .fila>div{min-width:0}
+.radar .fila>button{padding-inline:10px}
+.radar #llegue:enabled{flex-basis:100%}
+.utilidad input#aviso{background:white;color:var(--t)}
+.inicio #panel details{min-width:0}
+.inicio #lista article{border-radius:12px}
+.inicio #lista article>div{min-width:0}
+.inicio #lista article a{font-size:1.1rem}
+.inicio dialog::backdrop{background:#0a2b24a3}
+.inicio dialog{max-height:92dvh;overscroll-behavior:contain}
+.inicio dialog input::file-selector-button,.utilidad input::file-selector-button{
+  border:none;padding:10px 14px;background:var(--chip);border-radius:8px;color:var(--vino);font:inherit;cursor:pointer
+}
+.archivo main{max-width:1180px;margin-block:18px}
+.archivo main h1{margin:0}
+.archivo main h2{margin:0 0 16px}
+.archivo .muestra{display:grid;gap:24px;margin-top:24px}
+.archivo ul.ch-bazar{margin:0;align-content:start}
+@media(max-width:939px){
+  .saltos{display:flex;margin-top:12px;gap:4px}
+  .saltos a{flex:1;text-align:center;padding:12px 0;background:var(--chip);color:var(--t);font-weight:600;border-radius:10px;text-decoration:none}
+  .radar h2{scroll-margin-top:20px}
+  .radar{margin-top:16px}
+  .archivo ul.ch-bazar{grid-template-columns:1fr;gap:10px}
+  .archivo .ch-bazar li{display:grid;grid-template-columns:105px 1fr;column-gap:14px;align-items:center}
+  .archivo .ch-bazar div{grid-row:1/span 3;aspect-ratio:1;margin:0;border-radius:10px}
+  .archivo .ch-bazar span{left:5px;bottom:5px;padding:3px 8px}
+}
+@media(min-width:940px){
+  .radar{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .archivo .muestra{grid-template-columns:1fr 1fr;gap:36px}
+  .inicio main:has(#vender:not([hidden]) .inventario){
+    display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,2fr);column-gap:24px;align-items:start
+  }
+  .inicio main>:is(#vender,#estado,aside){grid-column:1/-1}
+  #vender .pasoVenta:has(.inventario){
+    padding:20px 28px;display:grid;grid-template-columns:1fr 1fr;column-gap:24px
+  }
+  #vender :is(.cabVenta,.notaVenta){grid-column:1/-1}
+  #vender .inventario{grid-column:2;grid-row:2/span 2;align-self:center}
+  #vender .accionesVenta{grid-column:1/-1}
+  #vender .inventario b{font-size:2.35rem}
+  #vender:has(.inventario)~#lista .puesto{padding-top:0;margin-top:0;border:none}
+  #vender:has(.inventario)~#panel details{padding:10px 16px;margin-bottom:10px}
+  .inicio #panel details{padding-inline:16px;background:#fff;border-radius:12px;border:1px solid var(--l)}
+}
