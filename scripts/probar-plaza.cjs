@@ -1,11 +1,21 @@
 // Se sirve el paquete listo para publicar. Los módulos de prueba se cargan aparte.
-const { chromium } = require('playwright')
 const { readdirSync } = require('node:fs')
 const { resolve } = require('node:path')
 const { spawn } = require('node:child_process')
 const { once } = require('node:events')
 
+function registrarFallo(r, page, errores, abortados) {
+  if (!['document','script','stylesheet','font'].includes(r.resourceType())) return
+  const fallo = r.failure()?.errorText
+  if (fallo==='net::ERR_ABORTED' && r.frame()!==page.mainFrame()) {
+    abortados.push({ frame:r.frame(), url:r.url(), fallo })
+    return
+  }
+  errores.push(`${fallo}: ${r.url()}`)
+}
+
 async function probar() {
+  const { chromium } = require('playwright')
   const server = spawn('python3', ['-u',resolve('scripts/servidor-plaza.py'),process.argv[2]],
     { stdio: ['ignore','pipe','ignore'] })
   let browser
@@ -24,15 +34,7 @@ async function probar() {
           const errores = [], abortados = []
           page.on('pageerror', e=>errores.push(e.message))
           page.on('response', r=>{ if(r.status()>=400) errores.push(r.url()) })
-          page.on('requestfailed', r=>{
-            if (!['document','script','stylesheet','font'].includes(r.resourceType())) return
-            const fallo = r.failure()?.errorText
-            if (fallo==='net::ERR_ABORTED' && r.frame()!==page.mainFrame()) {
-              abortados.push({ frame:r.frame(), url:r.url(), fallo })
-              return
-            }
-            errores.push(`${fallo}: ${r.url()}`)
-          })
+          page.on('requestfailed', r=>registrarFallo(r,page,errores,abortados))
           const url = base+dir+'/'+file
           await page.route('**/*',route=>{
             const destino = route.request().url()
@@ -59,4 +61,5 @@ async function probar() {
     await browser?.close()
   }
 }
-probar().catch(error=>{ console.error(error); process.exitCode=1 })
+if (require.main===module) probar().catch(error=>{ console.error(error); process.exitCode=1 })
+module.exports = { registrarFallo }
