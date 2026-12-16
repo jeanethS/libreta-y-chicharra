@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validarMedicion, leerFila, cargarMediciones, resumir, MIN_MUESTRAS } from './impacto.mjs';
+import * as impacto from './impacto.mjs';
+const { validarMedicion, leerFila, cargarMediciones, resumir, MIN_MUESTRAS, resumenAnonimo, siguienteMetodo } = impacto;
 
 const base = { tarea: 'alta', metodo: 'manual', lote: 10, segundos: 300, mensajes: 4, ventas: 0 };
 const muestras = (metodo, segundos, n = MIN_MUESTRAS, extra = {}) =>
@@ -70,3 +71,34 @@ test('ventas verificadas se suman tal cual, sin proyectar', () => {
   assert.equal(r.plaza.ventas, 3);
   assert.equal(r.manual.ventas, 0);
 });
+
+test('errores conserva el cero observado y distingue registros anteriores sin conteo', () => {
+  const lista = cargarMediciones(JSON.stringify([base, {...base, errores:0}, {...base, errores:-1}]))
+  assert.deepEqual(lista, [base, {...base, errores:0}])
+  assert.throws(()=>validarMedicion({...base, errores:0.5}), /errores/)
+  const [g] = resumir([...muestras('manual',50), ...muestras('plaza',70,5,{errores:0})])
+  assert.equal(g.manual.errores, null)
+  assert.equal(g.plaza.errores, 0)
+})
+
+test('el resumen no atribuye ahorro a una ronda ni incluye datos ajenos a las mediciones', () => {
+  const salida = resumenAnonimo([{...base,nombre:'Ana'}, {...base,metodo:'plaza',segundos:180}])
+  assert.match(salida, /1 de 5/)
+  assert.doesNotMatch(salida, /Ana|menos|más|ahorro|%/)
+  assert.match(salida, /300 s/)
+})
+
+test('el resumen separa lotes, conserva retrocesos y excluye errores no medidos', () => {
+  const salida = resumenAnonimo([...muestras('manual',50),...muestras('plaza',60,5,{errores:1}), {...base,lote:3}])
+  assert.match(salida, /10 s más/)
+  assert.match(salida, /3 piezas/)
+  assert.match(salida, /Sin registro/)
+})
+
+test('alterna quién empieza cada par sin cambiar el tamaño del lote', () => {
+  const datos = []
+  for (const metodo of ['manual','plaza','plaza','manual','manual']) {
+    assert.equal(siguienteMetodo(datos, 'alta', 10), metodo)
+    datos.push({...base,metodo}, {...base,lote:3}, {...base,tarea:'fila'})
+  }
+})
