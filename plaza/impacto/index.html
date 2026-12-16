@@ -3,64 +3,177 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Impacto · Plaza Chicharra</title>
-<style>
-h1,h2,p{margin:.4rem 0}h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}
-
-input:not([type=checkbox]),select{width:100%;display:block}
-#borrar{color:var(--vino);background:transparent;text-decoration:underline}
-label{display:block;margin:.4rem 0}#aviso{font-weight:bold;color:var(--vino)}
-</style>
 <link rel="stylesheet" href="/publica/tema.css">
 <link rel="stylesheet" href="/publica/menu.css"><script type="module" src="/publica/menu.mjs"></script>
+<style>
+h1,h2,p{margin:.35em 0}
+#prueba>p{max-width:72ch}
+#prueba>form{padding:0;background:none;border:0}
+.grid,.conteo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;margin:.45rem 0;font-weight:560}
+input:not([type=checkbox]),select{width:100%;margin-top:.2rem}
+#reloj{margin:1rem 0;padding:18px;background:var(--banner);color:var(--light);border-radius:var(--radius)}
+#reloj div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#reloj time{font:500 clamp(2.6rem,11vw,4rem)/1.12 var(--type);font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+#reloj button{background:var(--light);color:var(--vino);padding-inline:1rem}
+#reloj :focus-visible{outline-color:var(--light)}
+#reloj input{background:var(--p)}
+#reloj details{margin:.5rem 0 0}
+summary{cursor:pointer;padding:.6rem 0}
+.conteo label{margin:0}
+#prueba small{display:block}
+#prueba .ayuda{margin:.5rem 0;color:var(--s)}
+#guardar{width:100%;margin-top:.55rem}
+#prueba #grupos section{border:0;background:none;padding:0;margin:1rem 0 1.7rem}
+#resultados{padding:1.3rem 0;border-top:1px solid var(--l)}
+#resultados h3{margin:.75rem 0}
+#resultados table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;table-layout:fixed}
+th,td{text-align:right;padding:.55rem .25rem;border-bottom:1px solid var(--l)}
+th:first-child{text-align:left;width:37%}
+tbody th{font-weight:500}
+#resultados strong{display:block;background:var(--chip);padding:12px;margin-block:12px}
+#resultados textarea{width:100%}
+#borrar{margin-top:.75rem}
+@media(min-width:940px){
+  #prueba #resultados{grid-column:2;border:0;border-left:1px solid var(--l);padding:0 0 0 clamp(24px,4vw,65px)}
+  #prueba #ultimo{grid-column:1/-1}
+  #prueba:has(#grupos)>form{grid-column:1;padding-right:1.5rem}
+}
+</style>
 <body class="utilidad">
 <header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><a href="/">Plaza</a></header>
-<main>
+<main id="prueba">
 <a href="../fila/">← Volver a la fila</a>
-<h1>¿Cuánto tiempo te lleva vender?</h1>
-<p>Compara la misma tarea, con el mismo lote y los mismos puntos de inicio y fin. Tus registros duran solo en esta pestaña.</p>
+<h1>¿Qué cambia con Chicharra?</h1>
+<p>Compara la misma tarea a mano y con Chicharra. Usa las mismas piezas en ambas rondas.</p>
 <section id="ultimo" hidden><h2>Último ensayo de fila</h2><p></p>
 <button id="usar">Usar una vez el tiempo del ensayo</button></section>
-<div id="grupos"></div>
 <form>
-<h2>Registrar una medición</h2>
+<h2>Mide una ronda</h2>
 <div class="grid">
 <label>Tarea<select name="tarea"></select></label>
-<label>Método<select name="metodo"><option value="manual">Manual</option><option value="plaza">Con Plaza</option></select></label>
-<label>Piezas del lote<input type="number" name="lote" required min="1"></label>
-<label>Tiempo en segundos<input type="number" name="segundos" min="1" required></label>
-<label>Mensajes enviados<input type="number" name="mensajes" min="0" required></label>
-<label>Ventas recuperadas<input type="number" name="ventas" min="0" value="0" required></label>
+<label>Piezas del lote<input type="number" inputmode="numeric" name="lote" required min="1" max="1000000"></label>
 </div>
+<label>Método<select name="metodo"><option value="manual">A mano</option><option value="plaza">Con Chicharra</option></select></label>
+<div id="reloj">
+<div><time id="tiempo" role="timer" aria-label="Tiempo transcurrido">00:00</time>
+<button type="button" id="medir">Iniciar</button></div>
+<details id="captura"><summary>Ingresar tiempo en segundos</summary>
+<label>Segundos<input type="number" inputmode="numeric" name="segundos" min="1" max="1000000" required></label>
+</details>
+</div>
+<div class="conteo">
+<label>Mensajes enviados<input type="number" name="mensajes" inputmode="numeric" min="0" required></label>
+<label>Errores<input type="number" name="errores" inputmode="numeric" min="0" required></label>
+</div>
+<small class="ayuda">Cuenta cada corrección, como dar un turno equivocado. Si no hubo errores o mensajes, escribe 0.</small>
+<details><summary>Ventas recuperadas (opcional)</summary>
+<label>Ventas recuperadas<input type="number" name="ventas" min="0" value="0" required></label>
 <label><input type="checkbox" name="verificada"> Verifiqué las ventas recuperadas y las conté una sola vez</label>
-<button>Guardar medición</button><button type="button" id="borrar">Borrar registros</button>
+</details>
+<button id="guardar">Guardar ronda</button>
 <p role="status" id="aviso"></p>
 </form>
+<div id="resultados">
+<h2>Tu comparación</h2>
+<div id="vacio">
+<p>Para medir apartados, empieza al leer el primer pedido y termina al confirmar el último turno.</p>
+<p>Después de cada ronda verás tus registros y qué método sigue. Con cinco rondas por método podrás comparar las medianas de tiempo, mensajes y errores.</p>
+</div>
+<div id="grupos"></div>
+<small class="ayuda">Solo se guarda en esta pestaña. Copia el resumen antes de cerrarla.</small>
+<div><button id="copiar" hidden>Copiar resumen anónimo</button>
+<button id="borrar" hidden>Borrar registros</button>
+<p role="status" id="copiado"></p>
+<textarea aria-label="Resumen para copiar" rows="9" id="resumen" readonly hidden></textarea></div>
+</div>
 </main>
 <script type="module">
-import {tareas,leerFila,cargarMediciones,resumir,validarMedicion,MIN_MUESTRAS} from './impacto.mjs'
+import {tareas,leerFila,cargarMediciones,resumir,validarMedicion,siguienteMetodo,informe,resumenAnonimo} from './impacto.mjs'
 const $ = id=>document.getElementById(id)
 const form=document.querySelector('form'), campos=form.elements
 const clave='plaza.mediciones.v1', ensayo='plaza.impacto.v1'
-for (const [k,v] of Object.entries(tareas)) campos.tarea.add(new Option(v,k))
-let datos=[]
+for (const [k,v] of Object.entries(tareas)) campos.tarea.add(new Option(v,k,k==='fila',k==='fila'))
+let datos=[], inicio=null, intervalo, metodoElegido=false
+const valor=k=>campos[k].valueAsNumber
+function sugerir(){
+  if(metodoElegido || campos.segundos.value)return
+  campos.metodo.value=siguienteMetodo(datos,campos.tarea.value,valor('lote'))
+}
+campos.tarea.onchange=campos.lote.oninput=sugerir
+campos.metodo.onchange=()=>{metodoElegido=true}
+function reloj(s){
+  const dos=n=>String(n).padStart(2,'0')
+  $('tiempo').textContent=dos(Math.floor(s/60))+':'+dos(s%60)
+}
+campos.segundos.oninput=()=>reloj(campos.segundos.validity.valid?valor('segundos'):0)
+form.addEventListener('invalid',e=>{
+  const bloque=e.target.closest('details')
+  if(bloque) bloque.open=true
+},true)
+$('medir').onclick=()=>{
+  if(inicio===null){
+    if(!campos.lote.reportValidity())return
+    inicio=performance.now()
+    $('captura').open=false
+    campos.segundos.value=''
+    reloj(0)
+    intervalo=setInterval(()=>reloj(Math.floor((performance.now()-inicio)/1000)),200)
+    $('aviso').textContent=''
+  }else{
+    clearInterval(intervalo)
+    const segundos=Math.max(1,Math.ceil((performance.now()-inicio)/1000))
+    inicio=null
+    campos.segundos.value=segundos
+    reloj(segundos)
+  }
+  const activo=inicio!==null
+  $('medir').textContent=activo?'Detener':'Repetir'
+  for(const c of [campos.tarea,campos.lote,campos.metodo,campos.segundos,$('guardar'),$('usar')])c.disabled=activo
+  $('captura').hidden=activo
+}
 function mostrar(){
   $('grupos').replaceChildren()
+  $('vacio').hidden=!!datos.length
+  $('copiar').hidden=!datos.length
+  $('borrar').hidden=!datos.length && $('ultimo').hidden
+  $('resumen').hidden=true
+  $('copiado').textContent=''
   for(const g of resumir(datos)){
+    const {titulo,encabezado,filas,balance}=informe(g)
     const panel=document.createElement('section')
-    function linea(tag,texto){
-      const n=document.createElement(tag)
-      n.textContent=texto
-      panel.append(n)
+    const tabla=document.createElement('table')
+    tabla.setAttribute('aria-label',titulo)
+    const head=tabla.createTHead().insertRow(), body=tabla.createTBody()
+    for(const v of [encabezado,'A mano','Chicharra']){
+      const th=document.createElement('th')
+      th.textContent=v
+      head.append(th)
     }
-    linea('h2',tareas[g.tarea]+' · '+g.lote+' piezas')
-    for(const [nombre,d] of [['Manual',g.manual],['Plaza',g.plaza]]){
-      linea('p',nombre+' · '+d.n+' muestras · '+d.ventas+' ventas recuperadas')
-      if(g.suficiente) linea('p','Mediana de '+d.segundos+' s y '+d.mensajes+' mensajes')
+    for(const [nombre,a,b] of filas){
+      const fila=body.insertRow(), th=document.createElement('th')
+      th.textContent=nombre
+      fila.append(th)
+      fila.insertCell().textContent=a
+      fila.insertCell().textContent=b
     }
-    if(!g.suficiente) linea('small','Sin datos suficientes. Registra al menos '+MIN_MUESTRAS+' muestras por método.')
-    else linea('strong',g.diferencia===0?'Mismo tiempo': 'Con Plaza tardaste '+Math.abs(g.diferencia)+' s '+(g.diferencia>0?'más':'menos'))
+    const h=document.createElement('h3'), nota=document.createElement('strong')
+    h.textContent=titulo
+    nota.textContent=balance
+    panel.append(h,tabla,nota)
     $('grupos').append(panel)
+  }
+}
+$('copiar').onclick=async()=>{
+  const texto=resumenAnonimo(datos)
+  try{
+    await navigator.clipboard.writeText(texto)
+    $('copiado').textContent='Resumen copiado.'
+  }catch{
+    $('resumen').value=texto
+    $('resumen').hidden=false
+    $('resumen').select()
+    $('copiado').textContent='Selecciona y copia el resumen.'
   }
 }
 try{
@@ -69,6 +182,7 @@ try{
   const f=leerFila(sessionStorage.getItem(ensayo))
   if(f && f.segundos>0){
     $('ultimo').hidden=false
+    $('borrar').hidden=false
     $('ultimo').querySelector('p').textContent=f.segundos+' s · '+f.apartados+' apartados · '+f.liberaciones+' liberaciones. Ensayo local, sin ventas verificadas.'
     $('usar').onclick=()=>{
       try{
@@ -81,21 +195,30 @@ try{
       campos.tarea.value='fila'
       campos.metodo.value='plaza'
       campos.segundos.value=f.segundos
+      reloj(f.segundos)
+      $('medir').textContent='Repetir'
       campos.lote.focus()
     }
   }
 }catch{ $('aviso').textContent='No se pudo leer la sesión.' }
 form.onsubmit=e=>{
   e.preventDefault()
-  const valor=k=>campos[k].valueAsNumber
+  if(inicio!==null)return
   try{
-    const m=validarMedicion({tarea:campos.tarea.value,metodo:campos.metodo.value,lote:valor('lote'),segundos:valor('segundos'),mensajes:valor('mensajes'),ventas:valor('ventas'),verificada:campos.verificada.checked})
+    const m=validarMedicion({tarea:campos.tarea.value,metodo:campos.metodo.value,lote:valor('lote'),segundos:valor('segundos'),mensajes:valor('mensajes'),errores:valor('errores'),ventas:valor('ventas'),verificada:campos.verificada.checked})
     const nueva=[...datos,m]
     sessionStorage.setItem(clave,JSON.stringify(nueva))
     datos=nueva
     form.reset()
+    campos.tarea.value=m.tarea
+    campos.lote.value=m.lote
+    metodoElegido=false
+    sugerir()
+    reloj(0)
+    $('medir').textContent='Iniciar'
+    $('captura').open=false
     mostrar()
-    $('aviso').textContent='Medición guardada.'
+    $('aviso').textContent='Ronda guardada. Sigue '+(campos.metodo.value==='manual'?'a mano.':'con Chicharra.')
   }catch(error){ $('aviso').textContent=error instanceof DOMException?'No se pudo guardar en esta pestaña.':error.message }
 }
 $('borrar').onclick=()=>{
