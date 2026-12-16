@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { crearRadar, coincidencia, rotulo, AVISO_MS } from './entregas.mjs';
 
 const HORA = 3_600_000;
@@ -133,4 +134,13 @@ test('el resumen del canal refleja el punto vigente y olvida el turno al moverlo
   assert.equal(rotulo(radar.estado()), '0/1 citas confirmadas')
   radar.retirar()
   assert.equal(rotulo(radar.estado()), 'Sin publicar')
+})
+
+test('el mapa 3D es procedural, solo usa Three.js y conserva el respaldo 2D', () => {
+  const js = readFileSync(new URL('./canal.mjs', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('./canal.css', import.meta.url), 'utf8')
+  assert.deepEqual(js.match(/^import .*$/gm), ["import * as T from '/piloto/three.module.js'"])
+  assert.doesNotMatch(js, /Loader|https?:|\.(png|jpe?g|webp|glb|gltf|hdr)\b/)
+  assert.match(css, /#maqueta:has\(canvas\[hidden\]\)/)
+  assert.match(css, /prefers-reduced-motion:no-preference/)
 })
