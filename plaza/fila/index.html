@@ -29,6 +29,22 @@ small{display:block;color:#665454;font-size:14px}
 #pieza{width:90px;height:44px;font:inherit}
 </style>
 <link rel="stylesheet" href="/publica/tema.css">
+<style>
+.rapida #captura,.rapida #entrada,.rapida #respuestas,.rapida #fila small{display:none}
+.rapida main{max-width:38rem;margin-top:20px}
+.rapida h1{font-size:clamp(2.15rem,5vw,3rem)}
+.rapida #borrador{padding:16px}
+.rapida #borrador [hidden]{display:none}
+.rapida #fila li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;min-height:44px}
+.rapida .acciones{margin:0;justify-content:flex-end}
+.rapida .acciones button{padding:.5rem .75rem}
+.rapida #resumen{display:block;font-size:.9rem;color:var(--s);margin:12px 0 4px}
+.rapida #guia strong{display:block;font:500 1.35rem var(--type);margin:4px 0}
+.rapida #guia p{margin:0}
+.rapida .espera{color:var(--vino);font-weight:650}
+.rapida #avanzado{margin-top:20px}
+.rapida #impacto a{display:block;padding:12px 0;color:var(--vino);font-weight:650}
+</style>
 <link rel="stylesheet" href="/publica/menu.css"><script type="module" src="/publica/menu.mjs"></script>
 <body class="utilidad">
 <header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><button id="reinicio">Reiniciar</button></header>
@@ -64,10 +80,11 @@ Flor: Yo</textarea>
 </details>
 <p id="aviso" role="status"></p>
 <section id="borrador">
+<div id="guia" hidden aria-live="polite"><small id="paso"></small><strong id="tarea"></strong><p id="instruccion"></p></div>
 <strong id="resumen"></strong>
 <details id="respuestas"><summary id="cantidad"></summary><ol id="ecos"></ol></details>
 <ol id="fila" aria-label="Orden de solicitudes"></ol>
-<label><input type="checkbox" id="orden">Verifiqué el orden en la publicación y revisé las respuestas.</label>
+<label><input type="checkbox" id="orden"><span id="revision">Verifiqué el orden en la publicación y revisé las respuestas.</span></label>
 <button id="confirmar" class="primary">Confirmar apartados</button>
 </section>
 <p id="impacto" hidden><a href="../impacto/">Terminar medición y ver impacto</a></p>
@@ -75,6 +92,7 @@ Flor: Yo</textarea>
 <summary>Ver historial · Replay</summary>
 <ol id="eventos"></ol>
 </details>
+<p id="avanzado" hidden><a href="/fila/">Probar un hilo con dudas o una captura</a></p>
 </main>
 <script type="module" src="./vista.mjs"></script>
 </html>
