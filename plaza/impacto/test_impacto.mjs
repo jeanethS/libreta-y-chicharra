@@ -108,3 +108,11 @@ test('si faltan errores históricos, el resumen aclara cuántas rondas sí los r
   assert.match(salida, /1 \(5 de 6\)/)
   assert.match(salida, /10.5 s menos/)
 })
+
+test('el ensayo separa confirmaciones acumuladas, cancelaciones y apartados activos', () => {
+  const fila = (apartados, liberaciones) => impacto.resumenFila({apartados, liberaciones})
+  assert.equal(fila(4, 1), '4 confirmaciones · 1 cancelación · 3 apartados activos')
+  assert.equal(fila(1, 0), '1 confirmación · 0 cancelaciones · 1 apartado activo')
+  assert.equal(fila(2, 2), '2 confirmaciones · 2 cancelaciones · 0 apartados activos')
+  assert.throws(() => leerFila('{"segundos":9,"apartados":0,"liberaciones":1}'), /liberaciones/)
+})
