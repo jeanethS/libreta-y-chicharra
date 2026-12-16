@@ -82,6 +82,12 @@ class ServidorGapsTests(unittest.TestCase):
             self.assertEqual(error.exception.code, 400)
         self.assertEqual(self.llamadas, [])
 
+    def test_mensaje_limita_el_texto_antes_de_crear_borrador(self):
+        self.assertIn("texto", self.mensaje("a" * 2000))
+        with self.assertRaises(urllib.error.HTTPError) as rechazo:
+            self.mensaje("a" * 2001)
+        self.assertEqual(rechazo.exception.code, 400)
+
     def test_mensaje_sin_token_no_crea_cobros(self):
         with self.assertRaises(urllib.error.HTTPError) as error:
             self.mensaje("cobra 0.01", "incorrecto")

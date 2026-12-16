@@ -175,6 +175,7 @@ svg:last-child{transform:scaleX(-1)}
   };
 
   discreto.onchange = function () {
+    if (discreto.checked && window.speechSynthesis) { speechSynthesis.cancel(); }
     if (ultimoTexto) { mostrarPago(ultimoTexto); }
   };
 

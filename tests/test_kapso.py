@@ -381,6 +381,16 @@ class VozKapsoTests(KapsoBase):
             return _Resp(b'{"id": "m1"}')
         return falso
 
+    def test_transcripcion_larga_se_rechaza_como_texto(self):
+        with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "key-or"}):
+            self.levantar_kapso()
+            self.bajadas = []
+            enviados = []
+            with mock.patch("urllib.request.urlopen", self._red(enviados, "a" * 2001)), \
+                    mock.patch("chicharra.whatsapp._abrir", self._media):
+                self.assertEqual(self.post_kapso(evento_audio("v1")), 200)
+            self.assertIn("2,000", textos(enviados)[0])
+
     def test_nota_de_voz_baja_por_kapso_y_cobra_lo_mismo(self):
         with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "key-or"}):
             self.levantar_kapso()

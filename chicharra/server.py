@@ -30,6 +30,7 @@ ESTATICO = Path(__file__).parent / "static"
 MAX_CUERPO = 64 * 1024
 MAX_IMAGEN = 5 * 1024 * 1024
 MAX_TEXTO = 2000
+TEXTO_LARGO = "El mensaje es muy largo. Usa hasta 2,000 caracteres."
 MSG_POR_MIN = 10
 COBROS_POR_MIN = 3
 # el cobro sale al confirmar el borrador, sea push o QR: ahí se cuenta el cupo
@@ -286,6 +287,9 @@ def handler(config: Config, conn, pey, limites=None):
                 self._json(400, {"error": "json inválido"})
                 return
             texto = data.get("texto", "")
+            if len(texto) > MAX_TEXTO:
+                self._json(400, {"error": TEXTO_LARGO})
+                return
             limite = self._cupo("local", texto)
             if limite:
                 self._json(429, {"error": limite})
@@ -362,10 +366,6 @@ def handler(config: Config, conn, pey, limites=None):
                 self._json(503, {"error": "reintenta más tarde"})
                 return
             texto = entrada.get("texto") or ""
-            if len(texto) > MAX_TEXTO:
-                self._avisar(de, "El mensaje es muy largo. Escríbelo en menos de 2,000 caracteres.")
-                self._json(200, {"ok": True})
-                return
             rechazo = self._cupo(de, texto)
             if rechazo:
                 self._avisar(de, rechazo)
@@ -391,6 +391,8 @@ def handler(config: Config, conn, pey, limites=None):
             self._json(200, {"ok": True})
 
         def _cupo(self, de: str, texto: str, mensajes: bool = True):
+            if len(texto) > MAX_TEXTO:
+                return TEXTO_LARGO
             cobro = bool(_COBRO.search(texto))
             try:
                 if limites is None:

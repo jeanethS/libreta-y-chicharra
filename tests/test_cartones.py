@@ -22,7 +22,9 @@ class CartonesTests(Base):
         r = self.agente.responder("cartón Playeras 3 x 100 $0.01")
         self.assertIn("Playeras 3 x 100", r.texto)
         self.assertEqual(self.llamadas, [])  # nada sale sin código
-        self.agente.responder(f"confirmar {self.codigo(r)}")
+        aviso = self.agente.responder(f"confirmar {self.codigo(r)}")
+        self.assertIn("movimientos", aviso.texto)
+        self.assertNotIn("no te pagaron", aviso.texto)
         path, cuerpo = self.llamadas[-1]
         self.assertEqual(path, "/codi/qr")
         self.assertEqual(cuerpo["expiration"], 0)
