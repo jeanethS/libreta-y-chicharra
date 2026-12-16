@@ -9,6 +9,8 @@ async function prueba() {
     const page = await browser.newPage({reducedMotion:'reduce'})
     page.setDefaultTimeout(3000)
     const solicitudes = []
+    const imagen = await page.evaluate(()=>document.createElement('canvas').toDataURL().split(',')[1])
+    const emitido = {texto:'QR del puesto por $35.00. Vale por un cobro y vence en 10 minutos.',imagen}
     await page.route('**/*', async ruta => {
       const req = ruta.request()
       const path = new URL(req.url()).pathname
@@ -17,7 +19,8 @@ async function prueba() {
       if (path === '/bocina/eventos') return ruta.fulfill({json:{ultimo:0,pregones:[]}})
       if (path !== '/mensaje') return ruta.abort()
       solicitudes.push(req.postDataJSON().texto)
-      if (solicitudes.length > 1) return ruta.fulfill({status:503,json:{error:'Revisa el estado antes de volver a cobrar.'}})
+      if (solicitudes.at(-1) === 'confirmar 123ABC') return ruta.fulfill({json:emitido})
+      if (solicitudes.at(-1) === 'cobra 1') return ruta.fulfill({status:503,json:{error:'Revisa el estado antes de volver a cobrar.'}})
       return ruta.fulfill({json:{texto:'Para continuar, confirmar 123ABC'}})
     })
     await page.addInitScript(() => {
@@ -52,6 +55,30 @@ async function prueba() {
         await tecla('2')
         assert.match(await page.textContent('#respuesta'),/Revisa el estado/)
         assert.deepEqual(solicitudes,['cobra 35.0','cobra 1'])
+
+        await page.fill('#monto','35.00')
+        await page.click('#cobro button[type=submit]')
+        await page.fill('#codigo','123ABC')
+        await page.click('#confirmacion button')
+        await page.waitForSelector('#qr')
+        const originales = ['cobra 35.0','cobra 1','cobra 35.00','confirmar 123ABC']
+        for (const editar of [
+          () => page.click('#limpiar'),
+          () => tecla('2'),
+          () => tecla('Borrar último carácter'),
+          () => page.fill('#monto','12')
+        ]) {
+          await editar()
+          assert.equal(await page.isVisible('#qr'),true,'editar el siguiente monto ocultó el QR emitido')
+          assert.equal(await page.getAttribute('#qr','src'),'data:image/png;base64,'+imagen)
+          assert.equal(await page.textContent('#respuesta'),emitido.texto)
+          assert.equal(await page.isVisible('#confirmacion'),false)
+          assert.deepEqual(solicitudes,originales)
+        }
+        await page.fill('#token','otro-puesto')
+        assert.equal(await page.isVisible('#qr'),false)
+        assert.equal(await page.textContent('#respuesta'),'')
+        assert.deepEqual(solicitudes,originales)
       } else {
         await page.fill('#volumen','50')
         await page.focus('#activar')
