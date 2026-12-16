@@ -1,0 +1,104 @@
+1
+00:00:00,250 --> 00:00:02,198
+Te queda un solo par de aretes.
+
+2
+00:00:02,198 --> 00:00:06,218
+Dos clientas lo quieren al mismo
+tiempo. ¿A quién se lo apartas?
+
+3
+00:00:06,958 --> 00:00:11,062
+Ana y Luz piden los mismos aretes
+en dos sesiones de prueba.
+
+4
+00:00:11,062 --> 00:00:13,114
+Solo Ana consigue el apartado.
+
+5
+00:00:13,875 --> 00:00:15,374
+Se pierde la respuesta.
+
+6
+00:00:15,374 --> 00:00:19,675
+Ana vuelve a tocar el botón y
+conserva su apartado sin duplicarlo.
+
+7
+00:00:20,417 --> 00:00:23,229
+¿Vendes en un grupo?
+Pegas los comentarios,
+
+8
+00:00:23,229 --> 00:00:25,780
+aclaras las dudas y confirmas el orden.
+
+9
+00:00:26,542 --> 00:00:29,604
+Tres pares para cuatro
+personas. Luna cancela.
+
+10
+00:00:29,604 --> 00:00:32,666
+Liberas su par y confirmas
+que le toca a Flor.
+
+11
+00:00:33,417 --> 00:00:36,719
+En la prueba de WhatsApp
+escogemos la pulsera.
+
+12
+00:00:36,719 --> 00:00:39,806
+Ana la tiene apartada
+y Luz está en espera.
+
+13
+00:00:40,542 --> 00:00:43,335
+Con la palabra pasar,
+le das el turno a Luz.
+
+14
+00:00:43,335 --> 00:00:47,016
+Puedes simular la venta y ver
+el resumen sin mover dinero.
+
+15
+00:00:47,750 --> 00:00:52,510
+La vendedora revisa el total de la bolsa
+antes de autorizar un solo pedido.
+
+16
+00:00:53,250 --> 00:00:55,647
+¿Cuándo puede entregar la vendedora?
+
+17
+00:00:55,647 --> 00:00:59,243
+Chicharra espera el aviso de
+pey que confirma el pago.
+
+18
+00:00:59,958 --> 00:01:03,014
+En la prueba enviamos el
+mismo aviso dos veces.
+
+19
+00:01:03,014 --> 00:01:05,875
+El pedido se marcó como
+pagado una sola vez.
+
+20
+00:01:06,625 --> 00:01:09,918
+Prueba el mismo lote a
+mano y con Chicharra.
+
+21
+00:01:09,918 --> 00:01:13,585
+Compara el tiempo y los
+mensajes de cada intento.
+
+22
+00:01:14,292 --> 00:01:18,678
+Con Chicharra sabes a quién le toca y
+cuándo puedes entregar la última pieza.

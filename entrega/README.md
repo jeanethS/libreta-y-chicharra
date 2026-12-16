@@ -2,7 +2,18 @@
 
 Para preparar la entrega, descarga el [kit de WordPress](kit-chicharra.zip), descomprímelo y abre `Entrega.html` en Chrome. La página incluye los textos del portal, las instrucciones de prueba y la declaración de componentes previos. El archivo `chicharra.zip` dentro del kit es el plugin para WooCommerce.
 
-## Videos
+## Demo narrada
+
+| Versión | Duración | Recorrido |
+|---|---:|---|
+| [Funciones de Chicharra](chicharra-recorrido.mp4) · [Subtítulos](chicharra-recorrido.srt) | 2 min 38 s | Dos sesiones piden el último par. Después se ven el puesto, inventario por foto, tienda, fila, WhatsApp, cobros de ejemplo, corte, lealtad y entregas. |
+| [Montaje para el jurado](chicharra-jurado.mp4) · [Subtítulos](chicharra-jurado.srt) | 1 min 20 s | Corte para insertar la grabación del cobro real a los 59.708 segundos, justo antes de la prueba de avisos repetidos. Hay espacio para una toma de hasta 95 segundos. |
+
+**Ambas versiones son ensayos sin dinero.** Usan capturas del producto con datos ficticios, una representación del chat con respuestas del bot y gráficos explicativos. El corte breve corresponde al [PR 98](https://github.com/jeanethS/libreta-y-chicharra/pull/98). La toma pendiente debe mostrar el cobro generado por Chicharra y cómo reacciona al resultado. Si se inserta, hay que desplazar los subtítulos del cierre por la duración de la nueva toma.
+
+Los MP4 incluyen capítulos, subtítulos en español, música original y locución sintética con [Piper en español de México](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/claude/high/MODEL_CARD).
+
+## Otros videos
 
 Consulta los [recursos para grabar la demo y presentar el bazar](recursos.md). El [laboratorio descargable](laboratorio.zip) incluye un plano interactivo y un buscador de ejemplos para preparar las tomas.
 

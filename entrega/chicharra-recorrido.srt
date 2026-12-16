@@ -1,0 +1,204 @@
+1
+00:00:00,250 --> 00:00:02,198
+Te queda un solo par de aretes.
+
+2
+00:00:02,198 --> 00:00:06,218
+Dos clientas lo quieren al mismo
+tiempo. ¿A quién se lo apartas?
+
+3
+00:00:06,958 --> 00:00:11,062
+Ana y Luz piden los mismos aretes
+en dos sesiones de prueba.
+
+4
+00:00:11,062 --> 00:00:13,114
+Solo Ana consigue el apartado.
+
+5
+00:00:13,875 --> 00:00:15,374
+Se pierde la respuesta.
+
+6
+00:00:15,374 --> 00:00:19,675
+Ana vuelve a tocar el botón y
+conserva su apartado sin duplicarlo.
+
+7
+00:00:20,417 --> 00:00:25,196
+En tu puesto publicas cada pieza con
+su precio y las unidades disponibles.
+
+8
+00:00:25,958 --> 00:00:28,386
+Con una foto armas un mapa del puesto.
+
+9
+00:00:28,386 --> 00:00:31,773
+La lona te ayuda a revisar
+qué piezas podrían faltar.
+
+10
+00:00:32,542 --> 00:00:36,143
+Tus clientas exploran el bazar.
+Pueden buscar por nombre,
+
+11
+00:00:36,143 --> 00:00:39,808
+filtrar por categoría o comparar
+una foto con el catálogo.
+
+12
+00:00:40,542 --> 00:00:43,665
+¿Le quedará la chamarra?
+Consulta las medidas,
+
+13
+00:00:43,665 --> 00:00:47,195
+revisa los detalles del puño
+y guárdala en tu bolsa.
+
+14
+00:00:47,958 --> 00:00:50,771
+¿Vendes en un grupo?
+Pegas los comentarios,
+
+15
+00:00:50,771 --> 00:00:53,322
+aclaras las dudas y confirmas el orden.
+
+16
+00:00:54,083 --> 00:00:57,145
+Tres pares para cuatro
+personas. Luna cancela.
+
+17
+00:00:57,145 --> 00:01:00,207
+Liberas su par y confirmas
+que le toca a Flor.
+
+18
+00:01:00,958 --> 00:01:04,261
+En la prueba de WhatsApp
+escogemos la pulsera.
+
+19
+00:01:04,261 --> 00:01:07,348
+Ana la tiene apartada
+y Luz está en espera.
+
+20
+00:01:08,083 --> 00:01:10,876
+Con la palabra pasar,
+le das el turno a Luz.
+
+21
+00:01:10,876 --> 00:01:14,558
+Puedes simular la venta y ver
+el resumen sin mover dinero.
+
+22
+00:01:15,292 --> 00:01:20,051
+La vendedora revisa el total de la bolsa
+antes de autorizar un solo pedido.
+
+23
+00:01:20,792 --> 00:01:24,063
+En el bot privado, la dueña
+puede pedir un enlace,
+
+24
+00:01:24,063 --> 00:01:27,073
+un cobro al celular o un
+código para imprimir.
+
+25
+00:01:27,833 --> 00:01:32,162
+La vendedora autoriza el
+cobro de un centavo. Después,
+
+26
+00:01:32,162 --> 00:01:34,888
+pey genera el código QR para CoDi.
+
+27
+00:01:35,625 --> 00:01:39,398
+La bocina espera la confirmación
+de pey antes de avisarte.
+
+28
+00:01:39,398 --> 00:01:42,196
+En modo discreto, nadie
+escucha el importe.
+
+29
+00:01:42,958 --> 00:01:46,014
+En la prueba enviamos el
+mismo aviso dos veces.
+
+30
+00:01:46,014 --> 00:01:48,874
+El pedido se marcó como
+pagado una sola vez.
+
+31
+00:01:49,625 --> 00:01:53,864
+Este es el corte de prueba. Se ve
+el centavo confirmado por CoDi,
+
+32
+00:01:53,864 --> 00:01:57,776
+aparte del efectivo que apuntaste.
+Los nombres quedan fuera.
+
+33
+00:01:58,542 --> 00:02:00,472
+También puede anotar efectivo,
+
+34
+00:02:00,472 --> 00:02:04,655
+separar ventas por persona y
+consultar cuánto entró en la semana.
+
+35
+00:02:05,417 --> 00:02:09,197
+En la tarjeta de cliente frecuente
+se aplica el mejor descuento.
+
+36
+00:02:09,197 --> 00:02:11,441
+Ahorras veinte pesos y sumas un sello.
+
+37
+00:02:12,208 --> 00:02:13,234
+Para la entrega,
+
+38
+00:02:13,234 --> 00:02:17,143
+marcas un punto de encuentro y
+el radar compara los horarios.
+
+39
+00:02:17,875 --> 00:02:20,899
+¿Necesitas ayuda? Elige a una recolectora.
+
+40
+00:02:20,899 --> 00:02:24,498
+Una palabra y un símbolo
+les ayudan a reconocerse.
+
+41
+00:02:25,250 --> 00:02:28,543
+Prueba el mismo lote a
+mano y con Chicharra.
+
+42
+00:02:28,543 --> 00:02:32,210
+Compara el tiempo y los
+mensajes de cada intento.
+
+43
+00:02:32,917 --> 00:02:37,303
+Con Chicharra sabes a quién le toca y
+cuándo puedes entregar la última pieza.
