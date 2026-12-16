@@ -41,17 +41,27 @@ function ejemplo(retiradas=[]) {
       c.fillStyle='#ffcf58'
       c.beginPath(); c.arc(0,0,19,0,Math.PI*2); c.fill()
     } else if (i===1) {
-      c.beginPath(); c.arc(0,0,52,0,Math.PI*2); c.stroke()
-      c.fillRect(-8,43,16,24)
+      c.rotate(-.55)
+      c.beginPath()
+      c.arc(0,0,62,1,2*Math.PI-1)
+      c.arc(24,0,53,-1.39,1.39,true)
+      c.fill()
     } else if (i===2) {
       c.rotate(.65)
       c.beginPath(); c.arc(0,-37,24,0,Math.PI*2); c.stroke()
       c.fillRect(-9,-13,18,80); c.fillRect(0,45,30,16)
     } else if (i===3) {
-      c.beginPath(); c.roundRect(-58,-58,116,116,27); c.fill()
-      c.fillStyle='#fffdf5'
-      for(const x of [-17,17]) for(const y of [-17,17]) {
-        c.beginPath(); c.arc(x,y,9,0,Math.PI*2); c.fill()
+      for(const lado of [-1,1]){
+        c.save()
+        c.translate(lado*37,lado*13)
+        c.rotate(lado*.2)
+        c.beginPath(); c.roundRect(-30,-30,60,60,9); c.fill()
+        c.fillStyle='#fffdf5'
+        const puntos=lado<0 ? [-1,1] : [1]
+        for(const x of [-1,0,1]) for(const y of x?puntos:[0]){
+          c.beginPath(); c.arc(x*14,x*y*14,5,0,Math.PI*2); c.fill()
+        }
+        c.restore()
       }
     } else c.fill(new Path2D('M0 60 C-12 46 -89 2 -58 -40 Q-30 -70 0 -36 Q30 -70 58 -40 C89 2 12 46 0 60'))
     c.restore()

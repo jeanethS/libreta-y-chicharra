@@ -22,6 +22,19 @@ export async function probarLona(){
   }finally{marco.remove()}
 }
 
+export async function probarRanuras(){
+  const {tejido}=await import('./lona3d.mjs')
+  const c=document.createElement('canvas')
+  c.width=1320
+  c.height=920
+  const ctx=c.getContext('2d')
+  tejido(ctx,[2],true)
+  const tono=(x,y)=>ctx.getImageData(60+x,60+y,1,1).data
+  const alerta=tono(600,320), quieta=tono(200,320)
+  if(alerta[3]<40 || alerta[0]<alerta[2]+80) throw Error('El espacio 2 no marca la alerta')
+  if(quieta[3]) throw Error('El espacio 1 tapa la foto')
+}
+
 export async function probarFotos(){
   const marco=document.createElement('iframe')
   marco.width=320
