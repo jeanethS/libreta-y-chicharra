@@ -67,7 +67,8 @@ export async function botonSinCortar() {
     rango.setStart(boton.firstChild, 0)
     rango.setEnd(boton.firstChild, 'Recorrer'.length)
     const lineas = new Set([...rango.getClientRects()].map(r => Math.round(r.top))).size
-    const desborda = d.documentElement.scrollWidth > ancho
+    const margen = d.querySelector('#portada').getBoundingClientRect().right
+    const desborda = d.documentElement.scrollWidth > ancho || d.querySelector('#filtros').getBoundingClientRect().right > margen + 1
     marco.remove()
     if (lineas !== 1) throw Error('El botón parte una palabra a ' + ancho + ' px')
     if (desborda) throw Error('La portada se desborda a ' + ancho + ' px')
