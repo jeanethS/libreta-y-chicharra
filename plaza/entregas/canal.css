@@ -45,3 +45,8 @@
   .encendido #baliza{animation:pulso 2.4s ease-out 2}
   @keyframes pulso{from{box-shadow:0 0 0 0 #5fe0b0bf}to{box-shadow:0 0 0 28px #5fe0b000}}
 }
+#entregas-privadas{margin-bottom:18px;border:1px solid var(--l);padding:18px;border-radius:16px;background:white}
+#entregas-privadas h2{margin:0}
+#entregas-privadas li{overflow-wrap:anywhere}
+#entregas-privadas li b{flex:none;color:var(--vino);background:var(--chip);padding:6px 10px;border-radius:20px}
+#entregas-privadas a{display:inline-block;padding:12px}
