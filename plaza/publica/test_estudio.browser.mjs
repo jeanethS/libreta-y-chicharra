@@ -12,6 +12,25 @@ export function probarTienda() {
     throw Error('El filtro no cuenta sus piezas o no se puede quitar')
   tocar('#status [data-do=limpiar]')
   if (document.querySelectorAll('.card').length !== 12) throw Error('Quitar filtros no regresa todo')
+  const categorias = $('nav[aria-label="Categorías"]')
+  const visible = () => {
+    const activa = categorias.querySelector('[aria-pressed=true]').getBoundingClientRect()
+    const margen = categorias.getBoundingClientRect()
+    return activa.left >= margen.left - 1 && activa.right <= margen.right + 1
+  }
+  categorias.scrollLeft = categorias.scrollWidth
+  categorias.lastElementChild.click()
+  tocar('#status [data-do=limpiar]')
+  if (!visible()) throw Error('Todo queda fuera de la pantalla al quitar filtros')
+  tocar('.control [data-do=buscar]')
+  const select = $('#cat')
+  if (innerWidth <= 690 && $('#stage a').offsetHeight < 44) throw Error('Buscar por foto no alcanza 44 px')
+  select.selectedIndex = select.options.length - 1
+  tocar('#ver')
+  if (!visible()) throw Error('La categoría elegida en Filtros queda oculta')
+  tocar('#status [data-do=limpiar]')
+  for (const a of document.querySelectorAll('.enlaces a, footer a'))
+    if (innerWidth <= 690 && a.offsetHeight < 44) throw Error('Enlace difícil de tocar en la tienda')
   const collar = [...document.querySelectorAll('.card')].find(b => b.textContent.includes('Collar de luna'))
   if (collar.querySelector('[data-sumar]')) throw Error('La tarjeta ofrece una pieza vendida')
   collar.querySelector('[data-id]').click()
