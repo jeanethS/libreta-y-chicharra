@@ -34,3 +34,19 @@ export function probarTienda() {
   if ($('.count').textContent !== '0' || $('.slide')) throw Error('No se vació la bolsa')
   tocar('.bar [data-do=cerrar]')
 }
+
+export async function composicionTienda(){
+  const marco=document.createElement('iframe')
+  marco.style.cssText='position:fixed;left:0;top:0;width:1280px;height:800px;border:0;opacity:0;pointer-events:none'
+  document.body.append(marco)
+  try{
+    await new Promise(resolve=>{marco.onload=resolve;marco.src='/publica/estudio.html'})
+    const d=marco.contentDocument
+    const caja=s=>d.querySelector(s).getBoundingClientRect()
+    const foto=caja('.lead')
+    if(Math.abs(foto.x+foto.width/2-640)>12) throw Error('La pieza destacada debe quedar al centro')
+    if(caja('nav[aria-label="Categorías"]').top<caja('.feature').bottom-1) throw Error('Las categorías deben seguir a la pieza')
+    const fila=[...d.querySelectorAll('.grid .card')].map(e=>e.getBoundingClientRect().top)
+    if(fila.filter(y=>Math.abs(y-fila[0])<2).length!==4) throw Error('Se esperan cuatro piezas por fila')
+  }finally{marco.remove()}
+}
