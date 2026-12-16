@@ -26,7 +26,17 @@ export function leerFila(raw) {
   const campos = ['segundos','apartados','liberaciones']
   if (Object.keys(fila).some(k=>!campos.includes(k))) throw Error('Fila con campos desconocidos.')
   for (const k of campos) entero(fila[k], k)
+  if (fila.liberaciones > fila.apartados) throw Error('Revisa las liberaciones.')
   return fila
+}
+
+export function resumenFila({apartados, liberaciones}) {
+  const activos = apartados - liberaciones
+  return [
+    apartados + (apartados === 1 ? ' confirmación' : ' confirmaciones'),
+    liberaciones + (liberaciones === 1 ? ' cancelación' : ' cancelaciones'),
+    activos + (activos === 1 ? ' apartado activo' : ' apartados activos'),
+  ].join(' · ')
 }
 
 export function cargarMediciones(raw) {
