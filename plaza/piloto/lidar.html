@@ -12,7 +12,8 @@
 #taller h1{font-size:clamp(2rem,4vw,3.4rem)}
 #taller h2{font-size:1.6rem}
 .espacio{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,30%);gap:20px}
-.visor{background:#0d352b;border-radius:18px;position:relative;overflow:hidden;min-width:0}
+.importar{grid-column:2}
+.visor{grid-column:1;grid-row:1/3;align-self:start;background:#0d352b;border-radius:18px;position:relative;overflow:hidden;min-width:0}
 .visor canvas{display:block;width:100%;height:clamp(420px,62vh,760px);touch-action:none}
 .visor strong,.visor span{position:absolute;left:18px;right:18px;color:var(--light);pointer-events:none}
 .visor strong{top:18px;font-size:.9rem;color:#efd18b}
@@ -27,7 +28,7 @@
 #estilo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #estilo label{display:flex;align-items:center;gap:6px;min-height:44px}
 #taller input[type=color]{padding:3px;width:48px}
-@media(max-width:800px){.espacio{grid-template-columns:1fr}.visor canvas{height:42svh}.visor span{font-size:.8rem}}
+@media(max-width:800px){.espacio{grid-template-columns:minmax(0,1fr);gap:12px}.importar,.visor{grid-area:auto}.ajustes{padding:14px}.visor canvas{height:42svh}.visor span{font-size:.8rem}}
 </style>
 <body class="utilidad">
 <header class="cabecera"><a href="/#mapa">Mapa 3D</a><a href="/" class="marca">Chicharra</a><a href="/">Plaza</a></header>
@@ -35,17 +36,23 @@
 <a href="/#mapa">← Mapa del puesto</a>
 <h1>Escaneo LiDAR</h1>
 <div class="espacio">
+<section class="ajustes importar" aria-label="Importar escaneo">
+<label>Abre tu archivo .obj en metros
+<input id="obj" type="file" aria-describedby="limites"></label>
+<small id="limites">Solo triángulos · Hasta 24 MB · Se queda en tu dispositivo.</small>
+<output id="estado" role="status"></output>
+<button class="sec" id="volver" hidden>Usar el modelo anterior</button>
+<details><summary>Cómo capturar con iPhone</summary>
+<p>En un iPhone con LiDAR, abre la app nativa Chicharra. Pulsa Iniciar LiDAR, rodea el puesto y detén la captura. Guarda el OBJ en Archivos y selecciónalo aquí.</p>
+<p>También puedes importar una malla triangular OBJ con eje Y vertical. El visor no verifica el origen del archivo. Las dimensiones incluyen el entorno y son aproximadas.</p>
+</details>
+</section>
 <section class="visor" aria-label="Vista del modelo">
 <canvas id="vista" tabindex="0" aria-label="Modelo 3D. Gira con las flechas y acerca con más o menos."></canvas>
 <strong id="origen">Ejemplo sintético · Sin escaneo</strong>
 <span>Arrastra para girar · Pellizca para acercar</span>
 </section>
 <section class="ajustes">
-<h2>Trae tu puesto</h2>
-<label>Malla OBJ en metros
-<input id="obj" type="file" accept=".obj"></label>
-<small>Solo triángulos · Hasta 24 MB · Se queda en tu dispositivo.</small>
-<output id="estado" role="status"></output>
 <output id="datos"></output>
 <div id="estilo">
 <label><input type="color" value="#cc9954" id="tono"> Color</label>
@@ -54,9 +61,5 @@
 <button class="sec" id="centro">Centrar</button>
 <button id="exportar" disabled>Descargar Three.js</button>
 <div id="vinculos"></div>
-<details><summary>Cómo capturar con iPhone</summary>
-<p>En un iPhone con LiDAR, abre la app nativa Chicharra. Pulsa Iniciar LiDAR, rodea el puesto y detén la captura. Guarda el OBJ en Archivos y selecciónalo aquí.</p>
-<p>También puedes importar una malla triangular OBJ con eje Y vertical. El visor no verifica el origen del archivo. Las dimensiones incluyen el entorno y son aproximadas.</p>
-</details>
 </section></div></div>
 </body></html>

@@ -103,17 +103,27 @@ try{iniciar()}catch{
   $('origen').textContent='Vista 3D no disponible'
 }
 $('obj').onchange=async e=>{
-  const archivo=e.target.files[0], turno=++revision
+  const archivo=e.target.files[0]
   if(!archivo)return
+  const turno=++revision
+  $('volver').hidden=true
+  $('estado').textContent='Leyendo el OBJ en este dispositivo…'
   $('exportar').disabled=true
   try{
     if(!/\.obj$/i.test(archivo.name)||archivo.size>24*1024*1024)throw Error('Selecciona un OBJ de hasta 24 MB.')
     const texto=await archivo.text()
     if(turno===revision) mostrar(leerOBJ(texto),false)
   }catch(error){
-    if(turno===revision) $('exportar').disabled=!malla
-    if(turno===revision) $('estado').textContent='No se aplicó el archivo. '+error.message
+    if(turno!==revision)return
+    e.target.value=''
+    $('volver').hidden=!malla
+    $('estado').textContent='No se aplicó el archivo. '+error.message+(malla?' Se conserva el modelo anterior.':'')
   }
+}
+$('volver').onclick=()=>{
+  $('volver').hidden=true
+  $('exportar').disabled=false
+  $('estado').textContent='Modelo anterior seleccionado. '+$('origen').textContent
 }
 $('exportar').onclick=()=>{
   const a=document.createElement('a')
