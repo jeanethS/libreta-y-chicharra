@@ -9,26 +9,26 @@ body>header:has(#barra) .bag{order:2}
 #barra :is(a,button),#atajos a{
   display:flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;
   font:550 .95rem/1.25 Instrument,system-ui;letter-spacing:normal;
-  color:var(--s);background:none;padding:0 13px;min-height:44px;border:0;border-radius:12px;margin:0
+  color:var(--s);background:none;padding:0 16px;min-height:44px;border:0;border-radius:var(--r-pildora);margin:0
 }
 #barra svg{display:block;width:20px;height:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #barra :is([aria-current],.activo),body:has(#atajos:popover-open) #barra button,#atajos [aria-current]{
-  background:var(--vino);color:var(--light)
+  background:var(--chip);color:var(--vino);font-weight:650
 }
 #atajos{
-  position:fixed;inset:76px 0 auto;margin:0 auto;width:min(650px,94vw);box-sizing:border-box;
+  position:fixed;inset:76px 0 auto;margin:0 auto;width:min(820px,94vw);box-sizing:border-box;
   max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain;
-  padding:18px;background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:20px;
-  box-shadow:0 18px 55px #142e2429
+  padding:16px;background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:var(--r-caja);
+  box-shadow:var(--sombra-2)
 }
-#atajos:popover-open{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#atajos:popover-open{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px}
 #atajos::backdrop{background:#102f2826}
-#atajos strong{display:block;font:510 1.2rem var(--type);margin:4px 10px 10px}
-#atajos a{justify-content:start;padding:0 10px}
+#atajos strong{display:block;font:650 .75rem/1.2 Instrument,system-ui;text-transform:uppercase;letter-spacing:.08em;color:var(--salvia);margin:6px 10px 8px}
+#atajos a{justify-content:start;padding:0 10px;border-radius:var(--r-tarjeta)}
 #barra :focus-visible,#atajos a:focus-visible{outline:3px solid var(--vino);outline-offset:2px}
 body select:not([multiple]){
   appearance:none;cursor:pointer;min-height:44px;color:var(--t);
-  padding:.6rem 2.35rem .6rem .8rem;border:1px solid #94a99e;border-radius:10px;
+  padding:.6rem 2.35rem .6rem .8rem;border:1px solid #94a99e;border-radius:var(--r-tarjeta);
   background:linear-gradient(45deg,transparent 50%,var(--vino) 50%) right 18px center/6px 6px no-repeat,
     linear-gradient(135deg,var(--vino) 50%,transparent 50%) right 12px center/6px 6px no-repeat,white
 }
@@ -38,7 +38,8 @@ body summary::-webkit-details-marker{display:none}
 body summary::after{content:"";width:8px;height:8px;flex:none;margin-right:5px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 body details[open]>summary::after{transform:rotate(225deg)}
 @media(hover:hover){
-  #barra :is(a,button):hover,#atajos a:hover{color:var(--vino);background:var(--chip)}
+  #barra :is(a,button):hover{color:var(--vino)}
+  #atajos a:hover{color:var(--vino);background:var(--lino)}
   body select:hover{border-color:var(--vino)}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -58,13 +59,11 @@ body details[open]>summary::after{transform:rotate(225deg)}
     background:var(--p);padding:5px 7px calc(5px + env(safe-area-inset-bottom));border-top:1px solid var(--l);
     box-shadow:0 -4px 24px #123e320b
   }
-  #barra :is(a,button){min-height:52px;flex-direction:column;gap:4px;padding:0;font-size:clamp(.69rem,2.9vw,.81rem);border-radius:14px}
+  #barra :is(a,button){min-height:52px;flex-direction:column;gap:4px;padding:0;font-size:clamp(.69rem,2.9vw,.81rem);border-radius:var(--r-pildora)}
   #barra svg{width:22px;height:22px}
-  #atajos:popover-open{--salto:16px;inset:auto 0 calc(69px + env(safe-area-inset-bottom));grid-template-columns:1fr 1fr;padding:14px;gap:8px}
-  #atajos>div:last-child{grid-column:span 2;display:grid;grid-template-columns:1fr 1fr}
-  #atajos>div:last-child strong{grid-column:span 2}
+  #atajos:popover-open{--salto:5px;inset:auto 0 calc(69px + env(safe-area-inset-bottom));grid-template-columns:1fr 1fr;padding:14px;gap:8px}
   #atajos a{font-size:.9rem;padding-inline:6px}
-  #atajos strong{font-size:1.06rem;margin:6px}
+  #atajos strong{margin:6px}
 }
 @media(min-width:940px){
   .utilidad:not(.archivo) main{
@@ -100,6 +99,7 @@ body details[open]>summary::after{transform:rotate(225deg)}
 }
 @media(min-width:1081px){
   body>header:has(#barra) :is(.marca,.logo){font-size:2.35rem;margin:0}
+  #barra svg{display:none}
   body .feature{--h:clamp(300px,24vw,366px);margin-top:14px}
   .feature .copy h2{font-size:clamp(2.4rem,3.25vw,3.45rem);margin-block:8px}
   .feature .copy .see{margin-top:10px}
@@ -113,15 +113,15 @@ body details[open]>summary::after{transform:rotate(225deg)}
   body select::picker-icon{color:var(--vino)}
   body select:open::picker-icon{rotate:180deg}
   body select:not([multiple])::picker(select){
-    border:1px solid var(--l);border-radius:14px;padding:5px;margin-block:5px;
-    box-shadow:0 10px 30px #123e3224;max-height:40dvh
+    border:1px solid var(--l);border-radius:var(--r-tarjeta);padding:5px;margin-block:5px;
+    box-shadow:var(--sombra-2);max-height:40dvh
   }
   body select:not([multiple]) option{padding:10px 12px;border-radius:9px;min-height:44px}
   body select:not([multiple]) option:checked{background:var(--chip);color:var(--vino);font-weight:600}
-  body select:not([multiple]) option:is(:hover,:focus-visible){background:var(--vino);color:white}
+  body select:not([multiple]) option:is(:hover,:focus-visible){background:var(--lino);color:var(--vino)}
 }
 
-#atajos strong{color:var(--t);border-bottom:1px solid var(--l);padding-bottom:9px}
+#atajos strong{border-bottom:1px solid var(--l);padding-bottom:8px}
 #atajos a{font-variant-numeric:tabular-nums}
 body :is(input,textarea,select):focus-visible{outline:3px solid var(--vino);outline-offset:2px}
 body :is(input,textarea,select):disabled{cursor:not-allowed}

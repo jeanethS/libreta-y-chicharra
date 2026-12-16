@@ -7,6 +7,7 @@ const principales=[
 const grupos=[
   ['Mi plaza',['Mi bolsita','/bolsita/'],['Apartados','/fila/'],['Lealtad','/tarjetas/'],['Recolectoras','/red/']],
   ['Herramientas',['Mapa 3D','/#mapa'],['Buscar por foto','/publica/?buscar=foto'],['Lona inteligente','/piloto/lona.html'],['Impacto','/impacto/']],
+  ['Mi puesto',['Panel de venta','/piloto/panel.html'],['Apartados del puesto','/piloto/panel.html#apartados'],['Inventario','/piloto/panel.html#inventario'],['Escaneo LiDAR','/piloto/lidar.html']],
   ['Recorridos',['Demo del catálogo','/demo/#demo'],['Video de compra','/bolsita.mp4']]
 ]
 const icono=trazo=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${trazo}"/></svg>`
@@ -18,6 +19,8 @@ function enlace([texto,url,trazo]){
 const menu=document.createElement('div')
 menu.id='atajos'
 menu.popover='auto'
+menu.setAttribute('role','navigation')
+menu.setAttribute('aria-label','Más secciones')
 menu.innerHTML=grupos.map(([titulo,...items])=>
   `<div><strong>${titulo}</strong>${items.map(enlace).join('')}</div>`).join('')
 menu.onclick=evento=>{if(evento.target.closest('a')) menu.hidePopover()}

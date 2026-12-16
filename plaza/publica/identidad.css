@@ -1,6 +1,8 @@
 @font-face { font-family: Fraunces; src: url(fuentes/fraunces.woff2) format('woff2'); font-weight: 100 900; font-display: swap }
 @font-face { font-family: Instrument; src: url(fuentes/instrumentsans.woff2) format('woff2'); font-weight: 400 700; font-display: swap }
-:root{--p:#faf8f3;--t:#112f28;--s:#50615b;--l:#d5dcd4;--vino:#123e32;--chip:#e2eddf;--banner:#123e32;--light:#f5f2da;--type:Fraunces,Georgia;--pad:clamp(16px,4.7vw,90px);--radius:14px;--oro:#c69a43;--arcilla:#a64b2a;--lino:#f4f1e8;--sombra:0 3px 10px #4135200b,0 1px 2px #41352010;--accent:#d5e6bd;--typeweight:475}
+:root{--p:#faf8f3;--t:#112f28;--s:#50615b;--l:#d5dcd4;--vino:#123e32;--chip:#e2eddf;--banner:#123e32;--light:#f5f2da;--type:Fraunces,Georgia;--pad:clamp(16px,4.7vw,90px);--radius:14px;--oro:#c69a43;--arcilla:#a64b2a;--lino:#f4f1e8;--sombra:0 3px 10px #4135200b,0 1px 2px #41352010;--accent:#d5e6bd;--typeweight:475;
+  --tinta:#082119;--salvia:#5a7869;--exito:#27ae60;--aviso:#e67e22;--error:#c0392b;--info:#2980b9;--mudo:#a59f93;
+  --r-fino:4px;--r-tarjeta:12px;--r-caja:18px;--r-pildora:100px;--sombra-2:0 8px 28px #0821191f,0 2px 6px #0821190d}
 .logo,.marca{font:560 clamp(2rem,3.5vw,3.25rem)/1 var(--type);color:var(--vino);letter-spacing:-.06em;gap:8px}
 
 .logo::before,.marca::before{content:"";width:1em;height:1em;background:url(chicharra.svg) center/contain no-repeat;flex:none}
