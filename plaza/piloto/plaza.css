@@ -187,4 +187,21 @@ dialog.lote :is(input,select,button):focus-visible{outline:3px solid var(--vino)
   .espacios svg{width:58px}
   .espacios strong{font:630 .85rem/1.2 Instrument,system-ui;letter-spacing:0;text-wrap:balance}
 }
+#mapa .controles nav a{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--l);border-radius:2rem;color:var(--vino);font-weight:600;text-decoration:none}
+#mapa .controles nav a:hover{border-color:var(--oro)}
+/* Portada #01: titular centrado sobre la foto, accesos al centro */
+@media(min-width:761px){
+  .escena{position:relative;display:grid;grid-template-columns:1fr;place-items:center;min-height:clamp(420px,58vh,600px);text-align:center}
+  .escena figure{position:absolute;inset:0}
+  .escena figure::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 46% 62% at 50% 50%,var(--lino) 58%,#f4f1e8d9 72%,#f4f1e800 100%)}
+  .escena figcaption{z-index:1;left:auto;right:4%;bottom:6%}
+  .relato{position:relative;z-index:1;max-width:44rem}
+  .relato h1{max-width:none;font-weight:400;letter-spacing:-.02em}
+  .relato p{margin-inline:auto}
+  .ensayo{justify-content:center}
+  .inicio .accesos{justify-content:center;text-align:center}
+  #requisitos{flex-basis:100%}
+}
+.inicio #registro:not([hidden]){background:var(--vino);color:var(--light);padding:0 1.3rem;border-radius:2rem;text-decoration:none}
+.inicio #registro:not([hidden]):hover{background:var(--t);color:var(--light)}
 @media(max-width:550px){#mapa .maqueta span{font-size:.72rem;padding:.1rem .35rem}}
