@@ -17,26 +17,43 @@ const especiales = ['lampara', 'chamarra', 'photocards', 'consola', 'roles']
   .map(nombre => productos.find(p => p.foto === nombre + '.webp'))
 let categoria = 'Todo', puesto = '', consulta = '', origen
 
+const textoBolsa = p => bolsa.has(p) ? 'Ver en la bolsa' : 'Añadir a bolsa · '+dinero(p.precio)
+const lienzo = document.createElement('canvas')
+lienzo.hidden=true
+lienzo.tabIndex=0
+for(const [atributo,valor] of Object.entries({role:'slider','aria-label':'Girar la lámpara en 3D','aria-valuemin':0,'aria-valuemax':359,'aria-valuenow':0})) lienzo.setAttribute(atributo,valor)
+import('./estudio-orbita.mjs').then(m=>m.orbita(lienzo,reducido)).catch(()=>{lienzo.hidden=true})
+
 carrusel($('.feature'), especiales, i => {
   const p = especiales[i]
+  const id=productos.indexOf(p)
   $('.actual .story').innerHTML = `
-    <button class="lead" data-id="${productos.indexOf(p)}" aria-label="Ver ${p.nombre}">${foto(p)}</button>
-    <div class="copy"><span class="who">${p.categoria} · ${p.puesto}</span><h2>${p.nombre}</h2>
-    <p>${p.nota}</p><strong>${dinero(p.precio)}</strong>
-    <button class="see" data-id="${productos.indexOf(p)}">Ver pieza</button></div>`
-  $('.actual .avance').innerHTML = [1, 2].map(paso => {
-    const otra = especiales[(i + paso) % especiales.length]
-    return `<button data-step="${paso}" aria-label="Destacar ${otra.nombre}">${foto(otra)}</button>`
-  }).join('')
+    <div class="copy">
+      <h2>${i ? p.nombre : 'Objetos con alma<br>Tienda colectiva'}</h2>
+      <p>${i ? p.nota : 'Artesanía, luz y tesoros locales seleccionados a mano.'}</p>
+      <div class="acciones"><button class="comprar" data-sumar="${id}">${textoBolsa(p)}</button>
+      <button class="see" data-id="${id}">Ver detalles</button></div>
+    </div>
+    <div class="lead" tabindex="-1">
+      <button class="respaldo" data-id="${id}" aria-label="Ver ${p.nombre}">${foto(p)}</button>
+      <span class="ficha"><small>${p.categoria} · ${p.puesto}</small><b>${p.nombre}</b>${p.nota}</span>
+      ${i?'':'<span class="girar">↻ Arrastra para girar</span>'}
+    </div>`
+  if (!i) $('.actual .lead').append(lienzo)
   $('#number').textContent = '0' + (i + 1) + ' / 05'
 })
 $('.story').onclick = e => {
-  if (e.target.closest('.copy') && !e.target.closest('button')) $('.actual .lead').click()
+  if (e.target.closest('.copy') && !e.target.closest('button')) $('.actual .see').click()
 }
 $('nav').innerHTML = categorias.map(c =>
   `<button data-cat="${c}">${c} <small>${buscar(c, '', '').length}</small></button>`).join('')
 function mostrar() {
   const lista = buscar(categoria, consulta, puesto)
+  const orden = ['cuarzo-morado.webp','collar-luna.webp','anillo-sol.webp','bolsa.webp']
+  if (categoria==='Todo' && !consulta && !puesto) {
+    const rango=p=>orden.includes(p.foto)?orden.indexOf(p.foto):orden.length
+    lista.sort((a,b)=>rango(a)-rango(b))
+  }
   $('.feature').hidden = categoria !== 'Todo' || !!consulta || !!puesto
   for (const b of $('nav').children) b.setAttribute('aria-pressed', b.dataset.cat === categoria)
   $('#status').textContent = lista.length + (lista.length === 1 ? ' pieza' : ' piezas')
@@ -45,6 +62,9 @@ function mostrar() {
     ${foto(p)}<span class="row">${p.puesto}</span><span class="name">${p.nombre}</span><small>${p.nota}</small>
     <strong>${dinero(p.precio)}${estadoBolsa(p)}</strong></button>${accionCard(p)}</article>`).join('') ||
     '<p>No hay piezas con esos filtros. <button data-do="limpiar">Ver todo</button></p>'
+  const destacado=$('.actual .comprar')
+  const producto=productos[destacado.dataset.sumar]
+  destacado.textContent=textoBolsa(producto)
   $('.count').textContent = $('#total').textContent = bolsa.size
 }
 function accionCard(p) {
@@ -155,7 +175,7 @@ document.addEventListener('click', e => {
   if (d.cat) { categoria = d.cat; mostrar(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
   if (d.id != null) detalle(b)
   if (d.sumar != null) {
-    const inicio = (panel.open ? $('#stage .frame') : b.closest('.card').querySelector('.frame')).getBoundingClientRect()
+    const inicio = (panel.open ? $('#stage .frame') : b.closest('.card, .story').querySelector('.frame')).getBoundingClientRect()
     const p = productos[d.sumar], nueva = !bolsa.has(p)
     if (!disponible(p)) return
     if (nueva) { bolsa.add(p); mostrar() }

@@ -70,7 +70,7 @@ export function carrusel(bloque, piezas, dibujar) {
     clearTimeout(fin)
     cancelAnimationFrame(cuadro)
     actual.querySelector('.copy').style.opacity = ''
-    bloque.querySelectorAll('.antes, canvas').forEach(n => n.remove())
+    bloque.querySelectorAll('.antes, :scope > canvas').forEach(n => n.remove())
     bloque.classList.remove('enCurso')
   }
   function cambiar(paso) {

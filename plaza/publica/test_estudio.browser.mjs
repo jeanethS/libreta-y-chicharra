@@ -22,7 +22,7 @@ export function probarTienda() {
   tocar('[data-quitar]')
   tocar('.bar [data-do=cerrar]')
   tocar('.card [data-id]')
-  tocar('[data-sumar]')
+  tocar('#stage [data-sumar]')
   if (!document.querySelector('.entry')) throw Error('Falta la pieza de la bolsa')
   if (matchMedia('(prefers-reduced-motion: reduce)').matches && document.getAnimations().length)
     throw Error('Hay movimiento en modo reducido')
@@ -44,7 +44,15 @@ export async function composicionTienda(){
     const d=marco.contentDocument
     const caja=s=>d.querySelector(s).getBoundingClientRect()
     const foto=caja('.lead')
-    if(Math.abs(foto.x+foto.width/2-640)>12) throw Error('La pieza destacada debe quedar al centro')
+    if(foto.x<550 || foto.right>1280 || caja('.copy').right>foto.x+1) throw Error('La pieza debe quedar junto al texto')
+    if (!d.querySelector('.copy .comprar') || !d.querySelector('.copy [data-id]')) throw Error('Faltan acciones en portada')
+    const giro=d.querySelector('.lead canvas')
+    if (giro && !giro.hidden) {
+      giro.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}))
+      if (giro.getAttribute('aria-valuenow')!=='15') throw Error('No gira con teclado')
+    }
+    d.querySelector('.comprar').click()
+    if (!d.querySelector('.entry')?.textContent.includes('Lámpara hongo')) throw Error('No añadió la lámpara')
     if(caja('nav[aria-label="Categorías"]').top<caja('.feature').bottom-1) throw Error('Las categorías deben seguir a la pieza')
     const fila=[...d.querySelectorAll('.grid .card')].map(e=>e.getBoundingClientRect().top)
     if(fila.filter(y=>Math.abs(y-fila[0])<2).length!==4) throw Error('Se esperan cuatro piezas por fila')
