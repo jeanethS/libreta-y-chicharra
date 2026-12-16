@@ -89,7 +89,7 @@ tbody th{font-weight:500}
 </div>
 </main>
 <script type="module">
-import {tareas,leerFila,cargarMediciones,resumir,validarMedicion,siguienteMetodo,informe,resumenAnonimo} from './impacto.mjs'
+import {tareas,leerFila,resumenFila,cargarMediciones,resumir,validarMedicion,siguienteMetodo,informe,resumenAnonimo} from './impacto.mjs'
 const $ = id=>document.getElementById(id)
 const form=document.querySelector('form'), campos=form.elements
 const clave='plaza.mediciones.v1', ensayo='plaza.impacto.v1'
@@ -183,7 +183,7 @@ try{
   if(f && f.segundos>0){
     $('ultimo').hidden=false
     $('borrar').hidden=false
-    $('ultimo').querySelector('p').textContent=f.segundos+' s · '+f.apartados+' apartados · '+f.liberaciones+' liberaciones. Ensayo local, sin ventas verificadas.'
+    $('ultimo').querySelector('p').textContent=f.segundos+' s · '+resumenFila(f)+'. Ensayo local, sin ventas verificadas.'
     $('usar').onclick=()=>{
       try{
         const actual=leerFila(sessionStorage.getItem(ensayo))
