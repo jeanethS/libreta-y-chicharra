@@ -43,3 +43,25 @@ export async function comprobarVolumen(){
     if(enlace.style.top===y) throw Error('La marca debe seguir el ajuste de la mesa')
   }finally{ dialogo.close() }
 }
+
+export async function comprobarLona(){
+  const lienzo=document.createElement('canvas')
+  lienzo.width=1200
+  lienzo.height=840
+  const {crearPuesto}=await import('./puesto3d.mjs')
+  const puesto=crearPuesto(lienzo,null,true,()=>{})
+  if(!puesto) return
+  try{
+    puesto.dibujar(0,20,50)
+    const {data}=lienzo.getContext('2d').getImageData(0,0,1200,300)
+    let tela=0, teja=0
+    for(let i=0;i<data.length;i+=4){
+      const [r,g,b,a]=data.subarray(i,i+4)
+      if(a<200) continue
+      if(r>180 && r-g<45 && g-b<75) tela++
+      else if(r>140 && r-g>60) teja++
+    }
+    if(tela<5000) throw Error('Falta la lona marfil sobre el puesto')
+    if(teja>tela/20) throw Error('El techo sigue siendo de teja')
+  }finally{ puesto.cerrar() }
+}
