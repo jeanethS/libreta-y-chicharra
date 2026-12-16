@@ -37,14 +37,63 @@ export function validarBase(base) {
   if (base[5]>.08) throw Error('Deja libre la esquina inferior derecha y evita las sombras.')
 }
 
-export function comparar(base,actual) {
+export const FACTOR_FIJO=.3
+const BANDA=[.25,.275,.3,.325,.35,.375,.4]
+const vacio=()=>({ok:0,fa:0,om:0})
+const costo=c=>2*c.fa+c.om
+
+export function comparar(base,actual,factor=FACTOR_FIJO) {
   validarBase(base)
   if (actual[5]>.08) throw Error('El espacio vacío cambió. Revisa las marcas y la luz.')
-  return [1,2,3,4,5].filter(n=>actual[n-1]<Math.min(.08,base[n-1]*.3))
+  const f=BANDA.includes(factor)?factor:FACTOR_FIJO
+  return [1,2,3,4,5].filter(n=>actual[n-1]<Math.min(.08,base[n-1]*f))
 }
 
 export function evaluar(alertas,retiradas) {
   const falsas=alertas.filter(n=>!retiradas.includes(n))
   const omitidas=retiradas.filter(n=>!alertas.includes(n))
   return {aciertos:alertas.length-falsas.length,falsas,omitidas}
+}
+
+function piezaFuera(base,actual,i,factor) {
+  return actual[i]<Math.min(.08,base[i]*factor)
+}
+
+export function crearCalibracion() {
+  return {factor:FACTOR_FIJO,aplicado:false,n:0,train:BANDA.map(vacio),test:BANDA.map(vacio)}
+}
+
+// Conteos por umbral. La lectura de la foto no se conserva.
+export function anotarCorreccion(cal,base,actual,retiradas) {
+  const lado=cal.n%2===0?cal.train:cal.test
+  cal.n++
+  for (let k=0;k<BANDA.length;k++) {
+    const c=lado[k]
+    for (let i=0;i<5;i++) {
+      const alerta=piezaFuera(base,actual,i,BANDA[k])
+      const retirada=retiradas.includes(i+1)
+      if (alerta&&retirada) c.ok++
+      else if (alerta) c.fa++
+      else if (retirada) c.om++
+    }
+  }
+  const fijo=BANDA.indexOf(FACTOR_FIJO)
+  let mejor=fijo
+  if (cal.n>=2) mejor=BANDA.reduce((a,_,i)=>
+    costo(cal.train[i])<costo(cal.train[a])||
+    (costo(cal.train[i])===costo(cal.train[a])&&Math.abs(BANDA[i]-FACTOR_FIJO)<Math.abs(BANDA[a]-FACTOR_FIJO))?i:a,fijo)
+  const mejora=cal.n>=2&&mejor!==fijo&&costo(cal.test[mejor])<costo(cal.test[fijo])
+  cal.factor=mejora?BANDA[mejor]:FACTOR_FIJO
+  cal.aplicado=mejora
+  return {factor:cal.factor,aplicado:cal.aplicado}
+}
+
+export function reiniciarCalibracion(cal) {
+  const limpio=crearCalibracion()
+  cal.factor=limpio.factor
+  cal.aplicado=false
+  cal.n=0
+  cal.train=limpio.train
+  cal.test=limpio.test
+  return {factor:FACTOR_FIJO,aplicado:false}
 }
