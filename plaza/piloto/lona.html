@@ -31,7 +31,7 @@ footer{margin-top:1.25rem;border-top:1px solid var(--l);color:var(--s);font-size
 #reiniciar{padding:0 4px;border:0;text-decoration:underline}
 #espacio{touch-action:pan-y;cursor:grab;max-height:none;aspect-ratio:1.38;max-width:76svh;filter:drop-shadow(0 11px 8px #4a2b1540)}
 #espacio:active{cursor:grabbing}
-#mesa{background:radial-gradient(ellipse at top,#fffaee,#e5daca);border:1px solid #d7cbb6}
+#mesa{background:radial-gradient(ellipse at top,#fffef9,#f6f1e7);border:1px solid #d7cbb6}
 #controles:not([hidden]){display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;background:#fff9;padding:5px 10px;border-radius:12px}
 #controles label:not([hidden]){display:flex;white-space:nowrap;align-items:center;gap:12px;font-size:.9rem;flex:1 1 120px}
 #girarLona{flex:1;width:auto;margin:0;padding:0;min-width:45px;height:44px}
@@ -58,7 +58,7 @@ footer{margin-top:1.25rem;border-top:1px solid var(--l);color:var(--s);font-size
 <canvas id="vista" width="720" height="480" tabindex="-1" aria-label="Dos filas. Arriba van 1, 2 y 3. Abajo van 4, 5 y un espacio vacío."></canvas>
 <figcaption id="pie">Ejemplo · Una pieza por espacio</figcaption>
 <div id="controles" hidden>
-<label id="angulo">Girar<input id="girarLona" type="range" min="-50" max="50" value="-19"></label>
+<label id="angulo">Girar<input id="girarLona" type="range" min="-50" max="50" value="21"></label>
 <button id="modo" class="sec">Ver en 2D</button>
 </div></figure>
 <p role="status" id="estado"></p>
