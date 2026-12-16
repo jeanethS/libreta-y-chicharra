@@ -35,6 +35,13 @@ function tarjetas(puesto, excluir) {
       <span class="referencia">${p.id} ${existencia(p)}</span></a>`).join('')}</div>`
 }
 
+// Coordenadas (%) del toldo de cada puesto en mapa.svg, en el orden del catálogo.
+const lugares = [[29.7, 27], [71.2, 20]]
+document.querySelector('#mapa').insertAdjacentHTML('beforeend',
+  filtrar('', false, true).slice(0,lugares.length).map((p, i) => `<a class="pin" href="${ruta(p)}"
+    style="left:${lugares[i][0]}%;top:${lugares[i][1]}%">
+    <svg width="18" height="18" aria-hidden="true"><use href="#${p.color}"/></svg>${p.nombre}</a>`).join(''))
+
 function explorar() {
   const lista = filtrar(buscar.value, disponibles.checked, navigator.onLine)
   contenido.innerHTML = lista.length ? `<div class="puestos">${lista.map(p =>
