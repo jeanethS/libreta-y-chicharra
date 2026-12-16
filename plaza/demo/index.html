@@ -5,19 +5,52 @@
 <title>Bazar Chicharra | Demo</title>
 <link rel="stylesheet" href="catalogo.css">
 <style>
-body{background:#fffbf6;color:#30232c;max-width:920px;margin:auto;padding:3vw 5vw 5rem;font:16px/1.5 system-ui}
+body{background:#faf8f3;color:#112f28;max-width:1180px;margin:auto;padding:2rem;font:16px/1.5 system-ui}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1,h2{font:normal clamp(32px,5vw,58px)/1.05 Georgia;margin:24px 0}
-h2{font-size:34px;margin-top:48px}
-a{color:#532541}header a{background:#532541;color:white;text-decoration:none;border-radius:28px;padding:12px 20px;white-space:nowrap}
-video{display:block;width:100%;aspect-ratio:16/9;border-radius:16px;background:#30232c}
-ul.ch-bazar{margin-top:28px;grid-template-columns:repeat(3,1fr)}
-@media(max-width:560px){ul.ch-bazar{grid-template-columns:1fr}.ch-bazar div{aspect-ratio:1}}
+header a{border-radius:24px;background:#123e32;color:white;padding:12px 20px;text-decoration:none}
+video{display:block;width:100%;aspect-ratio:16/9;background:#123e32;border-radius:12px}
+.muestra{display:grid;gap:18px}
+.muestra section{min-width:0;border-radius:16px;padding:clamp(14px,2vw,24px);border:1px solid #d5dcd4;background:white}
+.muestra #demo{background:#123e32;color:#fff8df;display:flex;flex-direction:column;justify-content:center}
+#demo h2{max-width:16em}
+#demo a{color:inherit}
+#demo p{margin:10px 0 0}
+#demo video{border:1px solid #ffffff33}
+.muestra ol{padding-left:1.4rem;margin:0}
+.muestra ol li{margin-bottom:8px;padding-left:6px}
+.muestra ol li::marker{color:#a64b2a;font-weight:700}
+.muestra h2{font-size:clamp(1.35rem,2vw,1.85rem);margin:0 0 1rem}
+.muestra .piezas{margin:22px 0 12px;font-size:1.25rem}
+.muestra ul.ch-bazar{font-size:.9rem;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.muestra .ch-bazar div{aspect-ratio:1;margin-bottom:6px}
+.muestra .ch-bazar span{left:5px;bottom:5px;padding:4px 8px;font-size:.77rem}
+@media(min-width:940px){
+  .archivo main .muestra{grid-template-columns:1.25fr 1fr;gap:18px}
+}
+@media(max-width:939px){
+  .muestra ul.ch-bazar{grid-template-columns:1fr}
+  .muestra .ch-bazar li{display:grid;grid-template-columns:106px 1fr;column-gap:16px;align-items:center}
+  .muestra .ch-bazar div{grid-row:1/span 3}
+}
 </style>
-<main><header><h1>Bazar Chicharra</h1><a href="#demo">Ver demo ▶</a></header>
-<p>Así quedó el catálogo al terminar la venta de prueba. Las piezas son ficticias y no se hacen cobros.</p>
-<div class="muestra"><ul class="ch-bazar" aria-label="Piezas del bazar"><li><div><img alt="" loading="lazy" referrerpolicy="no-referrer" src="F1.jpg"><span class="ch-vendida">Vendida</span></div><small>F1</small><strong>Cuarzo morado</strong><em>$0.01 MXN</em></li><li><div><img alt="" loading="lazy" referrerpolicy="no-referrer" src="F2.jpg"><span class="ch-apartada">Apartada</span></div><small>F2</small><strong>Collar de luna</strong><em>$80.00 MXN</em></li><li><div><img alt="" loading="lazy" referrerpolicy="no-referrer" src="F3.jpg"><span class="ch-disponible">Disponible</span></div><small>F3</small><strong>Anillo de sol</strong><em>$35.00 MXN</em></li></ul><div><h2 id="demo">Del primer comentario a la entrega</h2>
+<main><header><h1>Bazar Chicharra</h1><a href="/fila/?ejemplo=rapido">Probar la fila</a></header>
+<p>Venta de prueba con datos ficticios. El chat de WhatsApp, el QR y la confirmación de Pey son simulados.</p>
+<div class="muestra">
+<section id="demo">
+<h2>Del primer comentario a la entrega</h2>
 <video controls playsinline preload="metadata" poster="portada.jpg" src="demo.mp4" aria-label="Demostración del bazar"></video>
 <p><a href="demo.mp4">Abrir video completo</a> · 52 segundos</p>
-<p>La vendedora registra quién pidió primero el cuarzo. Ana lo aparta y Laura queda en fila. Después del pago simulado, el cuarzo aparece como vendido y la vendedora agenda la entrega con Ana.</p>
-<p>El chat de WhatsApp, el QR y la confirmación de Pey son simulados.</p></div></div></main></html>
+</section>
+<section>
+<h2>Así se aparta una pieza</h2>
+<ol>
+<li>Ana pide el cuarzo. Laura queda en fila.</li>
+<li>La vendedora confirma el pago simulado.</li>
+<li>Se marca el cuarzo como vendido y se agenda la entrega con Ana.</li>
+</ol>
+<a href="/fila/?ejemplo=rapido">Ensayar un cambio de turno →</a>
+<h2 class="piezas">Al cierre de la venta</h2>
+<ul class="ch-bazar" aria-label="Piezas del bazar"><li><div><img alt="" loading="lazy" referrerpolicy="no-referrer" src="F1.jpg"><span class="ch-vendida">Vendida</span></div><small>F1</small><strong>Cuarzo morado</strong><em>$0.01 MXN</em></li><li><div><img alt="" loading="lazy" referrerpolicy="no-referrer" src="F2.jpg"><span class="ch-apartada">Apartada</span></div><small>F2</small><strong>Collar de luna</strong><em>$80.00 MXN</em></li><li><div><img alt="" loading="lazy" referrerpolicy="no-referrer" src="F3.jpg"><span class="ch-disponible">Disponible</span></div><small>F3</small><strong>Anillo de sol</strong><em>$35.00 MXN</em></li></ul>
+</section>
+</div>
+</main></html>
