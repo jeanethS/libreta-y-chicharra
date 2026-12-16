@@ -2,6 +2,10 @@
 
 Para preparar la entrega, descarga el [kit de WordPress](kit-chicharra.zip), descomprímelo y abre `Entrega.html` en Chrome. La página incluye los textos del portal, las instrucciones de prueba y la declaración de componentes previos. El archivo `chicharra.zip` dentro del kit es el plugin para WooCommerce.
 
+## Guion de grabación para el jurado
+
+El [guion de 2 min 48 s](rodaje/guion.md) sigue una sola venta desde los dos lados del mostrador. La compradora encuentra la pieza y la vendedora resuelve el turno. Primero graben la etiqueta NFC, el QR CoDi y la reacción de la caja, de 01:23 a 02:15. El guion indica qué mostrar si solo se dispone de la malla de ejemplo.
+
 ## Plaza, inventario y voz
 
 | Versión | Duración | Uso |
@@ -50,6 +54,6 @@ El [avatar de Chicharra](perfil-whatsapp.jpg) ya está en la cuenta de WhatsApp 
 
 ## Toma pendiente
 
-El [video de entrega](https://hackatonmexico.com/reglas) debe mostrar el cobro CoDi generado por el proyecto y su reacción al resultado, en tres minutos como máximo. El [guion](../docs/video.md) y la [prueba de cobro](../docs/pruebas.md#cobro-humano) detallan la secuencia. Hay que conservar el rótulo de simulación en la entrada y ocultar los datos bancarios, teléfonos y códigos de autorización al grabar.
+El [video de entrega](https://hackatonmexico.com/reglas) debe mostrar el cobro CoDi generado por el proyecto y su reacción al resultado, en tres minutos como máximo. El [guion de rodaje](rodaje/guion.md) y la [prueba de cobro](../docs/pruebas.md#cobro-humano) detallan la secuencia. El [guion anterior](../docs/video.md) conserva el ensayo de WhatsApp. Hay que conservar el rótulo de simulación en la entrada y ocultar los datos bancarios, teléfonos y códigos de autorización al grabar.
 
 El repositorio es privado. Para el jurado se necesita un enlace al video final que abra sin invitación. Los clips de esta carpeta son material de edición.
