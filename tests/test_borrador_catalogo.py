@@ -60,7 +60,10 @@ class BorradorCatalogoTest(unittest.TestCase):
         self.assertEqual(req.full_url, 'https://openrouter.ai/api/v1/chat/completions')
         self.assertEqual(cuerpo['model'], 'meta/muse-ember-1.1:free')
         self.assertEqual(cuerpo['provider'], {'allow_fallbacks': False,
-            'max_price': {'prompt': 0, 'completion': 0, 'request': 0, 'image': 0}})
+            'max_price': {'prompt': 0, 'completion': 0}})
+        self.assertEqual(cuerpo['max_tokens'], 2048)
+        self.assertEqual(cuerpo['reasoning'], {'effort': 'low', 'exclude': True})
+        self.assertEqual(cuerpo['response_format'], {'type': 'json_object'})
         self.assertIn('Chicharra', req.get_header('User-agent'))
         self.assertNotIn('clave-ficticia', req.data.decode() + texto)
         self.assertEqual(opener.open.call_args.kwargs['timeout'], 20)
@@ -88,6 +91,9 @@ class BorradorCatalogoTest(unittest.TestCase):
         opener.open.assert_not_called()
         for raw in [b'x' * 16385, b'{}', b'{', b'{"choices":[]}']:
             self.assertEqual(self.ejecutar(raw=raw)[0], 1)
+        truncada = json.dumps({'choices': [{'finish_reason': 'length',
+            'message': {'content': json.dumps(BORRADOR)}}]}).encode()
+        self.assertEqual(self.ejecutar(raw=truncada)[0], 1)
 
     def test_dictado_ambiguo_o_foto_invalida_no_envian(self):
         for dictado in ['Tengo varios pares', 'Tengo 3 pares a 0 pesos el par',
