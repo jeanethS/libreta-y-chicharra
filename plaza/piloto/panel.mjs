@@ -1,3 +1,5 @@
+import { leer, guardar, borrar, vista } from './fantasma.mjs'
+
 const piezas=[
   ['Cuarzo morado','cuarzo-morado',75,'Ana','12:30','Solicitado'],
   ['Collar de luna','collar-luna',80,'Lupe','13:00','Confirmado'],
@@ -72,8 +74,11 @@ function apartados(){
     </section>`
 }
 
+function almacen(){
+  try{return localStorage}catch{return null}
+}
 function inventario(){
-  return `<div class="filtros">
+  return vista(leer(almacen()),piezas)+`<div class="filtros">
     <label>Estado <select><option>Todas</option><option>Disponible</option><option>Apartada</option><option>Entregada</option></select></label>
     <a href="/piloto/lona.html">Revisar la lona →</a>
   </div>
@@ -105,6 +110,19 @@ $('#vista').onclick=e=>{
   const b=e.target.closest('button')
   if(!b) return
   const [accion,id]=Object.entries(b.dataset)[0]
+  if(accion==='fantasma'){
+    const memoria=almacen()
+    try{
+      if(id==='guardar') guardar(memoria,piezas)
+      else borrar(memoria)
+    }catch{
+      alert('No se pudo cambiar la referencia. Revisa el almacenamiento del navegador.')
+      return
+    }
+    pintar()
+    $('[data-fantasma]')?.focus({preventScroll:true})
+    return
+  }
   const p=piezas[id]
   if(accion==='apartar') Object.assign(p,{alias:'Sol '+(+id+1),hora:'14:00'})
   const nombre=p.alias

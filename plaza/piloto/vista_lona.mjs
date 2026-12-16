@@ -1,11 +1,13 @@
 import { imagen, posicion } from './visual.mjs'
-import { leerLona, validarBase, comparar, evaluar } from './lona.mjs'
+import { leerLona, validarBase, comparar, evaluar, crearCalibracion, anotarCorreccion, reiniciarCalibracion } from './lona.mjs'
 
 const $=id=>document.getElementById(id)
 const vista=$('vista'), ctx=vista.getContext('2d')
 const esquinas=['superior izquierda','superior derecha','inferior derecha','inferior izquierda']
 const puntos=[]
 let foto, base, alertas, demo=false, cursor
+const calibracion=crearCalibracion()
+let lectura=null
 
 let escena, proyeccion={alertas:[]}
 function cambiarVista(usar3d){
@@ -169,7 +171,12 @@ $('archivo').onchange=async e=>{
 }
 
 function resultado(actual) {
-  alertas=comparar(base,actual)
+  alertas=comparar(base,actual,calibracion.factor)
+  lectura={base:base.slice(),actual:actual.slice()}
+  caja.hidden=true
+  opt.checked=false
+  aplicar.hidden=true
+  nota.textContent=''
   proyectar(alertas)
   $('fase').textContent=demo?'EJEMPLO SIMULADO':'COMPARACIÓN LOCAL'
   $('guia').textContent=demo?'Quitamos la flor, la llave y el corazón. Compara las alertas con las piezas que faltan.':
@@ -223,6 +230,45 @@ $('evaluar').onclick=()=>{
   const {aciertos,falsas,omitidas}=evaluar(alertas,reales)
   $('resultado').textContent='Huecos detectados: '+aciertos+' de '+reales.length+
     '. Falsas alertas: '+(falsas.join(', ')||'ninguna')+'. Piezas omitidas: '+(omitidas.join(', ')||'ninguna')+'.'
+  caja.hidden=!omitidas.length && !falsas.length && !calibracion.n
+}
+const caja=document.createElement('div')
+caja.hidden=true
+const opt=document.createElement('input')
+opt.type='checkbox'
+opt.id='afinar'
+const lab=document.createElement('label')
+lab.htmlFor='afinar'
+lab.append(opt,' Usar esta corrección para ajustar la detección')
+const aplicar=document.createElement('button')
+aplicar.type='button'
+aplicar.className='sec'
+aplicar.hidden=true
+aplicar.textContent='Afinar detección'
+const volver=document.createElement('button')
+volver.type='button'
+volver.className='sec'
+volver.textContent='Volver al umbral fijo'
+const nota=document.createElement('p')
+nota.id='nota-afinado'
+caja.append(lab,aplicar,volver,nota)
+$('revision').append(caja)
+opt.onchange=()=>{ aplicar.hidden=!opt.checked }
+aplicar.onclick=()=>{
+  if (!opt.checked || !lectura) return
+  const reales=Array.from($('opciones').querySelectorAll('[aria-pressed=true]'),b=>Number(b.textContent))
+  const r=anotarCorreccion(calibracion,lectura.base,lectura.actual,reales)
+  lectura=null
+  opt.checked=false
+  aplicar.hidden=true
+  nota.textContent=r.aplicado?'Afinado local. No conservamos las lecturas.':'Se queda el umbral fijo: en la prueba no mejoró.'
+}
+volver.onclick=()=>{
+  reiniciarCalibracion(calibracion)
+  lectura=null
+  opt.checked=false
+  aplicar.hidden=true
+  nota.textContent='Umbral fijo restaurado.'
 }
 $('ejemplo').onclick=()=>{
   const leer=hoja=>leerLona(hoja.getContext('2d').getImageData(0,0,720,480),[[0,0],[720,0],[720,480],[0,480]])
