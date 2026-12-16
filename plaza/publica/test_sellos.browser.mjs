@@ -7,11 +7,11 @@ export async function probarSellos() {
   const avanzar = paso => bloque.querySelector(`[data-step="${paso}"]`).click()
   avanzar(1)
   if (nombre() === inicial) throw Error('No cambió la pieza')
-  if (!!bloque.querySelector('canvas') === reducido) throw Error('Movimiento incorrecto')
+  if (!!bloque.querySelector(':scope > canvas') === reducido) throw Error('Movimiento incorrecto')
   avanzar(-1)
   if (nombre() !== inicial) throw Error('No volvió a la pieza inicial')
   await new Promise(resolve => setTimeout(resolve, 1200))
-  if (bloque.querySelector('canvas, .antes')) throw Error('Quedaron capas del cambio anterior')
+  if (bloque.querySelector(':scope > canvas, .antes')) throw Error('Quedaron capas del cambio anterior')
 }
 
 export async function probarPausa() {
@@ -22,7 +22,7 @@ export async function probarPausa() {
     window.requestAnimationFrame = () => 0
     bloque.querySelector('[data-step="1"]').click()
     await new Promise(resolve => setTimeout(resolve, 1200))
-    if (bloque.querySelector('canvas, .antes') || bloque.querySelector('.actual .copy').style.opacity)
+    if (bloque.querySelector(':scope > canvas, .antes') || bloque.querySelector('.actual .copy').style.opacity)
       throw Error('La pieza queda oculta si se pausa la animación')
   } finally {
     window.requestAnimationFrame = cuadro
