@@ -69,6 +69,10 @@ dialog.lote :is(input,select,button):focus-visible{outline:3px solid var(--vino)
 #mapa canvas[data-vista="volumen"] ~ :is(a,span)::after{
   content:"";position:absolute;top:100%;left:50%;height:10px;width:1px;background:var(--vino);box-shadow:1px 0 #fff9ec90;pointer-events:none
 }
+@media(max-width:849px){
+  #mapa canvas[data-vista="volumen"] ~ span{transform:translate(-50%,-35%);min-width:21px;height:21px;line-height:19px;font-size:12px}
+  #mapa canvas[data-vista="volumen"] ~ span::after{top:auto;bottom:100%;height:6px}
+}
 #mapa .maqueta a:is(:hover,:focus-visible){outline:3px solid #c89b48;outline-offset:2px}
 #mapa .subir{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;
   min-height:46px;color:white;background:var(--vino);border-radius:14px;font-weight:600;overflow:hidden}
