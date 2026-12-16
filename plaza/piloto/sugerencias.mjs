@@ -88,7 +88,32 @@ function examinar(foto,marca) {
       if (comp.dentro || !sirve(mejor) || comp.dist<mejor.dist || (comp.dist===mejor.dist && comp.pts.length>mejor.pts.length)) mejor = comp
     }
   }
-  if (!sirve(mejor)) return {}
+  // Un aro más ancho que la ventana se busca solo por sus cuatro lados.
+  function aroGrande() {
+    const medio = Math.floor(lado/2)
+    if (medio<=alcance) return null
+    const lados = []
+    for (const [dx,dy] of dirs) {
+      for (let d=1; d<=medio; d++) {
+        const a=x+dx*d, b=y+dy*d
+        if (a<0||b<0||a>=w||b>=h) return null
+        const p = pixel(a,b)
+        if (contrasta(p)) { lados.push({d,p}); break }
+      }
+    }
+    if (lados.length!==4) return null
+    const sem = mediana(lados.map(l=>l.p))
+    return lados.every(l=>parecido(l.p,sem)) ? {color:tono(sem),radios:lados.map(l=>l.d)} : null
+  }
+  const formar = (color,radios) => {
+    if (Math.max(...radios)>3*Math.min(...radios)) return {color}
+    const radio = radios.reduce((s,d)=>s+d,0)/4
+    return {color,forma:radio>lado*.18?'collar':'anillo'}
+  }
+  if (!sirve(mejor)) {
+    const grande = aroGrande()
+    return grande ? formar(grande.color,grande.radios) : {}
+  }
   const color = tono(mediana(mejor.pts))
   if (mejor.dentro) return {color}
   let encierra = 0
@@ -105,12 +130,13 @@ function examinar(foto,marca) {
       if (a<0||b<0||a>=w||b>=h) break
       if (mask[b*w+a]===mejor.id) { hit = d; break }
     }
-    if (!hit) return {color}
+    if (!hit) {
+      const grande = aroGrande()
+      return grande ? formar(grande.color,grande.radios) : {color}
+    }
     radios.push(hit)
   }
-  if (Math.max(...radios)>3*Math.min(...radios)) return {color}
-  const radio = radios.reduce((s,d)=>s+d,0)/4
-  return {color,forma:radio>lado*.18?'collar':'anillo'}
+  return formar(color,radios)
 }
 
 export function sugerir(foto,marca,nombre='') {
