@@ -1,4 +1,4 @@
-// Dos contextos de Chrome, una sola pieza. Las peticiones salen juntas y la semilla fija el orden de llegada.
+// Dos compradoras y una vendedora en sesiones independientes. Las peticiones salen juntas y la semilla fija el orden de llegada.
 const {chromium} = require('playwright')
 const {spawn} = require('node:child_process')
 const {createInterface} = require('node:readline')
@@ -32,7 +32,7 @@ async function ensayo(semilla) {
     let repetir, iniciar, liberar
     const primero = new Promise(resolve=>{ liberar=resolve })
     const barrera = new Promise(resolve=>{ iniciar=resolve })
-    const paginas = await Promise.all(['ana','luz'].map(async (cliente,i)=>{
+    async function abrir(cliente,i){
       const pagina = await chrome.newPage({viewport:{width:390,height:844},serviceWorkers:'block'})
       pagina.setDefaultTimeout(20000)
       await pagina.addInitScript(()=>sessionStorage.setItem('sesion','prueba'))
@@ -64,9 +64,11 @@ async function ensayo(semilla) {
           return ruta.abort()
         }
       })
-      await pagina.goto(inicio)
       return pagina
-    }))
+    }
+    const clientes = ['ana','luz']
+    const paginas = await Promise.all(clientes.map(abrir))
+    await Promise.all(paginas.map(p=>p.goto(inicio)))
     const pedir = p=>p.locator('[data-accion="pedir"]').click()
     await Promise.all(paginas.map(pedir))
     const ganadora = paginas[turno]
@@ -81,7 +83,6 @@ async function ensayo(semilla) {
     const [codigo,vista] = await enviar('sol',{accion:'ver'})
     const activos = vista.pedidos.filter(p=>p.estado==='solicitado').length
     const stock = vista.puestos[0].piezas[0].disponibles
-    console.log(JSON.stringify({semilla,respuestas,repetir,versiones,ms,activos,stock}))
     assert.equal(codigo,200)
     assert.equal(respuestas[turno].status,200)
     assert.equal(respuestas[1-turno].status,409)
@@ -92,6 +93,33 @@ async function ensayo(semilla) {
     assert.equal(activos,1)
     assert.equal(stock,0)
     assert.ok(ms<=20000)
+
+    const puesto = vista.puestos[0]
+    const pedido = vista.pedidos[0]
+    const pieza = puesto.piezas.find(p=>p.id===pedido.pieza)
+    const entrega = {puesto:puesto.id,pedido:pedido.id}
+    const [confirmacion,datos] = await enviar('sol',{accion:'confirmar',...entrega,version:puesto.version})
+    assert.equal(confirmacion,200)
+    const [rechazo] = await enviar(clientes[1-turno],{accion:'llegue',...entrega,version:datos.acuse.version})
+    assert.equal(rechazo,403)
+
+    const vendedora = await abrir('sol')
+    const radar = vendedora.locator('#entregas-privadas li')
+    await Promise.all([vendedora.goto(inicio+'entregas/'),ganadora.reload()])
+    await radar.getByText('Sin aviso',{exact:true}).waitFor()
+    assert.ok((await radar.innerText()).includes(puesto.nombre+' · '+pieza.nombre))
+    await ganadora.locator('[data-accion="llegue"]').click()
+    await radar.getByText('Ya llegué',{exact:true}).waitFor()
+
+    const otra = paginas[1-turno]
+    await otra.goto(inicio+'entregas/')
+    await otra.locator('#entregas-privadas').getByText('No tienes entregas confirmadas.').waitFor()
+    assert.equal(await otra.locator('#entregas-privadas li').count(),0)
+    const vence = Number(await radar.locator('[data-vence]').getAttribute('data-vence'))
+    assert.ok(vence*1000>Date.now())
+    await vendedora.clock.setFixedTime(new Date(vence*1000))
+    await radar.getByText('Sin aviso',{exact:true}).waitFor()
+    console.log(JSON.stringify({semilla,respuestas,repetir,versiones,ms,activos,stock,rechazo}))
   } finally {
     api.stdin.end()
     server.kill()
