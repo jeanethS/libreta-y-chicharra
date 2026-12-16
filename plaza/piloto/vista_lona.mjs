@@ -253,6 +253,7 @@ volver.id='borrar-lona'
 volver.textContent='Borrar ajuste y volver al umbral fijo'
 const nota=document.createElement('p')
 nota.id='nota-afinado'
+nota.setAttribute('role','status')
 caja.append(lab,aplicar,nota)
 $('revision').append(caja)
 const clave='plaza.lona.v1'
@@ -312,7 +313,11 @@ aplicar.onclick=()=>{
   lectura=null
   opt.checked=false
   aplicar.hidden=true
-  nota.textContent=r.aplicado?'Afinado local. No conservamos las lecturas.':'Se queda el umbral fijo: en la prueba no mejoró.'
+  if(calibracion.n===1){
+    nota.textContent='Primera corrección registrada. Haz otra comparación y confirma los huecos para validar el ajuste.'
+  }else{
+    nota.textContent=r.aplicado?'Ajuste local activo. Mejoró la detección en la prueba.':'Se mantiene el umbral fijo porque el ajuste no mejoró la prueba.'
+  }
 }
 volver.onclick=()=>{
   reiniciarCalibracion(calibracion)
