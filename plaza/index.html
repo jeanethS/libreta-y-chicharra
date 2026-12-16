@@ -19,7 +19,7 @@
 <link rel="icon" href="/publica/chicharra.svg" type="image/svg+xml">
 <script type="module" src="/piloto/app.mjs"></script>
 <link rel="stylesheet" href="/publica/tema.css">
-<link rel="stylesheet" href="/publica/menu.css"><script type="module" src="/publica/menu.mjs"></script>
+<link rel="stylesheet" href="/publica/menu.css"><link rel="stylesheet" href="/piloto/panel.css"><script type="module" src="/publica/menu.mjs"></script>
 <body class="inicio">
 <header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><button id="acceso">Entrar</button></header>
 <main>
@@ -66,8 +66,9 @@
 <span><strong>Radar de entregas</strong>Coordina punto y horario</span></a>
 </nav>
 <div class="accesos">
-<a href="/#vender">Quiero vender</a>
 <button id="registro" aria-describedby="requisitos">Crear cuenta</button>
+<a href="/#vender">Quiero vender</a>
+<a href="/piloto/panel.html">Panel de mi puesto</a>
 <p id="requisitos">Para registrarte necesitas correo y una app de autenticación.</p>
 </div>
 </section>
@@ -106,6 +107,7 @@
 <output></output>
 <button id="publicar" disabled>Revisé la foto, publicar</button>
 </dialog>
+<script type="module" src="/piloto/movimiento.mjs"></script>
 <dialog id="mapa" aria-labelledby="tituloMapa">
 <header><h2 id="tituloMapa">Mapa 3D del puesto</h2><button class="sec" type="button">Cerrar</button></header>
 <div class="visor">
@@ -121,7 +123,7 @@
 <label>Inclinar<input type="range" min="8" max="82" value="32"></label>
 <label>Inicio de la mesa<input type="range" min="0" max="100" value="50"></label>
 </div>
-<nav><button id="plana">Ver foto</button><button id="centrar" class="sec">Restablecer</button></nav>
+<nav><button id="plana">Ver foto</button><button id="centrar" class="sec">Restablecer</button><a href="/piloto/lidar.html">Escanear con LiDAR</a></nav>
 </div>
 
 </dialog>
@@ -131,7 +133,7 @@
 <div>
 <h2>De la foto al apartado</h2>
 <p>Recorre los puestos de ejemplo o prueba con un hilo de comentarios. Compara cuánto tardas en llevar la fila a mano y con Chicharra.</p>
-<div class="recorridos"><a href="/publica/">Explorar puestos</a><a href="/impacto/">Medir mi tiempo</a></div>
+<div class="recorridos"><a href="/publica/">Explorar puestos</a><a href="/impacto/">Medir mi tiempo</a><a href="/piloto/lidar.html">Escanear con LiDAR</a></div>
 </div>
 <a class="fotos" href="/publica/" aria-label="Explorar los puestos de ejemplo"><img src="/publica/cuarzo-morado.webp" alt="Cuarzo morado"><img src="/publica/collar-luna.webp" alt="Collar de luna"><img src="/publica/anillo-sol.webp" alt="Anillo de sol"></a>
 <details><summary>Más pruebas del bazar</summary>

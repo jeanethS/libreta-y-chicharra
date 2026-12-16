@@ -14,6 +14,12 @@ export async function entradaSinCuenta() {
     const enlace=portada.querySelector('a[href="'+ruta+'"]')
     if(!enlace || enlace.offsetHeight<44) throw Error('Falta acceso directo a '+ruta)
   }
+  const hojas = [...document.querySelectorAll('link[rel=stylesheet]')].map(l => new URL(l.href).pathname)
+  if (hojas.indexOf('/piloto/panel.css') <= hojas.indexOf('/publica/menu.css') || hojas.indexOf('/publica/menu.css') < 0)
+    throw Error('panel.css debe cargar después de menu.css')
+  if (!document.querySelector('a[href="/piloto/panel.html"]')?.offsetHeight) throw Error('Falta el acceso visible al panel del puesto')
+  for (const lugar of ['#mapa .controles', '#demo'])
+    if (!document.querySelector(lugar + ' a[href="/piloto/lidar.html"]')) throw Error('Falta el escaneo LiDAR en ' + lugar)
   const previa = new URL(document.querySelector('meta[property="og:image"]').content)
   const foto = await fetch(previa.pathname)
   if (!foto.ok || foto.headers.get('Content-Type') !== 'image/jpeg') throw Error('Falta la portada para compartir')
