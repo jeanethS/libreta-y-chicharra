@@ -18,6 +18,13 @@ button:disabled{background:#e2eddf;color:#50615b;cursor:wait}
 pre{white-space:pre-wrap;font:inherit}
 pre:not(:empty){padding:16px;background:#e2eddf;border-radius:12px}
 img{max-width:100%}
+#ver-corte{background:white;color:#123e32;border:1px solid #123e32}
+#ver-corte:hover{background:#e2eddf}
+dialog{box-sizing:border-box;width:min(28rem,94%);padding:clamp(16px,5vw,32px);color:inherit;border:0;border-top:5px solid #123e32;border-radius:14px}
+dialog::backdrop{background:#fbfaf5}
+h2{font:normal 2rem/1.1 Georgia,serif;margin:0}
+#totales{font-variant-numeric:tabular-nums;line-height:1.85}
+#totales::first-line{font-weight:700}
 </style>
 <h1>Cobrar</h1>
 <p>Acceso privado del puesto. Cada cobro requiere tu código de confirmación.</p>
@@ -35,6 +42,12 @@ img{max-width:100%}
 </form>
 <pre id="respuesta" role="status" aria-live="polite"></pre>
 <img id="qr" alt="QR para pagar este cobro" hidden>
+<button type="button" id="ver-corte">Ver corte de hoy</button>
+<dialog id="corte" aria-labelledby="titulo-corte">
+  <h2 id="titulo-corte">Corte de hoy</h2>
+  <pre id="totales" role="status" aria-live="polite"></pre>
+  <form method="dialog"><button>Volver al cobro</button></form>
+</dialog>
 <script>
 (function () {
   var token = document.getElementById("token"), monto = document.getElementById("monto");
@@ -42,6 +55,27 @@ img{max-width:100%}
   var codigo = document.getElementById("codigo"), respuesta = document.getElementById("respuesta");
   var qr = document.getElementById("qr"), enviando = false;
   token.value = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+  var corte = document.getElementById("corte"), totales = document.getElementById("totales");
+  var verCorte = document.getElementById("ver-corte");
+  async function mensaje(texto) {
+    var r = await fetch("/mensaje", {method: "POST", headers: {
+      "Content-Type": "application/json", Authorization: "Bearer " + token.value
+    }, body: JSON.stringify({texto: texto})});
+    var d = await r.json();
+    if (!r.ok) throw new Error(d.error || "No se pudo consultar. Revisa el estado antes de volver a cobrar.");
+    return d;
+  }
+  verCorte.onclick = async function () {
+    totales.textContent = "Consultando el corte…";
+    corte.showModal();
+    if (!token.value) { totales.textContent = "Falta la clave de acceso del puesto."; return; }
+    verCorte.disabled = true;
+    try {
+      var d = await mensaje("corte breve");
+      totales.textContent = d.texto;
+    } catch (e) { totales.textContent = "No se pudo consultar el corte. Revisa la clave y la conexión."; }
+    finally { verCorte.disabled = false; }
+  };
   async function enviar(texto) {
     if (enviando) return;
     if (!token.value) { respuesta.textContent = "Falta la clave de acceso del puesto."; return; }
@@ -49,11 +83,7 @@ img{max-width:100%}
     qr.hidden = true;
     confirmar.hidden = true;
     try {
-      var r = await fetch("/mensaje", {method: "POST", headers: {
-        "Content-Type": "application/json", Authorization: "Bearer " + token.value
-      }, body: JSON.stringify({texto: texto})});
-      var d = await r.json();
-      if (!r.ok) throw new Error(d.error || "No se pudo consultar. Revisa el estado antes de volver a cobrar.");
+      var d = await mensaje(texto);
       respuesta.textContent = d.texto;
       confirmar.hidden = !/confirmar [0-9A-F]{6}/.test(d.texto);
       codigo.value = "";

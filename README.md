@@ -96,6 +96,8 @@ Abre `/bocina#token=<BOCINA_TOKEN>` en el teléfono o la compu que se queda en e
 
 Abre `/calculadora#token=<MENSAJE_TOKEN>` en el teléfono del dueño. El monto genera un borrador; el código crea el cobro y muestra la imagen QR cuando pey la envía. No compartas esa clave con compradores.
 
+**Ver corte de hoy** consulta los totales del día sin mostrar nombres, códigos ni el QR. Cierra el corte para volver al cobro en curso. Vuelve a abrirlo para actualizar las cifras. El comando privado `corte breve` da el mismo resumen. El total del día por sí solo no identifica un pago individual.
+
 Al iniciar con `python3 -m chicharra`, el mantenimiento hace una consulta cada 300 segundos y respalda el registro una vez al día en `data/respaldos` (junto a `REGISTRO_PATH`). Conserva el cursor por QR y alterna operaciones. El recorrido completo tarda más si hay varios cartones. Los pagos QR recuperados se anuncian como recuperados; `cuadrar` manual conserva su consulta sin pregón. Activa ROTAR_RESPALDOS=1 para conservar 30 días. Por defecto se mantienen todas las copias. Con la rotación activa, después de una copia correcta se eliminan los archivos diarios registro-AAAA-MM-DD.sqlite de 30 días o más. Guarda fuera de esa carpeta las copias que deban conservarse. Los registros previos pueden contener teléfonos.
 
 La suite usa respuestas simuladas. El esquema real del link, la relación entre ids de conciliación y webhooks, el despliegue y el audio del celular siguen pendientes. El tope máximo continúa en $0.01.

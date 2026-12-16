@@ -664,11 +664,18 @@ class Agente:
                 f"Este mes llevas ${pesos(c['digital'])} digital de ${pesos(total)} apuntados "
                 f"({porcentaje:.1f}%). Solo cuenta lo cobrado con el bot y el efectivo que apuntaste."
             )
-        if limpio.lower() in ("métricas", "metricas"):
+        if limpio.lower() in ("métricas", "metricas", "corte breve"):
             if self.conn is None:
                 return Resultado("Todavía no hay registro.")
             hoy = libreta.hoy()
             m = libreta.metricas(self.conn, hoy)
+            if limpio.lower() == "corte breve":
+                return Resultado(
+                    f"CoDi confirmado: ${pesos(m['codi'])}\n"
+                    f"Pagos digitales: {m['pagos']}\n"
+                    f"Efectivo apuntado: ${pesos(m['efectivo'])}\n"
+                    f"Total recibido: ${pesos(m['total'])}"
+                )
             total = m["digital"] + m["efectivo"]
             porcentaje = m["codi"] * 100 / total if total else 0
             return Resultado(
