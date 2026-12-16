@@ -29,6 +29,20 @@ figcaption{text-align:center;font-size:.86rem;padding-top:6px}
 #resultado{display:block;margin-top:.8rem;font-weight:650}
 footer{margin-top:1.25rem;border-top:1px solid var(--l);color:var(--s);font-size:.9rem}
 #reiniciar{padding:0 4px;border:0;text-decoration:underline}
+#espacio{touch-action:pan-y;cursor:grab;max-height:none;aspect-ratio:1.38;max-width:76svh;filter:drop-shadow(0 11px 8px #4a2b1540)}
+#espacio:active{cursor:grabbing}
+#mesa{background:radial-gradient(ellipse at top,#fffaee,#e5daca);border:1px solid #d7cbb6}
+#controles:not([hidden]){display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;background:#fff9;padding:5px 10px;border-radius:12px}
+#controles label:not([hidden]){display:flex;white-space:nowrap;align-items:center;gap:12px;font-size:.9rem;flex:1 1 120px}
+#girarLona{flex:1;width:auto;margin:0;padding:0;min-width:45px;height:44px}
+#pie{padding:10px 0;color:#453a2c}
+#modo{font-size:.9rem;padding-inline:12px}
+#opciones .propuesta:not([aria-pressed=true]){border-color:#a64b2a;background:#fff1de;color:#89381e}
+@media(min-width:940px){
+  body.utilidad main:has(#fase){grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);grid-template-rows:repeat(6,max-content) 1fr}
+  body.utilidad main:has(#fase)>#mesa{grid-row:3/span 5}
+  body.utilidad main:has(#fase)>#guia{grid-column:2;grid-row:3;font-size:1.1rem}
+}
 </style>
 <link rel="stylesheet" href="/publica/tema.css">
 <link rel="stylesheet" href="/publica/menu.css"><script type="module" src="/publica/menu.mjs"></script>
@@ -39,8 +53,14 @@ footer{margin-top:1.25rem;border-top:1px solid var(--l);color:var(--s);font-size
 <small id="fase">PRUEBA DE PUESTO</small>
 <h1>Lona inteligente</h1>
 <p id="guia">Acomoda cinco objetos oscuros sobre una hoja clara horizontal. Deja libre el último espacio. Con dos fotos podrás ver qué piezas podrían faltar.</p>
-<figure><canvas id="vista" width="720" height="480" tabindex="-1" aria-label="Dos filas. Arriba van 1, 2 y 3. Abajo van 4, 5 y un espacio vacío."></canvas>
-<figcaption id="pie">Ejemplo · Una pieza por espacio</figcaption></figure>
+<figure id="mesa">
+<canvas id="espacio" hidden aria-label="Lona en perspectiva. Cinco piezas y un espacio libre."></canvas>
+<canvas id="vista" width="720" height="480" tabindex="-1" aria-label="Dos filas. Arriba van 1, 2 y 3. Abajo van 4, 5 y un espacio vacío."></canvas>
+<figcaption id="pie">Ejemplo · Una pieza por espacio</figcaption>
+<div id="controles" hidden>
+<label id="angulo">Girar<input id="girarLona" type="range" min="-50" max="50" value="-19"></label>
+<button id="modo" class="sec">Ver en 2D</button>
+</div></figure>
 <p role="status" id="estado"></p>
 <p role="alert" id="alerta"></p>
 <nav aria-label="Fotos y comparación">
