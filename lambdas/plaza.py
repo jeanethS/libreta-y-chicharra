@@ -16,6 +16,7 @@ from botocore.exceptions import ClientError
 
 
 AVISOS = ("cerca","en_camino","llegue","retirar_aviso")
+REFERENCIAS = ("guardar_referencia", "borrar_referencia")
 ACTIVOS = 200
 POR_PERSONA = 20
 SOCIAS = 500
@@ -194,6 +195,8 @@ def consultar(tabla, persona, vende, puesto=None):
                 datos.update(cupo=p["cupo"],restantes=restantes(p))
                 if persona and persona in p.get("socias",{}):
                     datos["tarjeta"] = tarjeta(p,persona)
+            if titular and "referencia" in p:
+                datos["referencia"] = p["referencia"]
             salida["puestos"].append(datos)
             ofertas = {}
             if persona:
@@ -294,6 +297,14 @@ def operar(p, persona, vende, d):
         return
     exigir(p.get("titular"), 404)
     titular = vende and p["titular"] == persona
+    if accion in REFERENCIAS:
+        exigir(titular, 403)
+        if accion == "guardar_referencia":
+            exigir(p["piezas"], 409)
+            p["referencia"] = {x["id"]: x["disponibles"] for x in p["piezas"]}
+        else:
+            p.pop("referencia", None)
+        return
     if accion == "programa":
         exigir(titular,403)
         cupo = d.get("cupo")
@@ -406,14 +417,15 @@ def handler(event, context):
             base = p.get("inventario", anterior)
             version = d.get("version")
             exigir(type(version) is int and base <= version <= anterior,409)
-            if d["accion"] in AVISOS:
+            sin_cambio_de_oferta = d["accion"] in AVISOS + REFERENCIAS
+            if sin_cambio_de_oferta:
                 exigir(version == anterior,409)
             for a in p["pedidos"]:
                 if "vence" in a and a["vence"] <= time.time():
                     borrar_aviso(a)
             operar(p,persona,vende,d)
             p["version"] += 1
-            p["inventario"] = base if d["accion"] in AVISOS else p["version"]
+            p["inventario"] = base if sin_cambio_de_oferta else p["version"]
             if marca:
                 recibo = dict(marca=marca,huella=huella,version=p["version"])
                 p["recibos"] = p.get("recibos", [])[-19:] + [recibo]

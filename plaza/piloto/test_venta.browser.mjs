@@ -31,6 +31,10 @@ export async function probarVenta() {
       datos.puestos[1].piezas.push({id:'F1',nombre:d.nombre,precio:d.precio,disponibles:1})
       datos.puestos[1].version++
     }
+    if (d.accion==='guardar_referencia' && d.puesto===titular) {
+      datos.puestos[1].referencia={F1:1}
+      datos.puestos[1].version++
+    }
     return Response.json(datos)
   }
   try {
@@ -81,15 +85,23 @@ export async function probarVenta() {
     $('#compartir').close()
     exigir($('#vender .notaVenta:not(:empty)').getClientRects().length, 'Falta el aviso visible de la beta')
     exigir($('#vender').scrollWidth<=$('#vender').clientWidth+1, 'La guía se desborda en celular')
+    exigir($('[data-accion=guardar_referencia]'), 'Falta el control de existencias')
+    $('#pieza [name=nombre]').value='Collar'
+    $('[data-accion=guardar_referencia]').click()
+    await esperar(()=>$('[data-accion=borrar_referencia]'))
+    exigir($('#pieza [name=nombre]').value==='Collar', 'Se perdió la pieza en edición')
+    datos.puestos[1].piezas[0].disponibles=0
     datos.pedidos = [{id:'P1',puesto:titular,pieza:'F1',estado:'solicitado'}]
     $ = await cargar()
+    exigir($('#lista [data-diferencia]')?.textContent.includes('1 → 0'), 'Falta comparar existencias entre dispositivos')
+    exigir($('[data-accion=borrar_referencia]'), 'Falta borrar la referencia')
     exigir($('#vender [data-apartados]') && $('[data-accion=confirmar]'), 'El apartado debe llegar al panel de la titular')
     exigir($('#vender .inventario')?.textContent.includes('1Apartados activos'), 'Falta el resumen de la titular')
     $('#vender [data-apartados]').click()
     exigir($('.apartados')===marco.contentDocument.activeElement, 'No se llegó a los apartados')
     marco.width=1240
     exigir(!$('#demo').getClientRects().length, 'La demo no debe aparecer en el panel de escritorio')
-    exigir(acciones.join(',')==='ver,ver,puesto,pieza,ver','Acción inesperada durante el alta')
+    exigir(acciones.join(',')==='ver,ver,puesto,pieza,guardar_referencia,ver','Acción inesperada durante el alta')
   } finally {
     sessionStorage.removeItem('sesion')
     marco.remove()
