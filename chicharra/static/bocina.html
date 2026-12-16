@@ -5,36 +5,75 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bocina del puesto</title>
 <style>
-html{background:#fbfaf5;color:#112f28;font:16px/1.5 system-ui,sans-serif;accent-color:#123e32}
-body{max-width:34rem;margin:clamp(12px,5vw,64px) auto;padding:clamp(16px,4vw,32px);overflow-wrap:anywhere}
-h1{font:normal clamp(2rem,5vw,3rem)/1.08 Georgia,serif;letter-spacing:-.04em;margin:0 0 1rem}
+*{box-sizing:border-box}
+html{background:#faf8f3;color:#112f28;font:16px/1.45 system-ui,sans-serif;accent-color:#123e32}
+body{max-width:66rem;margin:auto;padding:0 clamp(14px,4vw,40px) 32px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid #d5dcd4;margin-bottom:clamp(16px,4vw,44px)}
+header strong{font:600 1.9rem Georgia,serif;letter-spacing:-.06em}
+small{font-weight:650;color:#52665c;font-size:.8rem}
+h1,h2{font:normal clamp(2.1rem,5vw,3.3rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:0 0 12px}
+h2{font-size:1.6rem}
+button,input{font:inherit}
+button{min-height:46px;cursor:pointer;border:none;border-radius:12px;padding:10px 14px;font-weight:650}
+button:active{transform:translateY(1px)}
+button:disabled{cursor:wait;opacity:.7}
+:focus-visible{outline:3px solid #a66614;outline-offset:3px}
+main{display:grid;gap:clamp(16px,3vw,40px);align-items:start}
+section,aside{min-width:0;padding:clamp(16px,3vw,30px);border-radius:20px}
+@media(min-width:740px){main{grid-template-columns:1fr 1fr}}
 
-body{max-width:62rem}
-section{background:white;border:1px solid #d5dcd4;padding:20px;border-radius:16px}
-button{font:600 1.2rem system-ui;padding:18px;width:100%;border:none;border-radius:32px;background:#123e32;color:white;cursor:pointer}
-button.on{background:#e2eddf;color:#123e32}
-:focus-visible{outline:3px solid #123e32;outline-offset:4px}
-label{display:flex;align-items:center;gap:12px;padding-block:14px;border-top:1px solid #d5dcd4;cursor:pointer}
-input{width:22px;height:22px;flex:none}
-h2{margin:0;font-size:1rem}
+
+section,aside{background:white;border:1px solid #deddd4}
+#activar{background:#123e32;color:white;width:100%;font-size:1.08rem}
+#activar:hover{background:#1a5342}
+#activar.on{background:#e2eddf;color:#123e32}
+#estado{font-size:.94rem}
+label{display:flex;align-items:center;gap:12px;padding-top:16px;border-top:1px solid #d5dcd4;cursor:pointer}
+input{width:24px;height:24px;flex:none}
+input[type=range]{flex:1;min-width:0;height:44px}
 ul{list-style:none;padding:0;font:normal 1.5rem/1.35 Georgia,serif;font-variant-numeric:tabular-nums}
 ul:empty::after{content:"Sin avisos en esta pantalla";color:#50615b;font:1rem system-ui}
-main{display:grid;gap:16px}
-@media(min-width:800px){main{grid-template-columns:1fr 1fr}}
+#altavoz{display:flex;justify-content:center;align-items:center;gap:8px;height:clamp(170px,24vw,245px);margin-bottom:20px;
+  border-radius:14px;background:radial-gradient(ellipse at 50% 86%,#0821198c,transparent 30%),linear-gradient(145deg,#225a4d,#082119)}
+.caja{position:relative;width:96px;height:142px;border-radius:16px;background:linear-gradient(140deg,#36534a,#17231f 72%);
+  border:2px solid #6d8478;box-shadow:8px 5px 0 #0a1712,10px 16px 16px #021c14b3,inset 0 0 0 4px #1b3029}
+.caja::before,.caja::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(circle at 43% 35%,#759084,transparent 16%),radial-gradient(circle,#17221c 25%,#090f0c 26%,#43514b 51%,#131e18 54%,#030806 63%,#43544e 67%,#111 72%);
+  box-shadow:0 2px 2px #a6c3b6a1,0 -1px 2px #061912}
+.caja::before{top:12px;width:43px;height:43px}
+.caja::after{bottom:8px;width:70px;height:70px}
+.caja i{position:absolute;right:10px;top:12px;width:5px;height:5px;background:#93a69b;border-radius:50%}
+section:has(.on) .caja i{background:#b9ff8f;box-shadow:0 0 8px #acff7a}
+svg{width:22%;max-width:86px;stroke:#ebcd8c;stroke-linecap:round;stroke-width:4;fill:none;opacity:.33}
+svg:last-child{transform:scaleX(-1)}
+.hablando svg{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  .hablando path{animation:onda .8s ease-out infinite}
+  .hablando path:nth-child(2){animation-delay:.15s}
+  .hablando path:nth-child(3){animation-delay:.3s}
+  @keyframes onda{0%,100%{opacity:.2}45%{opacity:1}}
+}
   #alerta { position: fixed; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center;
     padding: 24px; background: #8b0000; color: white; font-size: 2rem; text-align: center; }
   #alerta[hidden] { display: none; }
 </style>
 </head>
 <body>
+<header><strong>Chicharra</strong><small>Mi puesto</small></header>
 <h1>Bocina del puesto</h1>
 <main><section>
+<div id="altavoz" aria-hidden="true">
+  <svg viewBox="0 0 80 120"><path d="M70 34Q47 60 70 86"/><path d="M53 22Q17 60 53 98"/><path d="M34 10Q-9 60 34 110"/></svg>
+  <div class="caja"><i></i></div>
+  <svg viewBox="0 0 80 120"><path d="M70 34Q47 60 70 86"/><path d="M53 22Q17 60 53 98"/><path d="M34 10Q-9 60 34 110"/></svg>
+</div>
 <button id="activar">Activar bocina</button>
-<p id="estado">Apagada. Toca el botón para que hable.</p>
+<p id="estado" role="status">Apagada. Toca el botón para que hable.</p>
+<label>Volumen de voz <input id="volumen" type="range" min="10" max="100" step="5" value="100"></label>
 <label><input id="discreto" type="checkbox"> Modo discreto: confirmar sin decir monto ni referencia</label>
-</section><section><h2>Último pago confirmado</h2>
+</section><aside><h2>Último pago confirmado</h2>
 <ul id="lista" aria-live="polite" aria-label="Último pago confirmado"></ul>
-</section></main>
+</aside></main>
 <div id="alerta" role="alert" aria-live="assertive" hidden>
   Sin conexión o acceso inválido. La bocina reintentará sola.
 </div>
@@ -52,6 +91,10 @@ main{display:grid;gap:16px}
   function decir(texto) {
     var u = new SpeechSynthesisUtterance(texto);
     u.lang = "es-MX";
+    var altavoz = document.getElementById("altavoz");
+    u.volume = Number(document.getElementById("volumen").value) / 100;
+    u.onstart = function () { altavoz.className = "hablando"; };
+    u.onend = u.onerror = function () { altavoz.className = ""; };
     speechSynthesis.speak(u);
   }
 

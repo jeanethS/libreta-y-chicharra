@@ -4,45 +4,99 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cobrar | Libreta y Chicharra</title>
 <style>
-html{background:#fbfaf5;color:#112f28;font:16px/1.5 system-ui,sans-serif;accent-color:#123e32}
-body{max-width:34rem;margin:clamp(12px,5vw,64px) auto;padding:clamp(16px,4vw,32px);overflow-wrap:anywhere}
-h1{font:normal clamp(2rem,5vw,3rem)/1.08 Georgia,serif;letter-spacing:-.04em;margin:0 0 1rem}
+*{box-sizing:border-box}
+html{background:#faf8f3;color:#112f28;font:16px/1.45 system-ui,sans-serif;accent-color:#123e32}
+body{max-width:66rem;margin:auto;padding:0 clamp(14px,4vw,40px) 32px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid #d5dcd4;margin-bottom:clamp(16px,4vw,44px)}
+header strong{font:600 1.9rem Georgia,serif;letter-spacing:-.06em}
+small{font-weight:650;color:#52665c;font-size:.8rem}
+h1,h2{font:normal clamp(2.1rem,5vw,3.3rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:0 0 12px}
+h2{font-size:1.6rem}
+button,input{font:inherit}
+button{min-height:46px;cursor:pointer;border:none;border-radius:12px;padding:10px 14px;font-weight:650}
+button:active{transform:translateY(1px)}
+button:disabled{cursor:wait;opacity:.7}
+:focus-visible{outline:3px solid #a66614;outline-offset:3px}
+main{display:grid;gap:clamp(16px,3vw,40px);align-items:start}
+section,aside{min-width:0;padding:clamp(16px,3vw,30px);border-radius:20px}
+@media(min-width:740px){main{grid-template-columns:1fr 1fr}}
 
-body{max-width:27rem;border-top:5px solid #123e32;background:white;border-radius:14px}
-label{display:block;font-weight:600;margin-top:16px}
-input,button{width:100%;box-sizing:border-box;padding:14px;font:inherit;border:1px solid #869e93;border-radius:10px;margin:6px 0}
-#monto{font-size:1.65rem;font-variant-numeric:tabular-nums}
-button{background:#123e32;color:white;border:none;border-radius:30px;cursor:pointer;font-weight:650}
-button:disabled{background:#e2eddf;color:#50615b;cursor:wait}
-:focus-visible{outline:3px solid #123e32;outline-offset:3px}
+body{max-width:60rem}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,button{width:100%}
+input{padding:12px;border:1px solid #859b8f;border-radius:10px}
+aside{background:white;border:1px solid #deddd4}
+section{background:linear-gradient(155deg,#184938,#08271f);color:#faf8f3;box-shadow:0 10px 24px #0c291b19}
+section :focus-visible{outline-color:#f1cd7b}
+section label{margin-top:0}
+button{background:#123e32;color:white}
+button:hover{background:#1c5946}
+#cobro>button{background:#e5bb68;color:#112f28;font-size:1.1rem}
+#cobro>button:hover{background:#f9d38c}
+.importe{background:#082119;border-radius:12px;display:flex;align-items:center;padding-left:14px;font:2rem Georgia,serif;color:#ffdb91}
+#monto{min-width:0;font:500 clamp(1.7rem,5vw,2.65rem) system-ui;text-align:right;color:#fff;letter-spacing:-.04em;font-variant-numeric:tabular-nums;background:none;border:0}
+#monto::placeholder{color:#bacebd}
+#teclas{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}
+#teclas button{background:#ffffff14;border:1px solid #ffffff30;box-shadow:0 2px 0 #031d16;font-size:1.35rem;font-weight:500}
+#teclas button:hover{background:#ffffff2b}
+#teclas button:active{background:#f9d38c;color:#082119;box-shadow:none}
+.importe-titulo{display:flex;align-items:baseline;justify-content:space-between}
+#limpiar{width:auto;font-size:.9rem;background:none;color:#ffe0a4;padding:0 4px;text-decoration:underline}
+#ver-corte{background:white;color:#123e32;border:1px solid #123e32;margin-top:16px}
+#ver-corte:hover{background:#e2eddf}
 pre{white-space:pre-wrap;font:inherit}
 pre:not(:empty){padding:16px;background:#e2eddf;border-radius:12px}
-img{max-width:100%}
-#ver-corte{background:white;color:#123e32;border:1px solid #123e32}
-#ver-corte:hover{background:#e2eddf}
-dialog{box-sizing:border-box;width:min(28rem,94%);padding:clamp(16px,5vw,32px);color:inherit;border:0;border-top:5px solid #123e32;border-radius:14px}
+#respuesta:empty{margin:0}
+#codigo{letter-spacing:.32em;margin-bottom:8px}
+img{max-width:100%;margin-top:12px}
+dialog{width:min(28rem,94%);padding:clamp(16px,5vw,32px);color:inherit;border:0;border-top:5px solid #123e32;border-radius:14px}
 dialog::backdrop{background:#fbfaf5}
-h2{font:normal 2rem/1.1 Georgia,serif;margin:0}
 #totales{font-variant-numeric:tabular-nums;line-height:1.85}
 #totales::first-line{font-weight:700}
+@media(max-width:739px){
+  body{max-width:32rem}
+  aside{padding:0;border:0;background:none}
+  h1{margin-bottom:4px}
+  p{margin:0;font-size:.92rem}
+  #teclas{margin:10px 0;gap:7px}
+  #teclas button{padding:6px}
+}
 </style>
+<header><strong>Chicharra</strong><small>Mi puesto</small></header>
+<main>
+<aside>
 <h1>Cobrar</h1>
 <p>Acceso privado del puesto. Cada cobro requiere tu código de confirmación.</p>
 <label for="token">Clave de acceso del puesto</label>
 <input id="token" type="password" autocomplete="off">
+<button type="button" id="ver-corte">Ver corte de hoy</button>
+</aside>
+<section>
 <form id="cobro">
-  <label for="monto">Monto en pesos</label>
-  <input id="monto" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" required placeholder="0.01">
-  <button>Revisar cobro</button>
+  <div class="importe-titulo">
+    <label for="monto">Monto en pesos</label>
+    <button type="button" id="limpiar">Limpiar</button>
+  </div>
+  <div class="importe"><span aria-hidden="true">$</span>
+    <input id="monto" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" required placeholder="0.00">
+  </div>
+  <div id="teclas" role="group" aria-label="Teclado de monto">
+    <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+    <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+    <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+    <button type="button">.</button><button type="button">0</button><button type="button" aria-label="Borrar último carácter">⌫</button>
+  </div>
+  <button type="submit">Revisar cobro</button>
 </form>
+</section>
+</main>
+<pre id="respuesta" role="status" aria-live="polite"></pre>
+<img id="qr" alt="QR para pagar este cobro" hidden>
 <form id="confirmacion" hidden>
   <label for="codigo">Código de confirmación</label>
   <input id="codigo" pattern="[0-9A-Fa-f]{6}" maxlength="6" autocomplete="off" required>
   <button>Confirmar cobro</button>
 </form>
-<pre id="respuesta" role="status" aria-live="polite"></pre>
-<img id="qr" alt="QR para pagar este cobro" hidden>
-<button type="button" id="ver-corte">Ver corte de hoy</button>
 <dialog id="corte" aria-labelledby="titulo-corte">
   <h2 id="titulo-corte">Corte de hoy</h2>
   <pre id="totales" role="status" aria-live="polite"></pre>
@@ -57,6 +111,30 @@ h2{font:normal 2rem/1.1 Georgia,serif;margin:0}
   token.value = new URLSearchParams(location.hash.slice(1)).get("token") || "";
   var corte = document.getElementById("corte"), totales = document.getElementById("totales");
   var verCorte = document.getElementById("ver-corte");
+  function editar() {
+    if (!confirmar.hidden || !qr.hidden) respuesta.textContent = "";
+    codigo.value = "";
+    confirmar.hidden = qr.hidden = true;
+  }
+  monto.oninput = editar;
+  token.oninput = function () {
+    editar();
+    respuesta.textContent = totales.textContent = "";
+  };
+  document.getElementById("limpiar").onclick = function () {
+    if (enviando) return;
+    monto.value = "";
+    editar();
+  };
+  document.getElementById("teclas").onclick = function (evento) {
+    if (enviando || evento.target.tagName !== "BUTTON") return;
+    var tecla = evento.target.textContent;
+    if (tecla === "." && !monto.value) tecla = "0.";
+    var nuevo = tecla === "⌫" ? monto.value.slice(0,-1) : monto.value + tecla;
+    if (tecla !== "⌫" && !/^[0-9]+([.,][0-9]{0,2})?$/.test(nuevo)) return;
+    monto.value = nuevo;
+    editar();
+  };
   async function mensaje(texto) {
     var r = await fetch("/mensaje", {method: "POST", headers: {
       "Content-Type": "application/json", Authorization: "Bearer " + token.value
@@ -80,6 +158,9 @@ h2{font:normal 2rem/1.1 Georgia,serif;margin:0}
     if (enviando) return;
     if (!token.value) { respuesta.textContent = "Falta la clave de acceso del puesto."; return; }
     enviando = true;
+    respuesta.textContent = "Consultando el puesto…";
+    monto.readOnly = token.readOnly = true;
+    cobro.querySelectorAll("button").forEach(b => b.disabled = true);
     qr.hidden = true;
     confirmar.hidden = true;
     try {
@@ -90,7 +171,13 @@ h2{font:normal 2rem/1.1 Georgia,serif;margin:0}
       if (d.imagen) { qr.src = "data:image/png;base64," + d.imagen; qr.hidden = false; }
       else if (d.qr_texto) respuesta.textContent += "\npey no envió imagen del QR. Usa WhatsApp para compartir el cobro.";
     } catch (e) { respuesta.textContent = e.message; }
-    finally { enviando = false; }
+    finally {
+      enviando = false;
+      monto.readOnly = token.readOnly = false;
+      cobro.querySelectorAll("button").forEach(b => b.disabled = false);
+      if (!confirmar.hidden) codigo.focus();
+      else respuesta.scrollIntoView({block:"nearest"});
+    }
   }
   cobro.onsubmit = function (e) { e.preventDefault(); enviar("cobra " + monto.value); };
   confirmar.onsubmit = function (e) { e.preventDefault(); enviar("confirmar " + codigo.value); };
