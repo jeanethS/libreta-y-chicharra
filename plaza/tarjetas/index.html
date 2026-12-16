@@ -14,6 +14,20 @@ input { width: 1.4rem; height: 1.4rem; accent-color: var(--rosa); }
 :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
 #aviso { padding: .7rem; border-radius: .8rem; background: var(--chip); font-weight: 600; }
 #aviso.error { background: var(--tinta); color: #fff; } #aviso:empty { display: none; }
+.utilidad section:has(>#t1){background:linear-gradient(115deg,#123e32,#255348);box-shadow:var(--sombra)}
+#sellos{gap:clamp(4px,1vw,16px);margin:18px 0}
+#sellos li,#sellos li.on{display:grid;place-items:center;aspect-ratio:1;width:min(13vw,62px);height:auto;border:3px double #f3d391;border-radius:50%;color:#60411c;background:linear-gradient(135deg,#ae742e,#f6dc9a 45%,#b98b44);font:540 1.35rem var(--type);box-shadow:inset 0 0 0 4px #6a380a33,0 3px 0 #805622}
+#sellos li.on{color:white;background:linear-gradient(135deg,#f69975,#992f16);border-color:#ffad85;box-shadow:inset 0 0 0 4px #821b0c55,0 3px 0 #78241d}
+#progreso{accent-color:#efd194;height:12px;width:100%}
+#cupones li{font-weight:630;color:#ffe095}
+#piezas label>span{display:flex;align-items:center;gap:10px}
+#piezas img,.estrella{border-radius:9px;object-fit:cover}
+.estrella{display:grid;place-items:center;width:44px;height:44px;background:#f6ecd4;color:#a16a21;font-size:2rem;flex:none}
+#piezas~.botones button:disabled{color:#58665f;background:var(--lino);border-color:var(--l)}
+#piezas~.botones [data-a=completar]:enabled{background:var(--vino);color:white}
+#movs{max-height:240px;overflow:auto}
+#movs li:first-child{font-weight:640}
+@media(max-width:440px){#piezas img,.estrella{display:none}}
 </style>
 <link rel="stylesheet" href="/publica/tema.css">
 <link rel="stylesheet" href="/publica/menu.css"><script type="module" src="/publica/menu.mjs"></script></head>
@@ -23,7 +37,7 @@ input { width: 1.4rem; height: 1.4rem; accent-color: var(--rosa); }
 <p class="demo">Demo local · sin cobros reales</p>
 <h1>Mi tarjeta en Puesto Luna</h1>
 <p class="nota">Datos de ejemplo que viven solo en esta pestaña.</p>
-<section aria-labelledby="t1"><h2 id="t1">Sellos</h2><ul class="sellos" id="sellos" aria-hidden="true"></ul><p id="cuenta"></p><ul id="cupones"></ul></section>
+<section aria-labelledby="t1"><h2 id="t1">Sellos</h2><ul class="sellos" id="sellos" aria-hidden="true"></ul><progress id="progreso" max="5" value="0" aria-label="Sellos para el siguiente cupón"></progress><p id="cuenta"></p><ul id="cupones"></ul></section>
 <section aria-labelledby="t2"><h2 id="t2">Bolsa <span id="bolsa"></span></h2>
 <fieldset id="piezas" style="border:0;padding:0;margin:0"><legend class="nota">Piezas del mismo puesto</legend></fieldset>
 <div id="precio"></div>
@@ -48,7 +62,7 @@ const t = nuevaTarjeta('luna');
 for (let i = 1; i <= 5; i++) { const b = ponerPiezas(nuevaBolsa(`P-${i}`, 'luna'), [PIEZAS[1]]); confirmar(t, b, cotizar(t, b), `${b.id}-c`); completar(t, b, `${b.id}-s`); }
 let n = 0, bolsa, vista;
 const nueva = () => { bolsa = nuevaBolsa(`B-${++n}`, 'luna'); $('piezas').querySelectorAll('input').forEach((i) => { i.checked = false; }); };
-$('piezas').insertAdjacentHTML('beforeend', PIEZAS.map((p) => `<label><span><input type="checkbox" value="${p.ref}"> ${p.nombre}</span><strong>${pesos(p.centavos)}</strong></label>`).join(''));
+$('piezas').insertAdjacentHTML('beforeend', PIEZAS.map((p) => `<label><span><input type="checkbox" value="${p.ref}"> ${p.ref==='C1'?'<img width="44" height="44" alt="" src="/publica/collar-luna.webp">':'<span class="estrella" aria-hidden="true">✧</span>'}${p.nombre}</span><strong>${pesos(p.centavos)}</strong></label>`).join(''));
 $('piezas').onchange = () => { ponerPiezas(bolsa, PIEZAS.filter((p) => $('piezas').querySelector(`[value=${p.ref}]`).checked)); render(); };
 const ACCION = { confirmar: (op) => confirmar(t, bolsa, vista, op), completar: (op) => completar(t, bolsa, op), cancelar: (op) => cancelar(t, bolsa, op), revertir: (op) => revertir(t, bolsa, op), nueva };
 document.querySelector('.botones').onclick = (e) => {
@@ -60,9 +74,10 @@ document.querySelector('.botones').onclick = (e) => {
 function aviso(texto, error = false) { $('aviso').textContent = texto; $('aviso').classList.toggle('error', error); }
 function render() {
   const k = t.sellos % 5, e = bolsa.estado;
-  $('sellos').innerHTML = Array.from({ length: 5 }, (_, i) => `<li class="${i < k ? 'on' : ''}"></li>`).join('');
+  $('sellos').innerHTML = Array.from({ length: 5 }, (_, i) => `<li class="${i < k ? 'on' : ''}">${i+1}</li>`).join('');
+  $('progreso').value=k
   $('cuenta').textContent = `${t.sellos} compras selladas. Llevas ${k} de 5 para tu siguiente cupón de ${pesos(CUPON)}.`;
-  $('cupones').innerHTML = t.cupones.map((c) => `<li>Cupón ${pesos(c.centavos)}: ${CUPONES[c.estado]}</li>`).join('') || '<li class="nota">Aún sin cupones.</li>';
+  $('cupones').innerHTML = t.cupones.map((c) => `<li>Cupón ${pesos(c.centavos)}: ${CUPONES[c.estado]}</li>`).join('') || '<li>Aún sin cupones.</li>';
   $('bolsa').textContent = `${bolsa.id}, ${ESTADO[e]}`;
   $('piezas').disabled = e !== 'abierta';
   vista = e === 'abierta' ? cotizar(t, bolsa) : bolsa.oferta;

@@ -41,6 +41,7 @@ function mostrar(mensaje = '') {
   el('aviso').textContent = mensaje
   el('codigo').textContent = 'Foto ' + (lote.fila[0].pieza || 'A1')
   el('captura').hidden = lote.eventos.length > 0
+  el('libres').value=saldo(lote)
   el('saldo').textContent = saldo(lote) + ' / 3'
   el('orden').checked = false
   el('texto').disabled = el('importar').disabled = lote.eventos.length > 0

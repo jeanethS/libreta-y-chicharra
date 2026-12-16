@@ -11,13 +11,47 @@
   li.tarjeta { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
   .estado { font-size: .9rem; color: var(--gris); }
   .Elegida .estado, .Recogida .estado { color: var(--rosa); font-weight: 600; }
-  .Cubierto, .Revocada { opacity: .7; }
+
   #aviso { min-height: 1.5rem; font-weight: 600; }
   .faro { text-align: center; border: 2px solid var(--tinta); }
   .faro .simbolo { font-size: 4.5rem; line-height: 1; }
   .faro .palabra { font-family: Georgia, serif; font-size: 2rem; letter-spacing: .05em; }
   .acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
   footer { color: var(--gris); font-size: .85rem; margin-top: 1.5rem; }
+  #despacho{display:block}
+  #despacho footer,#despacho #aviso:not(:empty){margin-top:16px}
+  #ofertas .Elegida,#ofertas .Recogida{border-color:var(--vino);box-shadow:inset 0 0 0 1px var(--vino)}
+  #despacho .tarjeta.Cubierto,#despacho .tarjeta.Revocada{opacity:1;background:var(--lino)}
+  #despacho h1{margin:10px 0 18px}
+  .mapa{border-radius:18px;padding:16px;background:#efefe4;display:grid;grid-template-columns:minmax(260px,1fr) 2.6fr;gap:16px;align-items:center}
+  .mapa section{background:white;border-radius:14px;box-shadow:var(--sombra);padding:18px}
+  .mapa figure{position:relative;margin:0;overflow:hidden;border-radius:14px}
+  .mapa svg{display:block;width:100%}
+  #ruta{position:absolute;bottom:6px;left:12px;background:white;border-radius:20px;font-size:.84rem;padding:6px 14px}
+  #despacho [aria-labelledby=t-of]{margin-top:20px;background:none;border:0;padding:0}
+  #ofertas{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  #ofertas li{display:block;margin:0;padding:15px;box-shadow:var(--sombra)}
+  #ofertas strong{display:flex;gap:10px;align-items:center;font:500 1.4rem var(--type);margin-bottom:8px}
+  #ofertas strong:before{content:attr(data-inicial);border-radius:50%;background:#e7c2ac;width:40px;height:40px;display:grid;place-items:center}
+  #ofertas li:nth-child(2) strong:before{background:#f5db9b}
+  #ofertas li:nth-child(3) strong:before{background:#e7b4bc}
+  #ofertas li:last-child strong:before{background:#c6dccc}
+  #ofertas .estado{margin:6px 0 12px}
+  #ofertas button{width:100%}
+  #despacho #asignacion{margin-top:18px}
+  #asignacion .faro{display:grid;align-items:center;grid-template-columns:auto auto 1fr;gap:14px}
+  #asignacion h2{grid-column:1/-1}
+  @media(max-width:850px){
+    .mapa{grid-template-columns:1fr;padding:10px;gap:8px}
+    #ruta{position:static;text-align:center}
+    #ofertas{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #ofertas li{padding:10px;font-size:.9rem;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+    #ofertas strong{font-size:1.1rem;gap:5px}
+    #ofertas strong:before{width:26px;height:26px}
+    #ofertas li.tarjeta div{flex:initial}
+    #ofertas button{margin-top:auto}
+    #asignacion .faro{display:block}
+  }
 </style>
 <link rel="stylesheet" href="/publica/tema.css">
 
@@ -25,10 +59,11 @@
 <body class="utilidad">
 <header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><a href="/">Plaza</a></header>
 
-<main>
+<main id="despacho">
   <span class="demo">Demo local · datos de ejemplo</span>
   <h1>Necesito recolectora</h1>
 
+  <div class="mapa">
   <section class="tarjeta" aria-labelledby="t-sol">
     <h2 id="t-sol">Tu solicitud</h2>
     <dl>
@@ -39,10 +74,37 @@
     </dl>
   </section>
 
+  <figure>
+    <svg viewBox="0 0 750 250" aria-hidden="true">
+      <defs>
+        <pattern id="calles" width="150" height="96" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+          <rect width="150" height="96" fill="#fffcf1"/>
+          <g fill="#e5e5d9">
+            <rect width="56" height="43" rx="4"/><rect x="62" width="80" height="43" rx="4"/>
+            <rect y="47" width="56" height="41" rx="4" fill="#ece9dc"/>
+            <rect x="62" y="47" width="39" height="41" rx="4"/><rect x="106" y="47" width="36" height="41" rx="4"/>
+          </g>
+        </pattern>
+        <g id="pin"><path d="M0 0Q-18-16-18-28a18 18 0 1 1 36 0Q18-16 0 0" fill="#123e32"/><circle cy="-28" r="7" fill="white"/></g>
+      </defs>
+      <rect width="750" height="250" fill="url(#calles)"/>
+      <path d="M0 0V83L89 36L70 0M335 250l102-54 29 54M643 0l37 69 70-37V0" fill="#c8d9ba"/>
+      <path d="M152 0l198 282M-30 246L466 -13M421 -12L561 270M508 267L795 108" stroke="#fff" stroke-width="16"/>
+      <path d="M145 155L318 65 359 143 475 83 520 172 611 122" stroke="#fdfaf4" stroke-width="13" fill="none"/>
+      <path d="M145 155L318 65 359 143 475 83 520 172 611 122" stroke="#123e32" stroke-width="7" stroke-linejoin="round" fill="none"/>
+      <use href="#pin" x="145" y="155"/><use href="#pin" x="611" y="122"/>
+      <circle cx="359" cy="143" r="11" fill="#c69a43" stroke="#fff" stroke-width="4"/>
+      <g fill="#123e32" stroke="#faf8f3" stroke-width="8" paint-order="stroke" font-size="29" font-weight="600" text-anchor="middle">
+        <text x="145" y="196">Chabacano</text><text x="611" y="163">Jamaica</text>
+      </g>
+    </svg>
+    <figcaption id="ruta"></figcaption>
+  </figure>
+  </div>
   <p id="aviso" role="status" aria-live="polite"></p>
 
   <section aria-labelledby="t-of">
-    <h2 id="t-of">Ofertas</h2>
+    <h2 id="t-of" tabindex="-1">Recolectoras</h2>
     <ul id="ofertas"></ul>
   </section>
 
@@ -69,16 +131,20 @@
     try { estado = fn(); $('aviso').textContent = mensaje; }
     catch (err) { $('aviso').textContent = err.message; }
     pintar();
+    $(estado.fase==='abierta'?'t-of':'t-faro').focus();
   }
 
   function pintar() {
+    const elegida=ofertas.find(o=>o.id===estado.asignada)
+    $('ruta').textContent='Ruta ilustrativa · '+(elegida ? elegida.alias+' · '+elegida.hora : 'Sin asignar')
     $('ofertas').replaceChildren(...ofertas.map((o) => {
       const et = etiqueta(estado, sol, o);
       const li = document.createElement('li');
       li.className = `tarjeta ${et}`;
-      li.innerHTML = `<div><strong></strong> · llega ${o.hora} · cabe bolsa ${o.capacidad}
+      li.innerHTML = `<div><strong></strong><span>${o.hora} · Bolsa ${o.capacidad}</span>
         <div class="estado"></div></div>`;
       li.querySelector('strong').textContent = o.alias;
+      li.querySelector('strong').dataset.inicial=o.alias[0];
       li.querySelector('.estado').textContent = et === 'Elegida' ? `Elegida. Punto: ${punto}` : et;
       if (estado.fase === 'abierta') {
         const b = document.createElement('button');
@@ -95,12 +161,12 @@
     const f = faro(estado, sol);
     sec.hidden = estado.fase === 'abierta';
     if (estado.fase === 'recogida') {
-      sec.innerHTML = `<div class="tarjeta"><h2 id="t-faro">Recogida (demo)</h2>
+      sec.innerHTML = `<div class="tarjeta"><h2 id="t-faro" tabindex="-1">Recogida (demo)</h2>
         <p>Ya no se puede revocar. La entrega final la valida la dueña.</p>
         <div class="acciones"><button class="sec" id="reiniciar">Reiniciar demo</button></div></div>`;
       $('reiniciar').onclick = () => hacer(inicial, 'Demo reiniciada.');
     } else if (f) {
-      sec.innerHTML = `<div class="tarjeta faro"><h2 id="t-faro">Faro para reconocerse</h2>
+      sec.innerHTML = `<div class="tarjeta faro"><h2 id="t-faro" tabindex="-1">Faro para reconocerse</h2>
         <div class="simbolo" aria-hidden="true">${f.simbolo}</div>
         <div class="palabra">${f.palabra.toUpperCase()}</div>
         <p>Vence a las ${f.vence}. Las dos ven la misma palabra y símbolo.<br>
