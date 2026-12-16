@@ -35,8 +35,9 @@ button:hover{background:#1c5946}
 #cobro>button{background:#06291f;color:white;font-size:1.05rem}
 #cobro>button:hover{background:#001f18}
 .audio{display:flex;flex-direction:column}
-.audio a{margin-top:auto;border:1px solid #f5dfab88;color:#ffedc3;border-radius:12px;text-decoration:none;display:grid;place-items:center;font-weight:600;min-height:46px}
-.audio a:hover{background:#ffffff12}
+.audio details{margin-top:auto}
+.audio summary{border:1px solid #f5dfab88;color:#ffedc3;border-radius:12px;text-align:center;cursor:pointer;font-weight:600;min-height:46px;padding:11px 8px}
+.audio summary:hover{background:#ffffff12}
 .altavoz{width:100%;margin:auto;display:grid;place-items:center;position:relative;min-height:216px;isolation:isolate}
 .altavoz::before{content:"";position:absolute;width:100%;height:78px;background:repeating-linear-gradient(90deg,#95dac6 0 1px,transparent 1px 4px);mask-image:radial-gradient(ellipse,#000 40%,transparent 72%)}
 .altavoz i{position:relative;width:100px;height:158px;border-radius:50% / 14%;background:radial-gradient(#061411 1px,transparent 1px) 0 0/4px 4px,linear-gradient(90deg,#111b1a,#43504b 28%,#192723 66%,#050f0d);box-shadow:inset 0 -10px 7px #071713,0 20px 18px -6px #021b14}
@@ -119,7 +120,10 @@ dialog::backdrop{background:#fbfaf5}
 <h2>Bocina del puesto</h2>
 <p>Escucha los pagos confirmados o usa el modo discreto para omitir el monto.</p>
 <div class="altavoz" aria-hidden="true"><i></i></div>
-<a href="/bocina" target="_blank" rel="noopener noreferrer">Abrir bocina ↗</a>
+<details>
+  <summary>Cómo activar la bocina</summary>
+  <p>Abre el enlace privado de la bocina en el dispositivo que se queda en el puesto. Pulsa «Activar bocina». La bocina tiene su propia clave de acceso.</p>
+</details>
 </aside>
 </main>
 <pre id="respuesta" role="status" aria-live="polite"></pre>
