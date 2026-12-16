@@ -7,9 +7,13 @@ const { once } = require('node:events')
 function registrarFallo(r, page, errores, abortados) {
   if (!['document','script','stylesheet','font'].includes(r.resourceType())) return
   const fallo = r.failure()?.errorText
-  if (fallo==='net::ERR_ABORTED' && r.frame()!==page.mainFrame()) {
-    abortados.push({ frame:r.frame(), url:r.url(), fallo })
-    return
+  if (fallo==='net::ERR_ABORTED') {
+    let frame
+    try { frame=r.frame() } catch {}
+    if (frame && frame!==page.mainFrame()) {
+      abortados.push({ frame, url:r.url(), fallo })
+      return
+    }
   }
   errores.push(`${fallo}: ${r.url()}`)
 }
