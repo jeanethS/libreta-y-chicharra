@@ -1,0 +1,98 @@
+.negocio{width:min(100% - var(--pad)*2,1360px);margin:auto;font:16px/1.45 Instrument,system-ui;color:var(--t);font-variant-numeric:tabular-nums}
+.negocio .titular,.negocio .dias,.negocio .linea,.negocio h2,.negocio .filtros,.negocio nav,.accionesFila{display:flex;align-items:center;gap:10px}
+.negocio :is(.titular,.dias,h2,.filtros){justify-content:space-between;flex-wrap:wrap}
+.negocio .titular{margin:24px 0}
+.negocio h1{font-size:clamp(2rem,4vw,3rem);margin:4px 0}
+.negocio h1:focus{outline:none}
+.negocio h2{font-size:1.46rem;margin:0 0 14px}
+.negocio :is(a,button){font-weight:600;font-size:.94rem}
+.negocio a:not(footer a){text-decoration:none;color:var(--vino)}
+.negocio a:hover{text-decoration:underline}
+.negocio nav{gap:3px;background:var(--lino);border:1px solid var(--l);padding:4px;border-radius:14px}
+.negocio nav a{padding:11px 16px;border-radius:10px}
+.negocio nav [aria-current]{background:white;box-shadow:var(--sombra)}
+.negocio .metricas,.negocio .tablero,.negocio .fichas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.negocio .metricas a{background:var(--vino);color:var(--light);padding:14px 5px;text-align:center;border-radius:var(--radius);font-weight:500}
+.negocio .metricas b{display:block;font:500 2.4rem var(--type);color:white}
+.negocio section{padding:20px;background:white;border:1px solid var(--l);border-radius:var(--radius);box-shadow:var(--sombra);min-width:0}
+.negocio .cifra{font:500 1.9rem var(--type)}
+.negocio svg[role=img]{display:block;width:100%;height:94px}
+.negocio .dias{justify-content:space-around}
+.negocio .linea{min-height:54px;gap:10px;flex-wrap:wrap}
+.negocio .linea+.linea{border-top:1px solid var(--l)}
+.negocio .linea span:first-of-type{flex:1;min-width:65px}
+.negocio :is(.linea small,time){display:block;font-weight:500;color:var(--s)}
+.negocio .etiqueta{display:inline-block;font-size:.81rem;font-weight:600;padding:4px 9px;border-radius:28px;background:#dcf0e3;color:#144433}
+.negocio :is(.Solicitado,.Apartada){background:#ffefcd;color:#794313}
+.negocio .Entregada{background:#f2e5df;color:#78361c}
+.negocio .accesos a{display:flex;justify-content:space-between;padding:12px;border:1px solid var(--l);border-radius:10px;margin-top:10px}
+.negocio .accesos a::after{content:'↗'}
+.negocio .accesos a:first-of-type{background:var(--vino);color:white}
+.negocio .catalogo{grid-column:span 2}
+.negocio .catalogo>div{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.negocio .catalogo .linea{padding-block:8px}
+.negocio .catalogo .linea:nth-child(2){border-top:0}
+.negocio .linea img{width:44px;height:44px;object-fit:cover;border-radius:9px}
+.negocio li{padding:7px 0}
+.negocio li::marker{color:var(--oro)}
+.negocio ul{padding-left:18px;margin:0}
+.negocio footer{font-size:.9rem;margin:16px 0;color:var(--s)}
+.negocio output:not(:empty){position:fixed;bottom:90px;left:50%;transform:translateX(-50%);padding:12px 18px;background:var(--vino);color:white;border-radius:12px;max-width:92%;width:max-content;pointer-events:none}
+.negocio table{width:100%;border-collapse:collapse;text-align:left}
+.negocio :is(th,td){padding:12px 8px;border-top:1px solid var(--l)}
+.negocio thead th{background:var(--lino);font-size:.91rem;color:var(--s)}
+.negocio .avatar{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f9ddb0;margin-right:8px}
+.negocio tr:nth-child(even) .avatar{background:var(--chip)}
+.negocio .fichas{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.negocio .fichas section{padding:10px;position:relative;display:flex;flex-direction:column}
+.negocio .fichas [hidden]{display:none}
+.negocio .fichas img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
+.negocio .fichas h2{margin:12px 0 0;font-size:1.35rem}
+.negocio .fichas p{margin:5px 0 14px}
+.negocio .fichas .etiqueta{position:absolute;top:18px;left:18px}
+.negocio .fichas :is(button,a){margin-top:auto;min-height:44px;padding:10px 5px;text-align:center}
+.negocio .filtros{margin-bottom:16px}
+.negocio .filtros select{margin-left:5px}
+@media(max-width:1100px){
+  .negocio .catalogo>div{grid-template-columns:1fr}
+  .negocio .catalogo .linea:nth-child(2){border-top:1px solid var(--l)}
+  .negocio .fichas{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:940px){
+  .negocio .tablero{grid-template-columns:1fr 1fr}
+  .negocio .catalogo{grid-column:auto}
+  .negocio :is(table,tbody){display:block}
+  .negocio thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .negocio tr{display:grid;grid-template-columns:1fr auto;align-items:center;padding:10px 0;border-top:1px solid var(--l)}
+  .negocio :is(td,th){border:none;padding:5px 0}
+  .negocio td:last-child{grid-column:1/-1}
+  .negocio td:nth-child(even){text-align:right}
+  .accionesFila button{flex:1;padding-inline:6px}
+}
+@media(max-width:650px){
+  .negocio .titular{margin:12px 0}
+  .negocio nav{width:100%;justify-content:space-between}
+  .negocio nav a{padding:12px 1px;font-size:.85rem;text-align:center;flex:1}
+  .negocio .metricas{gap:6px}
+  .negocio .metricas a{font-size:.84rem}
+  .negocio .tablero{grid-template-columns:1fr}
+  .negocio section{padding:14px}
+  .negocio .fichas{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .negocio .fichas h2{font-size:1.14rem}
+  .negocio .fichas :is(button,a){font-size:.86rem}
+  .negocio header .demo{font-size:.72rem}
+}
+
+#vender:has(.inventario){border-radius:var(--radius);margin-bottom:18px}
+#vender .inventario span{border-radius:var(--radius);padding:14px 4px}
+#vender .inventario b{color:var(--light)}
+#vender .accionesVenta{gap:10px}
+#vender[data-vista] [data-resumen]{background:transparent;color:var(--light)}
+#vender[data-vista=inventario] [data-inventario],#vender[data-vista=apartados] [data-apartados]{
+  background:var(--light);color:var(--vino)
+}
+#vender:has(.inventario)~#lista .puesto{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+#vender:has(.inventario)~#lista .puesto>:not(article[id]){grid-column:1/-1;margin:0}
+#vender:has(.inventario)~#lista article[id]{margin:0;align-content:space-between;box-shadow:var(--sombra)}
+#vender[data-vista=apartados]:has(.inventario)~#lista .puesto>:has(~.apartados),
+#vender[data-vista=inventario]:has(.inventario)~#lista :is(.apartados,.apartados~article){display:none}
