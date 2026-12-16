@@ -111,6 +111,8 @@ function actualizar() {
   el('respuestas').open = lote.dudas.length > 0
   el('confirmar').disabled = !el('orden').checked || pendientes > 0 || !pares
   el('confirmar').textContent = pendientes ? 'Revisa la fila antes de confirmar' : pares ? `Confirmar ${pares} de ${pedidos} solicitudes` : 'Sin apartados pendientes'
+  if (!pendientes && pares === 1)
+    el('confirmar').textContent = rapido ? `Confirmar el turno de ${lote.fila.find(p => p.estado === 'pedido').alias}` : 'Confirmar 1 solicitud'
   if (rapido) {
     el('orden').closest('label').hidden = el('confirmar').hidden = !pares
     el('resumen').textContent = `${pedidos} ${pedidos === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'}`
