@@ -20,6 +20,8 @@
 <script type="module" src="/piloto/app.mjs"></script>
 <link rel="stylesheet" href="/publica/tema.css">
 <link rel="stylesheet" href="/publica/menu.css"><link rel="stylesheet" href="/piloto/panel.css"><script type="module" src="/publica/menu.mjs"></script>
+<link rel="stylesheet" href="/piloto/recorrido.css">
+<script type="module" src="/piloto/recorrido.mjs"></script>
 <body class="inicio">
 <header class="cabecera"><a href="/publica/estudio.html">Tienda</a><a href="/" class="marca">Chicharra</a><button id="acceso">Entrar</button></header>
 <main>
@@ -114,6 +116,15 @@
 
 </dialog>
 <div id="panel"></div>
+<details id="paseo3d" hidden>
+<summary>Recorrer los puestos en 3D</summary>
+<p>Elige un puesto para ver sus piezas. La maqueta es ilustrativa y no indica ubicaciones reales.</p>
+<nav aria-label="Filas de la maqueta" hidden>
+<button type="button" class="sec" data-anterior>Fila anterior</button>
+<output></output>
+<button type="button" class="sec" data-siguiente>Fila siguiente</button>
+</nav>
+</details>
 <div id="lista"></div>
 <section id="demo">
 <div>
