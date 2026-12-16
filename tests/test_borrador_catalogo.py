@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import wave
 from unittest.mock import MagicMock, patch
 
 from scripts import borrador_catalogo as b
@@ -13,13 +14,23 @@ DICTADO = 'Tengo tres pares, a treinta y cinco pesos el par'
 BORRADOR = {'nombre': 'Aretes de corona', 'cantidad': 3, 'precio_mxn': 35}
 
 
+def wav(canales=1, ancho=2, hz=16000, segundos=1):
+    salida = io.BytesIO()
+    with wave.open(salida, 'wb') as f:
+        f.setparams((canales, ancho, hz, 0, 'NONE', 'not compressed'))
+        f.writeframes(b'\0' * (canales * ancho * hz * segundos))
+    return salida.getvalue()
+
+
 class BorradorCatalogoTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.foto = Path(self.temp.name) / 'ejemplo.jpg'
         self.foto.write_bytes(b'\xff\xd8\xff\xe0ejemplo\xff\xd9')
-        self.args = ['--foto', str(self.foto), '--dictado', DICTADO]
+        self.audio = Path(self.temp.name) / 'ejemplo.wav'
+        self.audio.write_bytes(wav())
+        self.args = ['--foto', str(self.foto), '--audio', str(self.audio), '--dictado', DICTADO]
 
     def ejecutar(self, contenido=None, enviar=True, error=None, llave='clave-ficticia', raw=None):
         respuesta = MagicMock(status=200)
@@ -31,7 +42,7 @@ class BorradorCatalogoTest(unittest.TestCase):
         opener.open.return_value.__enter__.return_value = respuesta
         opener.open.side_effect = error
         salida = io.StringIO()
-        with patch.dict(os.environ, {'INFRON_API_KEY': llave}, clear=True), \
+        with patch.dict(os.environ, {'OPENROUTER_API_KEY': llave}, clear=True), \
                 patch.object(b.urllib.request, 'build_opener', return_value=opener), \
                 contextlib.redirect_stdout(salida), contextlib.redirect_stderr(salida):
             codigo = b.main(self.args + (['--enviar-ejemplo'] if enviar else []))
@@ -46,14 +57,30 @@ class BorradorCatalogoTest(unittest.TestCase):
         self.assertIn('Borrador para revisar', texto)
         req = opener.open.call_args.args[0]
         cuerpo = json.loads(req.data)
-        self.assertEqual(req.full_url, 'https://llm.onerouter.pro/v1/chat/completions')
-        self.assertEqual(cuerpo['model'], 'deepseek/deepseek-v4.1-flash-1017:free')
+        self.assertEqual(req.full_url, 'https://openrouter.ai/api/v1/chat/completions')
+        self.assertEqual(cuerpo['model'], 'meta/muse-ember-1.1:free')
+        self.assertEqual(cuerpo['provider'], {'allow_fallbacks': False,
+            'max_price': {'prompt': 0, 'completion': 0, 'request': 0, 'image': 0}})
         self.assertIn('Chicharra', req.get_header('User-agent'))
         self.assertNotIn('clave-ficticia', req.data.decode() + texto)
         self.assertEqual(opener.open.call_args.kwargs['timeout'], 20)
         contenido = cuerpo['messages'][1]['content']
-        self.assertEqual(contenido[0]['text'], DICTADO)
-        self.assertTrue(contenido[1]['image_url']['url'].startswith('data:image/jpeg;base64,'))
+        self.assertNotIn(DICTADO, req.data.decode())
+        self.assertEqual([p['type'] for p in contenido], ['image_url', 'input_audio'])
+        self.assertTrue(contenido[0]['image_url']['url'].startswith('data:image/jpeg;base64,'))
+        self.assertEqual(contenido[1]['input_audio']['format'], 'wav')
+        self.assertEqual(b.base64.b64decode(contenido[1]['input_audio']['data']), self.audio.read_bytes())
+
+    def test_wav_valido_e_invalido(self):
+        self.audio.write_bytes(wav(hz=22050))
+        self.assertEqual(self.ejecutar()[0], 0)
+        for audio in [b'no wav', wav()[:-2], wav(segundos=0), wav(segundos=31),
+                      wav(canales=2), wav(ancho=1), wav(hz=44100), b'x' * 2097153]:
+            with self.subTest(tamano=len(audio)):
+                self.audio.write_bytes(audio)
+                codigo, _, opener = self.ejecutar()
+                self.assertEqual(codigo, 1)
+                opener.open.assert_not_called()
 
     def test_falta_clave_y_respuestas_excesivas_o_incompletas(self):
         codigo, _, opener = self.ejecutar(llave='')
