@@ -8,8 +8,11 @@ Para preparar la entrega, descarga el [kit de WordPress](kit-chicharra.zip), des
 |---|---:|---|
 | [Funciones de Chicharra](chicharra-recorrido.mp4) · [Subtítulos](chicharra-recorrido.srt) | 2 min 38 s | Dos sesiones piden el último par. Después se ven el puesto, inventario por foto, tienda, fila, WhatsApp, cobros de ejemplo, corte, lealtad y entregas. |
 | [Montaje para el jurado](chicharra-jurado.mp4) · [Subtítulos](chicharra-jurado.srt) | 1 min 20 s | Corte para insertar la grabación del cobro real a los 59.708 segundos, justo antes de la prueba de avisos repetidos. Hay espacio para una toma de hasta 95 segundos. |
+| [El último par](chicharra-apartados.mp4) · [Subtítulos](chicharra-apartados.srt) | 27 s | Cuatro personas piden tres pares. Una cancela y la vendedora confirma a la siguiente. La medición muestra tres apartados activos. |
 
-**Ambas versiones son ensayos sin dinero.** Usan capturas del producto con datos ficticios, una representación del chat con respuestas del bot y gráficos explicativos. El corte breve corresponde al [PR 98](https://github.com/jeanethS/libreta-y-chicharra/pull/98). La toma pendiente debe mostrar el cobro generado por Chicharra y cómo reacciona al resultado. Si se inserta, hay que desplazar los subtítulos del cierre por la duración de la nueva toma.
+**Los videos son ensayos sin dinero.** Usan capturas del producto con datos ficticios, una representación del chat con respuestas del bot y gráficos explicativos. El corte breve corresponde al [PR 98](https://github.com/jeanethS/libreta-y-chicharra/pull/98). La toma pendiente debe mostrar el cobro generado por Chicharra y cómo reacciona al resultado. Si se inserta, hay que desplazar los subtítulos del cierre por la duración de la nueva toma.
+
+El clip de 27 segundos se grabó en Chrome con la portada, la fila y la medición de los PR #100, #101 y #102. El tiempo en pantalla es el del ensayo guiado. Para medir ahorro hace falta comparar las mismas tareas con vendedoras.
 
 Los MP4 incluyen capítulos, subtítulos en español, música original y locución sintética con [Piper en español de México](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_MX/claude/high/MODEL_CARD).
 

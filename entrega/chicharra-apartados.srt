@@ -1,0 +1,25 @@
+1
+00:00:00,350 --> 00:00:04,200
+Cuatro personas quieren tus últimos tres pares de aretes.
+
+2
+00:00:04,520 --> 00:00:08,400
+Revisas el orden y confirmas los primeros tres.
+
+3
+00:00:08,820 --> 00:00:12,450
+Flor queda en espera. No hay más pares.
+
+4
+00:00:12,850 --> 00:00:16,720
+Luna cancela y su par vuelve a estar disponible.
+
+5
+00:00:17,160 --> 00:00:20,760
+Tú confirmas que el par le toca a Flor.
+
+6
+00:00:21,040 --> 00:00:26,560
+Hubo cuatro confirmaciones y una cancelación.
+Quedan tres pares apartados.
+
