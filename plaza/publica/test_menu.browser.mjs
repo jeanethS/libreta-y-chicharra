@@ -18,6 +18,14 @@ export async function probarMenu() {
         mas.focus()
         mas.click()
         if (!menu.matches(':popover-open')) throw Error('Más no abre en '+ruta)
+        const visible=url=>menu.querySelector('a[href="'+url+'"]')?.getClientRects().length
+        if (ruta==='/fila/') {
+          if (!visible('/piloto/panel.html')) throw Error('Fila debe abrir Puesto')
+          menu.querySelector('button[data-vista="cliente"]').click()
+        }
+        if (!visible('/bolsita/') || visible('/piloto/panel.html')) throw Error('Se mezclaron las herramientas de Cliente y Puesto')
+        menu.querySelector('button[data-vista="puesto"]').click()
+        if (visible('/bolsita/')) throw Error('La bolsita se quedó en Puesto')
         for (const url of puesto) {
           const enlace=menu.querySelector(`a[href="${url}"]`)
           if (!enlace?.textContent.trim()) throw Error('Falta '+url+' en Más')
@@ -27,8 +35,22 @@ export async function probarMenu() {
         const caja=menu.getBoundingClientRect()
         if (caja.left<0 || caja.right>ancho) throw Error('El menú se sale a '+ancho+' px')
         if (ancho===320 && caja.bottom>barra.getBoundingClientRect().top+1) throw Error('El menú tapa la barra')
-        menu.querySelector('a').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))
+        menu.addEventListener("click",evento=>evento.preventDefault(),{once:true})
+        menu.querySelector('[data-grupo="puesto"] a').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))
         if (menu.matches(':popover-open')) throw Error('El menú sigue abierto tras elegir en '+ruta)
+        if (ruta==='/') {
+          d.querySelector('#panel').innerHTML='<form id="puesto"></form>'
+          mas.click()
+          if (!visible('/#vender')) throw Error('Falta acceso al puesto de la vendedora')
+          menu.hidePopover()
+          d.querySelector('#panel').replaceChildren()
+          mas.click()
+          if (ruta==='/fila/') {
+          if (!visible('/piloto/panel.html')) throw Error('Fila debe abrir Puesto')
+          menu.querySelector('button[data-vista="cliente"]').click()
+        }
+        if (!visible('/bolsita/')) throw Error('Se conservó la vista de venta al salir')
+        }
         const activo=barra.querySelector('[aria-current]')
         if (activo && w.getComputedStyle(activo).borderRadius!=='100px') throw Error('La sección activa no es píldora en '+ruta)
         if (d.documentElement.scrollWidth>ancho) throw Error('Desborde horizontal en '+ruta)
