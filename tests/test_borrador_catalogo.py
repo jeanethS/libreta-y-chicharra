@@ -118,6 +118,24 @@ class BorradorCatalogoTest(unittest.TestCase):
             with self.subTest(texto=texto):
                 self.assertEqual(self.ejecutar(texto)[0], 1)
 
+    def test_apocopes_en_cantidad_y_precio(self):
+        for cantidad, palabra in [(21, 'veintiún'), (31, 'treinta y un')]:
+            with self.subTest(palabra=palabra):
+                self.args[-1] = f'Tengo {palabra} pares, a {palabra} pesos el par'
+                contenido = json.dumps(dict(BORRADOR, cantidad=cantidad, precio_mxn=cantidad))
+                self.assertEqual(self.ejecutar(contenido)[0], 0)
+
+    def test_nombre_solo_describe_aspecto_sin_cifras_ni_precio(self):
+        for nombre in ['Aretes a 500 pesos', 'Aretes de plata 925', 'Tres pares de aretes',
+                       'Aretes a quinientos', 'Aretes a treinta y cinco pesos',
+                       'Aretes de corona en oferta', 'Aretes a ５００ MXN']:
+            with self.subTest(nombre=nombre):
+                codigo, texto, _ = self.ejecutar(json.dumps(dict(BORRADOR, nombre=nombre)))
+                self.assertEqual(codigo, 1)
+                self.assertNotIn('Borrador para revisar', texto)
+        nombre = 'Aretes dorados con forma de corona'
+        self.assertEqual(self.ejecutar(json.dumps(dict(BORRADOR, nombre=nombre)))[0], 0)
+
     def test_fallo_no_filtra_ni_reintenta_y_rechaza_redireccion(self):
         codigo, texto, opener = self.ejecutar(error=TimeoutError('clave-ficticia'))
         self.assertEqual(codigo, 1)
